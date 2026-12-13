@@ -441,7 +441,7 @@ function renderPaletteJs(): string {
 
 				var builtinCommands = [
 					{ name: "home", desc: { ja: "トップページへ移動", en: "Go to home page" }, run: function () { window.location.href = "/"; } },
-					{ name: "about", desc: { ja: "自己紹介・経歴・スキル", en: "Open about & career" }, run: function () { window.location.href = "/about"; } },
+					{ name: "about", desc: { ja: "私について・スタンス", en: "Open about & philosophy" }, run: function () { window.location.href = "/about"; } },
 					{ name: "products", desc: { ja: "サービス・制作物一覧", en: "Browse products & OSS" }, run: function () { window.location.href = "/products"; } },
 					{ name: "work", desc: { ja: "お仕事のご相談・メニュー", en: "Work with me & advisory" }, run: function () { window.location.href = "/work"; } },
 					{ name: "docs", desc: { ja: "開発規約・ドキュメント", en: "Engineering handbook & docs" }, run: function () { window.location.href = "/docs"; } },

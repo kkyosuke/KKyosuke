@@ -1,8 +1,21 @@
 import { GUIDELINE_DOCS } from "../../data/docs";
 import { PROFILE, type SupportedLang } from "../../data/profile";
-import { WORK_DATA, type WorkOffering } from "../../data/work";
+import {
+	type DecisionAxis,
+	WORK_DATA,
+	type WorkOffering,
+} from "../../data/work";
 import { escapeHtml } from "../../lib/markdown";
 import { renderBilingual, renderLayout } from "./layout";
+
+function renderDecisionAxisCard(axis: DecisionAxis): string {
+	return `
+		<article class="stance-card">
+			<div class="stance-code">${escapeHtml(axis.code)} / ${escapeHtml(axis.label)}</div>
+			<h3 class="stance-title">${renderBilingual(axis.title)}</h3>
+			<p class="stance-desc">${renderBilingual(axis.description)}</p>
+		</article>`;
+}
 
 function renderOfferingDetailCard(offering: WorkOffering): string {
 	return `
@@ -19,16 +32,16 @@ function renderOfferingDetailCard(offering: WorkOffering): string {
 				<p class="service-desc">${renderBilingual(offering.summary)}</p>
 
 				<h3 class="work-subhead">
-					<span data-i18n="ja">こんな課題におすすめ</span>
-					<span data-i18n="en">Recommended for</span>
+					<span data-i18n="ja">こんな状況におすすめ</span>
+					<span data-i18n="en">Recommended when</span>
 				</h3>
 				<ul class="service-highlights">
 					${offering.recommendedFor.map((r) => `<li>${renderBilingual(r)}</li>`).join("")}
 				</ul>
 
 				<h3 class="work-subhead">
-					<span data-i18n="ja">主な支援内容</span>
-					<span data-i18n="en">What I deliver</span>
+					<span data-i18n="ja">一緒に進めること</span>
+					<span data-i18n="en">How we work together</span>
 				</h3>
 				<ul class="service-highlights">
 					${offering.deliverables.map((d) => `<li>${renderBilingual(d)}</li>`).join("")}
@@ -44,6 +57,10 @@ function renderOfferingDetailCard(offering: WorkOffering): string {
 }
 
 export function renderWorkPage(lang: SupportedLang = "ja"): string {
+	const decisionAxesHtml = WORK_DATA.decisionAxes
+		.map(renderDecisionAxisCard)
+		.join("\n");
+
 	const offeringsHtml = WORK_DATA.offerings
 		.map(renderOfferingDetailCard)
 		.join("\n");
@@ -99,10 +116,14 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 				<p class="page-lead">${renderBilingual(WORK_DATA.lead)}</p>
 				<div class="hero-actions">
 					<a href="#contact" class="btn btn-primary">
-						<span data-i18n="ja">$ contact --open（連絡先へ）</span>
-						<span data-i18n="en">$ contact --open</span>
+						<span data-i18n="ja">まずは気軽に相談する →</span>
+						<span data-i18n="en">Start a Conversation →</span>
 					</a>
-					<a href="/products" class="btn btn-secondary">
+					<a href="/about" class="btn btn-secondary">
+						<span data-i18n="ja">立ち位置・スタンス（/about）</span>
+						<span data-i18n="en">About &amp; Philosophy</span>
+					</a>
+					<a href="/products" class="btn btn-ghost">
 						<span data-i18n="ja">制作物・実績を見る →</span>
 						<span data-i18n="en">See Products →</span>
 					</a>
@@ -110,15 +131,41 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 			</div>
 		</section>
 
-		<section class="section">
+		<section class="section" id="decision-basis">
 			<div class="container">
 				<div class="section-header">
 					<div>
-						<p class="section-cmd"><span class="section-cmd-dim">$</span> cat ./work/offerings.toml</p>
+						<p class="eyebrow-label">01 / DECISION &amp; DELIVERY</p>
 						<h2 class="section-title">
-							<span data-i18n="ja">対応できること</span>
-							<span data-i18n="en">How We Can Work Together</span>
+							<span data-i18n="ja">何をベースに最適解を検討し、どう届けるか</span>
+							<span data-i18n="en">How I Evaluate What's Optimal — Through Delivery</span>
 						</h2>
+						<p class="section-desc">
+							<span data-i18n="ja">「システムを作る」「AI を入れる」を前提にせず、3 つの軸から本当に効く打ち手と現場に届く形を見極めます。</span>
+							<span data-i18n="en">Rather than assuming code or AI is the answer, every engagement is anchored on three criteria from framing through lasting rollout.</span>
+						</p>
+					</div>
+				</div>
+
+				<div class="stance-grid">
+					${decisionAxesHtml}
+				</div>
+			</div>
+		</section>
+
+		<section class="section reveal" id="offerings">
+			<div class="container">
+				<div class="section-header">
+					<div>
+						<p class="eyebrow-label">02 / OFFERINGS</p>
+						<h2 class="section-title">
+							<span data-i18n="ja">伴走メニュー</span>
+							<span data-i18n="en">Ways We Can Partner</span>
+						</h2>
+						<p class="section-desc">
+							<span data-i18n="ja">スポットの壁打ち・勉強会から、構想〜実装・定着までの中長期伴走まで、状況に合わせて柔軟に設計します。</span>
+							<span data-i18n="en">Flexible formats from focused workshops and advisory sessions to ongoing product delivery partnerships.</span>
+						</p>
 					</div>
 				</div>
 
@@ -128,14 +175,14 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 			</div>
 		</section>
 
-		<section class="section reveal">
+		<section class="section reveal" id="process">
 			<div class="container">
 				<div class="section-header">
 					<div>
-						<p class="section-cmd"><span class="section-cmd-dim">$</span> cat ./work/process.md</p>
+						<p class="eyebrow-label">03 / PROCESS</p>
 						<h2 class="section-title">
-							<span data-i18n="ja">ご相談からの流れ</span>
-							<span data-i18n="en">Engagement Flow</span>
+							<span data-i18n="ja">ご相談からの伴走ステップ</span>
+							<span data-i18n="en">How We Move Forward</span>
 						</h2>
 					</div>
 				</div>
@@ -145,8 +192,8 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 				</div>
 
 				<h3 class="subsection-title work-proof-title">
-					<span data-i18n="ja"># 普段の開発品質・レビュー基準（公開ドキュメント）</span>
-					<span data-i18n="en"># Engineering Standards Practiced in Every Engagement</span>
+					<span data-i18n="ja"># デリバリー品質を支える公開ガイドライン（/docs）</span>
+					<span data-i18n="en"># Engineering Standards Supporting Every Delivery (/docs)</span>
 				</h3>
 				<div class="work-guidelines-grid">
 					${guidelinesRowHtml}
@@ -158,14 +205,14 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 			<div class="container">
 				<div class="section-header">
 					<div>
-						<p class="section-cmd"><span class="section-cmd-dim">$</span> cat ./contact.json</p>
+						<p class="eyebrow-label eyebrow-label-primary">04 / CONTACT</p>
 						<h2 class="section-title">
-							<span data-i18n="ja">お問い合わせ・連絡先</span>
-							<span data-i18n="en">Get in Touch</span>
+							<span data-i18n="ja">まずは「実現したいこと」から、話しませんか。</span>
+							<span data-i18n="en">Start With What You Want to Achieve</span>
 						</h2>
 						<p class="section-desc">
-							<span data-i18n="ja">開発・IT顧問・Claude Code 勉強会のご相談、カジュアルな技術談義までいつでもお気軽にご連絡ください。</span>
-							<span data-i18n="en">Reach out anytime for software development, IT advisory, Claude Code workshops, or a quick chat.</span>
+							<span data-i18n="ja">「システムを作るべきか分からない」「AI で業務を楽にしたいが最初の一歩を相談したい」——そんな段階からいつでもお気軽にご連絡ください。</span>
+							<span data-i18n="en">Whether you have a clear roadmap or just a rough idea of what you want to simplify, feel free to reach out anytime.</span>
 						</p>
 					</div>
 				</div>
@@ -180,8 +227,8 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 	return renderLayout({
 		title:
 			lang === "en"
-				? "Work With Me — Development, IT Advisory & AI Workshops · kyosuke"
-				: "お仕事のご相談（開発・IT顧問・AI勉強会） — kyosuke",
+				? "Work With Me — Optimal Framing, Delivery Partnership & AI Workshops · kyosuke"
+				: "お仕事・伴走のご相談（最適解検討・開発・IT顧問・AI勉強会） — kyosuke",
 		description: lang === "en" ? WORK_DATA.lead.en : WORK_DATA.lead.ja,
 		lang,
 		activeNav: "work",

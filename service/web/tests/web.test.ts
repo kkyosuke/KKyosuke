@@ -28,6 +28,8 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 			expect(idx).toBeGreaterThan(cursor);
 			cursor = idx;
 		}
+		expect(html).toContain("システムと AI の力で、ヒトを楽に、もっと自由に。");
+		expect(html).not.toContain("Software Engineer");
 		expect(html).toContain("お仕事いつでも受け付けます");
 		expect(html).toContain("IT 顧問");
 		expect(html).toContain("Claude Code などの AI 勉強会");
@@ -60,7 +62,16 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		const aboutRes = await app.fetch(new Request("http://localhost/about"));
 		expect(aboutRes.status).toBe(200);
 		const aboutHtml = await aboutRes.text();
-		expect(aboutHtml).toContain("skills.toml");
+		expect(aboutHtml).toContain("システムと AI の力で、");
+		expect(aboutHtml).toContain("「つくること」は手段。");
+		expect(aboutHtml).toContain("01 / OPTIMALITY");
+		expect(aboutHtml).toContain("02 / DELIVERY");
+		expect(aboutHtml).toContain("03 / COMPANION");
+		expect(aboutHtml).toContain("LAYER 01 · UPPER");
+		expect(aboutHtml).toContain("LAYER 02 · ARCHITECTURE");
+		expect(aboutHtml).toContain("LAYER 03 · CRAFT");
+		expect(aboutHtml).not.toContain("skills.toml");
+		expect(aboutHtml).not.toContain("Software Engineer");
 		expect(aboutHtml).not.toContain('id="hero-spotlight-bg"');
 		expect(aboutHtml).toContain('href="https://www.accelhack.com"');
 
@@ -125,6 +136,9 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		const workRes = await app.fetch(new Request("http://localhost/work"));
 		expect(workRes.status).toBe(200);
 		const workHtml = await workRes.text();
+		expect(workHtml).toContain("01 / PURPOSE &amp; REALITY");
+		expect(workHtml).toContain("02 / OPTIMALITY &amp; CONSTRAINTS");
+		expect(workHtml).toContain("03 / DELIVERY &amp; AUTONOMY");
 		expect(workHtml).toContain("01 // DEVELOPMENT");
 		expect(workHtml).toContain("02 // IT ADVISORY");
 		expect(workHtml).toContain("03 // AI WORKSHOPS");
@@ -139,6 +153,9 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		expect(css).toContain("--green:");
 		expect(css).toContain("@keyframes cursor-blink");
 		expect(css).toContain(".mobile-nav-panel");
+		expect(css).toContain(".identity-card");
+		expect(css).toContain(".stance-grid");
+		expect(css).toContain(".capability-layer");
 		expect(css).toContain(".hero-spotlight-bg");
 		expect(css).toContain(".spotlight-char");
 

@@ -6,8 +6,10 @@
 ## ユーザーコンテキスト
 
 - **名前 / ハンドル**: kyosuke (`@kkyosuke`)
-- **役割**: Software Engineer（株式会社AccelHack）
-- **主な技術領域**:
+- **ミッション・立ち位置**:
+  - 「コードを書くエンジニア」ではなく、**システムと AI の力でヒトを楽にし、みんなが本当にやりたいことを実現できる「夢の実現」と「自由」を提供する伴走パートナー**（株式会社AccelHack）。
+  - 技術は目的ではなく手段。常に「何をベースに、本当にそれが最適なのか（作らない選択も含む）」を検討し、実際に現場へ届いて使われ自走できる状態（デリバリー）まで一貫して伴走する。
+- **主な技術領域（実現のための武器）**:
   - **言語**: TypeScript (`strict` + `noUncheckedIndexedAccess`), Rust (Edition 2024), Go, Lua, Python, SQL
   - **ランタイム / Web**: Bun (pinned), Node.js, Hono, React + Vite, Next.js App Router, Cloudflare Workers / D1 / R2, AWS (ECS / RDS / Bedrock)
   - **スキーマ / ORM / 認証**: Valibot (`strictObject` / `strictTuple`), Zod, Drizzle ORM, Prisma, Better Auth

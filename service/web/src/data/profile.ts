@@ -5,19 +5,43 @@ export interface LocalizedText {
 	en: string;
 }
 
-export interface CareerEntry {
-	period: string;
-	role: LocalizedText;
-	organization: LocalizedText;
-	organizationUrl?: string;
-	summary: LocalizedText;
-	highlights: readonly LocalizedText[];
-	stack: readonly string[];
+export interface ValueProposition {
+	title: LocalizedText;
+	description: LocalizedText;
 }
 
-export interface SkillGroup {
-	category: LocalizedText;
-	items: readonly string[];
+export interface CoreStance {
+	code: string;
+	label: string;
+	title: LocalizedText;
+	description: LocalizedText;
+}
+
+export interface ActivityHighlight {
+	name: LocalizedText;
+	summary: LocalizedText;
+	href: string;
+}
+
+export interface ActivityEntry {
+	period: string;
+	current?: boolean;
+	organization: LocalizedText;
+	organizationUrl?: string;
+	subtitle: LocalizedText;
+	summary: LocalizedText;
+	highlights: readonly ActivityHighlight[];
+}
+
+export interface CapabilityLayer {
+	id: string;
+	eyebrow: string;
+	title: LocalizedText;
+	summary?: LocalizedText;
+	tags?: readonly string[];
+	footnote?: LocalizedText;
+	footnoteHref?: string;
+	isCraftLayer?: boolean;
 }
 
 export interface ContactChannel {
@@ -30,15 +54,9 @@ export interface ContactChannel {
 	copyable?: boolean;
 }
 
-export interface EngineeringPrinciple {
-	code: string;
-	title: LocalizedText;
-	description: LocalizedText;
-}
-
 /**
- * kyosuke.dev のプロフィール・経歴・スキル・連絡先データ。
- * SNS アカウントやメールアドレス、経歴の詳細を更新する場合はこのファイルを編集してください。
+ * kyosuke.dev のプロフィール・スタンス・取り組み・武器（Capabilities）・連絡先データ。
+ * SNS アカウントやメールアドレス、紹介文の詳細を更新する場合はこのファイルを編集してください。
  */
 export const PROFILE = {
 	name: "kyosuke",
@@ -53,8 +71,8 @@ export const PROFILE = {
 		en: "AccelHack Inc.",
 	},
 	role: {
-		ja: "Software Engineer",
-		en: "Software Engineer",
+		ja: "夢の実現と自由を届ける伴走パートナー",
+		en: "Product Builder & Delivery Partner",
 	},
 	availability: {
 		code: "open_for_work",
@@ -63,63 +81,241 @@ export const PROFILE = {
 			en: "Open for Work",
 		},
 		short: {
-			ja: "開発・IT顧問・AI勉強会 随時受付中",
-			en: "Available for Dev, IT Advisory & AI Workshops",
+			ja: "伴走型開発・IT 顧問・AI 勉強会 随時受付中",
+			en: "Available for Delivery Partnership, IT Advisory & AI Workshops",
 		},
 	},
 	heroHeadline: {
-		ja: "AIと開発体験を、プロダクトから組織まで設計するエンジニア。",
-		en: "Software engineer building AI products, Rust CLIs, and modern engineering workflows.",
+		ja: "システムと AI の力で、ヒトを楽に、もっと自由に。",
+		en: "Freeing people through systems and AI, so more dreams become real.",
+	},
+	heroHeadlineLines: {
+		ja: ["システムと AI の力で、", "ヒトを楽に、もっと自由に。"],
+		en: [
+			"Freeing people through systems and AI,",
+			"so more dreams become real.",
+		],
 	},
 	heroLead: {
-		ja: "AI 駆動開発プラットフォームや Rust 製開発者ツール、インディーゲームを手がけています。システム開発・IT 顧問・Claude Code などの AI 勉強会のご相談もいつでも受け付けています。",
-		en: "Building AI-driven dev platforms, Rust developer tools, and indie games. Always open for software development, IT advisory, and hands-on AI workshops such as Claude Code.",
+		ja: "「コードを書くエンジニア」ではなく、夢の実現と自由を届ける人間でありたい。面倒な手作業や技術的な壁をシステムと AI に任せて、誰もが「本当にやりたいこと」に時間と情熱を使えるように——構想・最適解の検討からデリバリーまで伴走します。",
+		en: "Not just an engineer who writes code — a partner dedicated to turning ambitions into reality and giving people back their freedom. I use systems and AI to remove everyday friction, staying side-by-side from questioning what is optimal all the way to delivery.",
+	},
+	philosophyHeading: {
+		ja: "「つくること」は手段。届けたいのは、その先にある自由。",
+		en: "Technology is the means. Freedom is the outcome.",
 	},
 	aboutParagraphs: [
 		{
-			ja: "日々の開発フローにある摩擦を取り除き、プロダクトづくりや本質的な意思決定に集中できる仕組みを設計することに関心があります。小さな粒度のコミットや一次ソースに基づいた判断、建設的なレビュー文化を大切にしています。",
-			en: "I focus on removing friction from everyday software development so teams and individuals can spend more time on product quality and architecture. I value atomic commits, primary-source reasoning, and constructive code reviews.",
+			ja: "世の中には「やりたいことがあるのに、日々の雑務や手作業に追われて動けない」「頭の中に理想があるのに、形にする手段がなくて諦めてしまう」という壁がたくさんあります。システムや AI の本当の価値は、技術の高度さそのものではなく、人の負担を軽くし、時間と選択肢の余白を生み、挑戦を現実へ近づけることにあると考えています。",
+			en: "Too many good ideas stall because people are buried in manual work or blocked by technical barriers. The true value of software and AI isn't technical elegance for its own sake — it's lifting the burden off people, creating room to breathe, and making meaningful ambitions achievable.",
 		},
 		{
-			ja: "自社・クライアント向けの AI プロダクトや業務システム開発に加え、AI エージェント並列開発ツール（usagi）や AWS 運用 CLI（tora）、個人ゲーム制作（gutara arcade）まで幅広く開発しています。現場での実践知をもとに、開発支援・IT 顧問・Claude Code などの AI 勉強会も随時お受けしています。",
-			en: "Alongside building AI products and web applications, I craft Rust developer tools (usagi, tora) and indie games (gutara arcade). Drawing from hands-on production experience, I also take on development engagements, IT advisory, and AI engineering workshops.",
+			ja: "だからこそ、私は自分を「言われた仕様を実装するエンジニア」とは定義していません。事業や個人の「こうありたい」という目的を起点に、本当にそれが最適な打ち手なのかを一緒に考え抜き、構想・仕組みづくり・実装・現場へのデリバリーまで一貫して伴走する——それが私の立ち位置です。",
+			en: "That's why I don't define myself as an engineer waiting for tickets. Starting from your real goals and constraints, I examine what is genuinely optimal — then stay side-by-side from framing and architecture all the way to real-world delivery and adoption.",
 		},
 	] as readonly LocalizedText[],
-	principles: [
+	valuesProvided: [
+		{
+			title: { ja: "楽にする仕組み", en: "Effortless workflows" },
+			description: {
+				ja: "面倒・属人化・手戻りをシステムと AI で取り除く",
+				en: "Removing drudgery and bottlenecks with systems & AI",
+			},
+		},
+		{
+			title: { ja: "夢を形にする実行力", en: "Momentum from idea to reality" },
+			description: {
+				ja: "構想を止めず、動く現実へ最短距離で届ける",
+				en: "Shipping tangible outcomes quickly without stalling",
+			},
+		},
+		{
+			title: { ja: "自由の拡大", en: "More freedom" },
+			description: {
+				ja: "人が本来やりたかった挑戦や遊びに使える余白をつくる",
+				en: "Giving back time, options, and space to pursue what matters",
+			},
+		},
+	] as readonly ValueProposition[],
+	engagementStyle: {
+		ja: "目的起点の最適解検討から、設計・実装・デリバリー・定着まで一貫する伴走型パートナー。",
+		en: "Side-by-side partner from questioning the premise to shipping and team adoption.",
+	},
+	stances: [
 		{
 			code: "01",
+			label: "OPTIMALITY",
 			title: {
-				ja: "小さく作り、速く検証する",
-				en: "Ship small, validate fast",
+				ja: "何をベースに、本当にそれが最適かを考え抜く",
+				en: "Question what is truly optimal from first principles",
 			},
 			description: {
-				ja: "コミット・PR・MVP のすべてを意味のある最小単位に保ち、手戻りコストとレビュー負荷を下げます。",
-				en: "Keep commits, PRs, and MVPs atomic to minimize review load and accelerate real-world feedback.",
+				ja: "「システムを作る」「AI を導入する」をゴールにしません。目指す未来・現場の実態・時間やコストの制約をベースに、既存ツールの活用や業務の見直し、「作らない判断」も含めて最も効く打ち手を一緒に見極めます。",
+				en: "Building software or adding AI is never the default answer. Grounded in your goals, real-world constraints, and team context, we weigh every option — including simplifying workflows or not building at all.",
 			},
 		},
 		{
 			code: "02",
+			label: "DELIVERY",
 			title: {
-				ja: "一次ソースと設計意図を残す",
-				en: "Ground decisions in primary sources",
+				ja: "作って終わりではなく、届く・使われるまで設計する",
+				en: "Design all the way through delivery and adoption",
 			},
 			description: {
-				ja: "公式仕様や計測結果に基づいて技術選定を行い、「なぜそうしたか」をコードとドキュメントに残します。",
-				en: "Base technical choices on official specs and evidence, documenting the rationale for future readers.",
+				ja: "綺麗な提案書や動くだけの試作品では、まだ誰も楽になっていません。小さく速く届けて現場で確かめ、運用のしやすさや引き継ぎ・定着まで含めた「実際に価値が生まれるデリバリー」まで責任を持ってつなぎます。",
+				en: "A slide deck or an unused prototype frees no one. I design for real-world rollout — shipping small, validating with real users, and ensuring operations, handoff, and lasting impact work smoothly.",
 			},
 		},
 		{
 			code: "03",
+			label: "COMPANION",
 			title: {
-				ja: "AI と人が気持ちよく協働する仕組み",
-				en: "Human + AI workflows that scale",
+				ja: "発注と受注ではなく、同じ目線で伴走する",
+				en: "Walk side-by-side so freedom stays with you",
 			},
 			description: {
-				ja: "Claude Code や MCP、開発規約を接続し、ツール導入だけで終わらない再現性のある開発体験を設計します。",
-				en: "Connect Claude Code, MCP, and clear team conventions so AI adoption translates into repeatable delivery.",
+				ja: "仕様書を投げ合う関係ではなく、同じ景色を見ながら対話し、状況に合わせてしなやかに軌道修正します。仕組みと AI が「自分たちの武器」として根づき、私から離れたあとも自走できる自由が残る関わり方を目指しています。",
+				en: "Rather than a transactional vendor handoff, I work alongside you — iterating candidly as reality unfolds, and leaving behind tools, habits, and clarity so your team stays independent and free.",
 			},
 		},
-	] as readonly EngineeringPrinciple[],
+	] as readonly CoreStance[],
+	activities: [
+		{
+			period: "CURRENT",
+			current: true,
+			organization: {
+				ja: "株式会社AccelHack",
+				en: "AccelHack Inc.",
+			},
+			organizationUrl: "https://www.accelhack.com",
+			subtitle: {
+				ja: "自社プロダクト企画・設計・開発 / 企業向け伴走支援",
+				en: "In-house Products & Client Delivery Partnership",
+			},
+			summary: {
+				ja: "「アイデアはあるのに形にできない」「仕様と現場のズレに消耗する」といった壁をシステムと AI の力で溶かし、つくる人・挑戦する人が本来の価値創造に集中できるプロダクトと支援を届けています。",
+				en: "Building products and partnerships that dissolve the friction between ambition and execution — so teams can spend less energy on misalignment and more on creating real value.",
+			},
+			highlights: [
+				{
+					name: { ja: "ADeT X", en: "ADeT X" },
+					summary: {
+						ja: "仕様と実装のズレ・確認作業の消耗から開発チームを解放し、本来のプロダクトづくりに集中できる基盤。",
+						en: "Frees teams from spec-code drift and endless alignment overhead so they can focus on product craft.",
+					},
+					href: "/products/adet-x",
+				},
+				{
+					name: { ja: "Tenpla", en: "Tenpla" },
+					summary: {
+						ja: "「まず試したい」を最短 1 週間で現実に。構想検証や現場の業務改善を軽やかに前へ進める仕組み。",
+						en: 'Turns "I want to try this" into working software in as fast as one week — lowering the barrier to act.',
+					},
+					href: "/products/tenpla",
+				},
+				{
+					name: { ja: "AI Pal", en: "AI Pal" },
+					summary: {
+						ja: "日々の思考やタスクに AI が自然に寄り添い、人の頭と時間に余白をつくる相棒プロダクト。",
+						en: "An approachable AI partner that quietly supports everyday thinking and frees mental bandwidth.",
+					},
+					href: "/products/ai-pal",
+				},
+			],
+		},
+		{
+			period: "ONGOING",
+			current: false,
+			organization: {
+				ja: "個人プロジェクト · 伴走支援",
+				en: "Personal Creations & Independent Advisory",
+			},
+			subtitle: {
+				ja: "kyosuke.dev",
+				en: "kyosuke.dev",
+			},
+			summary: {
+				ja: "日々の作業にある小さなストレスを解消する道具づくりから、純粋に楽しむためのインディーゲーム制作、そして企業・個人の「やりたい」を形にする伴走支援（開発・IT 顧問・実践 AI 勉強会）まで取り組んでいます。",
+				en: "From tools that erase repetitive daily friction, to playful indie games celebrating joy itself, to hands-on advisory and AI workshops helping teams turn ideas into reality.",
+			},
+			highlights: [
+				{
+					name: { ja: "usagi / tora", en: "usagi / tora" },
+					summary: {
+						ja: "AI エージェント並列作業やクラウド運用の面倒な手間を削り、創造に没頭できる時間を守るツール群。",
+						en: "Fast tools that eliminate repetitive AI workflow and cloud ops friction so builders stay in flow.",
+					},
+					href: "/products/usagi",
+				},
+				{
+					name: { ja: "gutara arcade", en: "gutara arcade" },
+					summary: {
+						ja: "効率化の先にある「肩の力を抜いて楽しむ時間」そのものを届ける、個人インディーゲーム制作。",
+						en: "Indie games crafted for lighthearted joy — honoring playfulness as part of true freedom.",
+					},
+					href: "/products/gutara-arcade",
+				},
+				{
+					name: { ja: "伴走型ワーク", en: "Advisory & AI Workshops" },
+					summary: {
+						ja: "構想整理・最適解の検討・デリバリー・AI 活用定着（Claude Code 等）まで、現場に合わせて伴走。",
+						en: "Partnering with teams on framing, optimal solutions, delivery, and hands-on AI adoption.",
+					},
+					href: "/work",
+				},
+			],
+		},
+	] as readonly ActivityEntry[],
+	capabilityLayers: [
+		{
+			id: "upper",
+			eyebrow: "LAYER 01 · UPPER",
+			title: {
+				ja: "構想・最適解の検討・伴走",
+				en: "Framing, Strategy & Partnership",
+			},
+			summary: {
+				ja: "目的・課題の構造化 / 「作る・作らない」を含めた最適解の判断 / 業務・体験フロー設計 / AI 活用の組織定着・ハンズオン伴走",
+				en: "Problem framing & goal alignment · Build-vs-simplify decisions · Workflow & experience design · Practical AI adoption across teams",
+			},
+		},
+		{
+			id: "architecture",
+			eyebrow: "LAYER 02 · ARCHITECTURE",
+			title: {
+				ja: "プロダクト・AI 仕組み設計",
+				en: "Product & AI System Design",
+			},
+			summary: {
+				ja: "最短距離での MVP・プロトタイプ検証 / AI エージェント・MCP・自動化ワークフロー設計 / 運用と拡張性まで見据えたアーキテクチャ",
+				en: "Rapid MVP validation · AI agents, MCP & automation workflows · Maintainable architecture designed for real-world operations",
+			},
+		},
+		{
+			id: "craft",
+			eyebrow: "LAYER 03 · CRAFT",
+			title: {
+				ja: "実装・デリバリー基盤",
+				en: "Hands-on Delivery Craft",
+			},
+			tags: [
+				"TypeScript",
+				"Rust",
+				"Go",
+				"Python",
+				"Claude Code / MCP",
+				"Cloudflare Workers",
+				"AWS",
+				"Next.js / Hono",
+			],
+			footnote: {
+				ja: "開発時の品質・レビュー基準は公開ガイドライン（/docs）にまとめています。",
+				en: "Detailed coding and review standards are published openly in /docs.",
+			},
+			footnoteHref: "/docs",
+			isCraftLayer: true,
+		},
+	] as readonly CapabilityLayer[],
 	links: {
 		home: "https://kyosuke.dev",
 		docs: "https://kyosuke.dev/docs",
@@ -139,8 +335,8 @@ export const PROFILE = {
 			value: "github.com/kkyosuke",
 			href: "https://github.com/kkyosuke",
 			note: {
-				ja: "公開リポジトリ・OSS・コードベースはこちら",
-				en: "Open-source repositories and public code",
+				ja: "公開プロダクト・OSS・規約はこちら",
+				en: "Public products, OSS, and guidelines",
 			},
 			external: true,
 		},
@@ -150,8 +346,8 @@ export const PROFILE = {
 			value: "contact@kyosuke.dev",
 			href: "mailto:contact@kyosuke.dev",
 			note: {
-				ja: "開発・IT顧問・AI勉強会のご相談（profile.ts で実アドレスに変更可能）",
-				en: "Inquiries for dev, IT advisory, or AI workshops (editable in profile.ts)",
+				ja: "構想相談・伴走開発・IT 顧問・AI 勉強会（profile.ts で実アドレスに変更可能）",
+				en: "Framing, delivery partnership, IT advisory, or AI workshops (editable in profile.ts)",
 			},
 			copyable: true,
 		},
@@ -161,114 +357,10 @@ export const PROFILE = {
 			value: "mcp.kyosuke.dev",
 			href: "https://mcp.kyosuke.dev",
 			note: {
-				ja: "kyosuke の開発規約・ペルソナを配信する個人用リモート MCP",
-				en: "Personal remote MCP serving kyosuke's conventions and profile",
+				ja: "kyosuke の思考・開発規約を配信する個人用リモート MCP",
+				en: "Personal remote MCP sharing kyosuke's ethos and guidelines",
 			},
 			external: true,
 		},
 	] as readonly ContactChannel[],
-	career: [
-		{
-			period: "Current",
-			role: {
-				ja: "Software Engineer",
-				en: "Software Engineer",
-			},
-			organization: {
-				ja: "株式会社AccelHack",
-				en: "AccelHack Inc.",
-			},
-			organizationUrl: "https://www.accelhack.com",
-			summary: {
-				ja: "AI 駆動開発プラットフォーム「ADeT X」、簡易システム開発サービス「Tenpla」、AI プロダクト「AI Pal」などの自社プロダクト開発に加え、要件設計・アーキテクチャ設計・開発生産性向上に従事。",
-				en: "Developing in-house products including ADeT X, Tenpla, and AI Pal, alongside architecture design, client delivery, and developer productivity initiatives.",
-			},
-			highlights: [
-				{
-					ja: "仕様書とコード・PR を接続する AI 駆動開発プラットフォーム「ADeT X」の開発",
-					en: "Core engineering on ADeT X, an AI-driven spec-to-code platform",
-				},
-				{
-					ja: "最短1週間で業務アプリを届ける簡易システム開発サービス「Tenpla」の設計・開発",
-					en: "Rapid MVP & business application delivery via Tenpla",
-				},
-				{
-					ja: "日々の思考やワークフローに寄り添う AI プロダクト「AI Pal」の企画・設計・開発",
-					en: "Planning, design, and engineering for the AI companion product AI Pal",
-				},
-				{
-					ja: "Claude Code・MCP を活用した開発プロセス整備と社内・社外向け AI 活用支援",
-					en: "Designing Claude Code & MCP workflows and supporting AI adoption across teams",
-				},
-			],
-			stack: ["TypeScript", "AI Agents", "AWS / Cloudflare", "Next.js / Hono"],
-		},
-		{
-			period: "Ongoing",
-			role: {
-				ja: "Independent Builder / OSS & Advisory",
-				en: "Independent Builder / OSS & Advisory",
-			},
-			organization: {
-				ja: "kyosuke.dev · Personal Projects",
-				en: "kyosuke.dev · Personal Projects",
-			},
-			summary: {
-				ja: "Rust 製開発者ツール（usagi / tora）、インディーゲーム（gutara arcade）、個人用リモート MCP の開発・運用と、スポットの開発支援・IT顧問・AI勉強会を実施。",
-				en: "Building Rust developer tools (usagi, tora), indie games (gutara arcade), and personal MCP infrastructure while taking on advisory and AI workshops.",
-			},
-			highlights: [
-				{
-					ja: "AI エージェント並列開発 TUI/CLI「usagi」・AWS 運用 CLI「tora」を Rust で継続開発",
-					en: "Authoring and maintaining Rust CLIs usagi and tora on GitHub",
-				},
-				{
-					ja: "開発規約と個人用リモート MCP（mcp.kyosuke.dev）を単一ソースで統合運用",
-					en: "Operating kyosuke.dev guidelines and mcp.kyosuke.dev from a single repository",
-				},
-				{
-					ja: "開発受託・IT顧問・Claude Code 実践勉強会のご相談を随時受付",
-					en: "Available for engineering engagements, IT advisory, and Claude Code workshops",
-				},
-			],
-			stack: ["Rust", "TypeScript", "Cloudflare Workers", "MCP", "Neovim"],
-		},
-	] as readonly CareerEntry[],
-	skills: [
-		{
-			category: { ja: "Languages", en: "Languages" },
-			items: ["TypeScript", "Rust", "Go", "Lua", "Python", "SQL"],
-		},
-		{
-			category: { ja: "AI & Agents", en: "AI & Agents" },
-			items: [
-				"Claude Code",
-				"Model Context Protocol (MCP)",
-				"Vercel AI SDK",
-				"Claude / Gemini",
-				"AI Workflow Design",
-			],
-		},
-		{
-			category: { ja: "Web & Cloud", en: "Web & Cloud" },
-			items: [
-				"Cloudflare Workers",
-				"AWS",
-				"Hono",
-				"Bun / Node.js",
-				"D1 / KV / Queues",
-				"Drizzle ORM",
-			],
-		},
-		{
-			category: { ja: "Editor & Workflow", en: "Editor & Workflow" },
-			items: [
-				"Neovim (lazy.nvim)",
-				"Lazygit",
-				"Biome",
-				"Docker / Colima",
-				"GitHub Actions",
-			],
-		},
-	] as readonly SkillGroup[],
 } as const;
