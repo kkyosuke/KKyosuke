@@ -1,0 +1,54 @@
+# kyosuke-dev (Homepage & Docs Reader)
+
+`kyosuke.dev` で配信する kyosuke の個人ホームページおよび開発規約・環境構築メモリーダーです。
+GitHub Pages から Cloudflare Workers へ移行し、Personal Remote MCP（`service/mcp`）と単一ソース（`docs/`・`setup/`・`installation/`）を共有しています。
+
+## ルート一覧
+
+- `/` — バイリンガル（JA / EN）ホームページ（自己紹介・サービス・リポジトリ・Personal MCP ガイド・ドキュメント一覧）
+- `/docs/:lang/:slug` — 開発規約リーダー（`ja` / `en` × `commit` / `issue` / `pull-request` / `review`）
+- `/setup/:slug` — 環境構築メモリーダー（`mac` / `neovim` / `nvm` / `firebase`）
+- `/health` — ヘルスチェック
+- `/:lang`, `/:lang/`, `/:lang/code/:slug(.html)` — 旧 GitHub Pages URL からの 301 互換リダイレクト
+
+プロフィール・経歴・サービス・リンクを更新する場合は `src/data/profile.ts` を編集してください。
+
+## ローカル開発
+
+```bash
+bun install
+bun run dev
+# または Cloudflare Workers 互換ランタイムで起動
+bun run dev:wrangler
+```
+
+テスト・型チェック・Lint:
+
+```bash
+bun test
+bun run build
+bun run check
+```
+
+## デプロイ（Cloudflare Workers）
+
+### GitHub Actions による自動デプロイ
+
+`main` ブランチへの push（または Actions の `workflow_dispatch`）で `.github/workflows/web-ci.yml` がテスト通過後に自動デプロイします。
+事前にリポジトリの **Settings → Environments → `homepage`** に以下を登録してください。
+
+- `CLOUDFLARE_API_TOKEN`（Environment secrets：Workers デプロイ用 API トークン）
+- `CLOUDFLARE_ACCOUNT_ID`（Environment secrets または variables：Cloudflare アカウント ID）
+
+### 手動デプロイ
+
+```bash
+bun run deploy:prod
+```
+
+## GitHub Pages からのカスタムドメイン切替手順
+
+1. 先に Worker (`kyosuke-dev`) を Cloudflare Workers へデプロイし、`*.workers.dev` で動作を確認する。
+2. Cloudflare Dashboard の DNS Records から、旧 GitHub Pages 向けの `kyosuke.dev` レコード（A / AAAA / CNAME）を削除する。
+3. Cloudflare Dashboard の **Workers & Pages → `kyosuke-dev` → Settings → Domains & Routes → Add → Custom domain** で `kyosuke.dev` を割り当てる。
+4. https://kyosuke.dev/ の表示を確認後、GitHub リポジトリの **Settings → Pages** で GitHub Pages を無効化する。

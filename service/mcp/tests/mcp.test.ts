@@ -83,13 +83,20 @@ describe("mcp-kyosuke remote MCP server", () => {
 			MCP_AUTH_TOKEN: "super-secret-token",
 		});
 		expect(res.status).toBe(200);
-		const json = (await res.json()) as Record<string, unknown>;
+		const json = (await res.json()) as {
+			name: string;
+			auth: string;
+			links: { home: string; docs: string };
+		};
 		expect(json.name).toBe("mcp-kyosuke");
 		expect(json.auth).toBe("bearer");
+		expect(json.links.home).toBe("https://kyosuke.dev");
+		expect(json.links.docs).toBe("https://kyosuke.dev/#docs");
 		expect(JSON.stringify(json)).toContain(
 			"https://mcp.kyosuke.dev/install.sh",
 		);
 		expect(JSON.stringify(json)).not.toContain("super-secret-token");
+		expect(JSON.stringify(json)).not.toContain("ai.kyosuke.dev");
 	});
 
 	test("initialize returns personalized server instructions", async () => {
