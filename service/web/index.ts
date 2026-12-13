@@ -5,7 +5,7 @@ import {
 } from "./src/config/constants";
 import type { WebAppBindings } from "./src/config/env";
 import { webSkillsRoutes } from "./src/handlers/skills";
-import { webApp } from "./src/handlers/web";
+import { handleNotFound, handleServerError, webApp } from "./src/handlers/web";
 import {
 	BASE_SECURITY_HEADERS,
 	buildContentSecurityPolicy,
@@ -39,6 +39,8 @@ app.get("/health", (context) => {
 
 app.route("/", webSkillsRoutes);
 app.route("/", webApp);
+app.notFound(handleNotFound);
+app.onError(handleServerError);
 
 export default {
 	fetch: app.fetch,

@@ -13,6 +13,10 @@ import {
 } from "./components";
 import { renderContactForm, renderContactFormScript } from "./contact-form";
 import { renderLayout } from "./layout";
+import {
+	buildBilingualAlternates,
+	buildWorkServiceJsonLd,
+} from "./seo-schemas";
 
 function renderOfferingDetailCard(offering: WorkOffering): string {
 	return `
@@ -226,6 +230,7 @@ export function renderWorkPage(
 		${renderWorkContactSection(lang, options)}
 	`;
 
+	const alternatePaths = buildBilingualAlternates("/work");
 	return renderLayout({
 		title:
 			lang === "en"
@@ -236,6 +241,11 @@ export function renderWorkPage(
 		activeNav: "work",
 		modeLabel: "WORK",
 		bufferName: "kyosuke/work.md",
+		siteUrl: env.SITE_URL,
+		canonicalPath: lang === "en" ? alternatePaths.en : alternatePaths.ja,
+		alternatePaths,
+		ogType: "website",
+		jsonLd: buildWorkServiceJsonLd(env.SITE_URL, lang),
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
 		extraScripts: renderContactFormScript(

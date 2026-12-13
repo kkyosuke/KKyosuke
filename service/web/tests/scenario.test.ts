@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { app } from "../index";
 import { GUIDELINE_CATALOG, SETUP_CATALOG } from "../src/data/docs";
 import { PRODUCTS } from "../src/data/products";
+import { handleServerError } from "../src/handlers/web";
 import { escapeHtml } from "../src/lib/html";
 import {
 	BOOT_JS,
@@ -21,6 +22,9 @@ import {
 	JIKU_RUNTIME_HREF,
 	JIKU_RUNTIME_JS,
 	JIKU_RUNTIME_VERSION,
+	NOT_FOUND_JS,
+	NOT_FOUND_JS_HREF,
+	NOT_FOUND_JS_VERSION,
 	STYLES_CSS,
 	STYLES_VERSION,
 	VIM_APP_JS,
@@ -335,7 +339,7 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		expect(homeHtml).not.toContain('id="vim-palette-data"');
 		expect(homeHtml).not.toContain('id="vim-grep-data"');
 		expect(homeHtml).not.toMatch(
-			/<script(?![^>]*\bsrc=)(?![^>]*type="application\/json")[^>]*>[\s\S]*?<\/script>/i,
+			/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>[\s\S]*?<\/script>/i,
 		);
 
 		expect(homeHtml).toContain('id="nav-about"');
@@ -486,7 +490,7 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 			expect(html).not.toContain('class="cf-turnstile"');
 			expect(html).not.toContain("challenges.cloudflare.com/turnstile");
 			expect(html).not.toMatch(
-				/<script(?![^>]*\bsrc=)(?![^>]*type="application\/json")[^>]*>[\s\S]*?<\/script>/i,
+				/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>[\s\S]*?<\/script>/i,
 			);
 		}
 
@@ -1352,6 +1356,275 @@ describe("Web scenario: legacy redirects, asset caching, and Worker env override
 		const customHtml = await customHome.text();
 		expect(customHtml).toContain("https://staging.kyosuke.dev/products");
 		expect(customHtml).toContain("https://staging-mcp.kyosuke.dev");
+		expect(customHtml).toContain(
+			'<link rel="canonical" href="https://staging.kyosuke.dev/" />',
+		);
+	});
+
+	test("serves SEO/OGP/hreflang/JSON-LD, /robots.txt, /sitemap.xml, /llms.txt, /og.svg, playful 404, and 500 fallback", async () => {
+		// Home SEO + Person/WebSite JSON-LD + bilingual hreflang
+		const homeHtml = await (
+			await app.fetch(new Request("http://localhost/"))
+		).text();
+		expect(homeHtml).toContain(
+			'<link rel="canonical" href="https://kyosuke.dev/" />',
+		);
+		expect(homeHtml).toContain(
+			'<link rel="alternate" hreflang="ja" href="https://kyosuke.dev/" />',
+		);
+		expect(homeHtml).toContain(
+			'<link rel="alternate" hreflang="en" href="https://kyosuke.dev/?lang=en" />',
+		);
+		expect(homeHtml).toContain('<meta property="og:type" content="website" />');
+		expect(homeHtml).toContain(
+			'<meta name="twitter:card" content="summary_large_image" />',
+		);
+		expect(homeHtml).toContain('"@type":"Person"');
+		expect(homeHtml).toContain('"@type":"WebSite"');
+
+		// English home uses self-referencing canonical ?lang=en
+		const homeEnHtml = await (
+			await app.fetch(new Request("http://localhost/?lang=en"))
+		).text();
+		expect(homeEnHtml).toContain(
+			'<link rel="canonical" href="https://kyosuke.dev/?lang=en" />',
+		);
+
+		// About (profile), Work (ProfessionalService), Product detail (SoftwareApplication), Docs (TechArticle)
+		const aboutHtml = await (
+			await app.fetch(new Request("http://localhost/about"))
+		).text();
+		expect(aboutHtml).toContain(
+			'<meta property="og:type" content="profile" />',
+		);
+
+		const workHtml = await (
+			await app.fetch(new Request("http://localhost/work"))
+		).text();
+		expect(workHtml).toContain('"@type":"ProfessionalService"');
+
+		const usagiHtml = await (
+			await app.fetch(new Request("http://localhost/products/usagi"))
+		).text();
+		expect(usagiHtml).toContain(
+			'<link rel="canonical" href="https://kyosuke.dev/products/usagi" />',
+		);
+		expect(usagiHtml).toContain('"@type":"SoftwareApplication"');
+
+		const workflowHtml = await (
+			await app.fetch(new Request("http://localhost/docs/ja/workflow"))
+		).text();
+		expect(workflowHtml).toContain(
+			'<meta property="og:type" content="article" />',
+		);
+		expect(workflowHtml).toContain('"@type":"TechArticle"');
+		expect(workflowHtml).toContain(
+			'<link rel="alternate" hreflang="en" href="https://kyosuke.dev/docs/en/workflow" />',
+		);
+
+		// /robots.txt, /sitemap.xml, /llms.txt with custom SITE_URL & MCP_URL bindings
+		const customEnv = {
+			SITE_URL: "https://preview.kyosuke.dev",
+			MCP_URL: "https://preview-mcp.kyosuke.dev",
+		};
+		const robotsRes = await app.fetch(
+			new Request("http://localhost/robots.txt"),
+			customEnv,
+		);
+		expect(robotsRes.status).toBe(200);
+		expect(robotsRes.headers.get("content-type")).toContain("text/plain");
+		expect(robotsRes.headers.get("cache-control")).toBe("public, max-age=3600");
+		const robotsTxt = await robotsRes.text();
+		expect(robotsTxt).toContain(
+			"Sitemap: https://preview.kyosuke.dev/sitemap.xml",
+		);
+		expect(robotsTxt).toContain("https://preview.kyosuke.dev/llms.txt");
+
+		const sitemapRes = await app.fetch(
+			new Request("http://localhost/sitemap.xml"),
+			customEnv,
+		);
+		expect(sitemapRes.status).toBe(200);
+		expect(sitemapRes.headers.get("content-type")).toContain("application/xml");
+		expect(sitemapRes.headers.get("cache-control")).toBe(
+			"public, max-age=3600",
+		);
+		const sitemapXml = await sitemapRes.text();
+		for (const product of PRODUCTS) {
+			expect(sitemapXml).toContain(
+				`https://preview.kyosuke.dev/products/${product.slug}`,
+			);
+		}
+		for (const doc of GUIDELINE_CATALOG) {
+			expect(sitemapXml).toContain(
+				`https://preview.kyosuke.dev/docs/ja/${doc.topic}`,
+			);
+			expect(sitemapXml).toContain(
+				`https://preview.kyosuke.dev/docs/en/${doc.topic}`,
+			);
+		}
+		for (const guide of SETUP_CATALOG) {
+			expect(sitemapXml).toContain(
+				`https://preview.kyosuke.dev/docs/setup/${guide.topic}`,
+			);
+		}
+
+		// Verify hreflang reciprocity: every xhtml:link alternate href has a matching <loc>
+		const sitemapLocs = new Set(
+			[...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]),
+		);
+		const sitemapAlternates = [
+			...sitemapXml.matchAll(/xhtml:link[^>]+href="([^"]+)"/g),
+		].map((m) => m[1]);
+		expect(sitemapAlternates.length).toBeGreaterThan(0);
+		for (const altHref of sitemapAlternates) {
+			expect(sitemapLocs.has(altHref)).toBe(true);
+		}
+
+		const llmsRes = await app.fetch(
+			new Request("http://localhost/llms.txt"),
+			customEnv,
+		);
+		expect(llmsRes.status).toBe(200);
+		expect(llmsRes.headers.get("content-type")).toContain("text/markdown");
+		expect(llmsRes.headers.get("cache-control")).toBe("public, max-age=3600");
+		const llmsTxt = await llmsRes.text();
+		expect(llmsTxt).toContain("https://preview.kyosuke.dev/work");
+		expect(llmsTxt).toContain("https://preview-mcp.kyosuke.dev/mcp");
+		expect(llmsTxt).toContain("https://preview-mcp.kyosuke.dev/install.sh");
+
+		// Dynamic /og.svg card, sandbox CSP & XSS safety
+		const ogRes = await app.fetch(
+			new Request(
+				"http://localhost/og.svg?title=%3Cscript%3Ebad%3C%2Fscript%3E&badge=WORK&path=%2Fwork",
+			),
+		);
+		expect(ogRes.status).toBe(200);
+		expect(ogRes.headers.get("content-type")).toContain("image/svg+xml");
+		expect(ogRes.headers.get("x-content-type-options")).toBe("nosniff");
+		expect(ogRes.headers.get("content-security-policy")).toBe(
+			"default-src 'none'; sandbox",
+		);
+		expect(ogRes.headers.get("cache-control")).toBe("public, max-age=86400");
+		const ogSvg = await ogRes.text();
+		expect(ogSvg).not.toContain("<script>bad</script>");
+		expect(ogSvg).toContain("&lt;script&gt;bad&lt;/script&gt;");
+		expect(ogSvg).toContain("WORK");
+
+		// /not-found.js static asset caching
+		const nfJsUnversioned = await app.fetch(
+			new Request("http://localhost/not-found.js"),
+		);
+		expect(nfJsUnversioned.status).toBe(200);
+		expect(nfJsUnversioned.headers.get("content-type")).toContain(
+			"text/javascript",
+		);
+		expect(nfJsUnversioned.headers.get("cache-control")).toBe(
+			"public, max-age=300, must-revalidate",
+		);
+		expect(await nfJsUnversioned.text()).toBe(NOT_FOUND_JS);
+
+		const nfJsVersioned = await app.fetch(
+			new Request(`http://localhost/not-found.js?v=${NOT_FOUND_JS_VERSION}`),
+		);
+		expect(nfJsVersioned.status).toBe(200);
+		expect(nfJsVersioned.headers.get("cache-control")).toBe(
+			"public, max-age=31536000, immutable",
+		);
+
+		// Playful 404 on unmatched path, English doc typo, and explicit context.notFound() route
+		const typo404 = await app.fetch(
+			new Request("http://localhost/prodcuts/usagi"),
+		);
+		expect(typo404.status).toBe(404);
+		expect(typo404.headers.get("cache-control")).toBe("no-store");
+		const typo404Csp = typo404.headers.get("content-security-policy") ?? "";
+		expect(typo404Csp).toContain("script-src 'self'");
+		expect(typo404Csp).not.toContain("script-src 'self' 'unsafe-inline'");
+		const typo404Html = await typo404.text();
+		expect(typo404Html).toContain('content="noindex, follow"');
+		expect(typo404Html).not.toContain('rel="canonical"');
+		expect(typo404Html).toContain('href="/products/usagi"');
+		expect(typo404Html).toContain('id="nf-game-canvas"');
+		expect(typo404Html).toContain(
+			`<script defer src="${NOT_FOUND_JS_HREF}"></script>`,
+		);
+		expect(typo404Html).not.toMatch(
+			/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>[\s\S]*?<\/script>/i,
+		);
+
+		const enDocTypo404 = await app.fetch(
+			new Request("http://localhost/docs/en/workflwo"),
+		);
+		expect(enDocTypo404.status).toBe(404);
+		expect(await enDocTypo404.text()).toContain('href="/docs/en/workflow"');
+
+		const missingProduct404 = await app.fetch(
+			new Request("http://localhost/products/usagii?lang=en"),
+		);
+		expect(missingProduct404.status).toBe(404);
+		expect(missingProduct404.headers.get("cache-control")).toBe("no-store");
+		const missingProductHtml = await missingProduct404.text();
+		expect(missingProductHtml).toContain('href="/products/usagi"');
+		expect(missingProductHtml).toContain("404 Not Found — kyosuke");
+
+		// API paths and JSON Accept headers negotiate structured JSON 404
+		const api404 = await app.fetch(new Request("http://localhost/api/unknown"));
+		expect(api404.status).toBe(404);
+		expect(api404.headers.get("cache-control")).toBe("no-store");
+		expect(api404.headers.get("content-type")).toContain("application/json");
+		expect(await api404.json()).toEqual({ ok: false, message: "Not Found" });
+
+		const jsonAccept404 = await app.fetch(
+			new Request("http://localhost/missing-json", {
+				headers: { Accept: "application/json" },
+			}),
+		);
+		expect(jsonAccept404.status).toBe(404);
+		expect(jsonAccept404.headers.get("content-type")).toContain(
+			"application/json",
+		);
+
+		// XSS payload in unknown path is safely escaped in 404 HTML
+		const xss404 = await app.fetch(
+			new Request("http://localhost/%3Cimg%20src=x%20onerror=alert(1)%3E"),
+		);
+		expect(xss404.status).toBe(404);
+		const xss404Html = await xss404.text();
+		expect(xss404Html).not.toContain("<img src=x onerror=alert(1)>");
+
+		// prefers-reduced-motion override for .nf-code must appear AFTER .nf-code animation rule
+		const nfAnimIndex = STYLES_CSS.indexOf("animation: nf-glitch");
+		const nfReducedIndex = STYLES_CSS.lastIndexOf(".nf-code {");
+		expect(nfAnimIndex).toBeGreaterThan(-1);
+		expect(nfReducedIndex).toBeGreaterThan(nfAnimIndex);
+
+		// Real Hono app.onError wiring returns HTML 500 for pages and JSON 500 for /api/*
+		const { Hono } = await import("hono");
+		const errorApp = new Hono();
+		errorApp.onError(handleServerError as never);
+		errorApp.get("/boom", () => {
+			throw new Error("boom");
+		});
+		errorApp.get("/api/boom", () => {
+			throw new Error("api boom");
+		});
+		const htmlErrorRes = await errorApp.fetch(
+			new Request("http://localhost/boom?lang=en"),
+		);
+		expect(htmlErrorRes.status).toBe(500);
+		expect(htmlErrorRes.headers.get("cache-control")).toBe("no-store");
+		expect(await htmlErrorRes.text()).toContain("500 Internal Server Error");
+
+		const apiErrorRes = await errorApp.fetch(
+			new Request("http://localhost/api/boom"),
+		);
+		expect(apiErrorRes.status).toBe(500);
+		expect(apiErrorRes.headers.get("cache-control")).toBe("no-store");
+		expect(await apiErrorRes.json()).toEqual({
+			ok: false,
+			message: "Internal Server Error",
+		});
 	});
 });
 

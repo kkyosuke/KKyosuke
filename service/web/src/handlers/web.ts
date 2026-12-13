@@ -7,8 +7,13 @@ import {
 	BOOT_JS_PATH,
 	CONTACT_API_PATH,
 	CONTACT_FORM_JS_PATH,
+	DISCOVERY_CACHE_CONTROL,
 	FAVICON_CACHE_CONTROL,
 	HERO_SPOTLIGHT_JS_PATH,
+	NO_STORE_CACHE_CONTROL,
+	NOT_FOUND_JS_PATH,
+	OG_IMAGE_CACHE_CONTROL,
+	OG_IMAGE_PATH,
 	VIM_APP_JS_PATH,
 	VIM_INDEX_JSON_PATH,
 } from "../config/constants";
@@ -19,10 +24,13 @@ import {
 } from "../config/env";
 import { findGuidelineDoc, findSetupDoc } from "../data/docs";
 import { findProductBySlug, LEGACY_PRODUCT_SLUGS } from "../data/products";
+import { PROFILE } from "../data/profile";
+import { renderRobotsTxt } from "../lib/discovery";
 import {
 	buildContentSecurityPolicy,
 	resolveHtmlCacheControl,
 } from "../lib/security-headers";
+import { renderOgSvgCard } from "../lib/seo";
 import { renderAboutPage } from "../views/about";
 import {
 	BOOT_JS,
@@ -36,6 +44,8 @@ import {
 	JIKU_CSS_VERSION,
 	JIKU_RUNTIME_JS,
 	JIKU_RUNTIME_VERSION,
+	NOT_FOUND_JS,
+	NOT_FOUND_JS_VERSION,
 	STYLES_CSS,
 	STYLES_VERSION,
 	VIM_APP_JS,
@@ -49,7 +59,9 @@ import {
 	renderSetupReaderPage,
 } from "../views/doc-reader";
 import { renderHomePage } from "../views/home";
+import { renderNotFoundPage, renderServerErrorPage } from "../views/not-found";
 import { renderProductDetailPage, renderProductsPage } from "../views/products";
+import { buildSiteLlmsTxt, buildSiteSitemapXml } from "../views/seo-schemas";
 import { renderWorkPage } from "../views/work";
 import { handleContactSubmit } from "./contact";
 
@@ -126,6 +138,43 @@ function redirectLegacyGuideline(
 	);
 }
 
+function wantsJsonError(
+	context: Context<{ Bindings: WebAppBindings }>,
+): boolean {
+	if (context.req.path.startsWith("/api/")) {
+		return true;
+	}
+	const accept = (context.req.header("accept") ?? "").toLowerCase();
+	return accept.includes("application/json") && !accept.includes("text/html");
+}
+
+export function handleNotFound(
+	context: Context<{ Bindings: WebAppBindings }>,
+): Response {
+	context.header("Cache-Control", NO_STORE_CACHE_CONTROL);
+	if (wantsJsonError(context)) {
+		return context.json({ ok: false, message: "Not Found" }, 404);
+	}
+	const lang = resolveLang(context.req.query("lang"));
+	return context.html(
+		renderNotFoundPage(context.req.path, lang, resolveWebEnv(context.env)),
+		404,
+	);
+}
+
+export function handleServerError(
+	error: Error,
+	context: Context<{ Bindings: WebAppBindings }>,
+): Response {
+	console.error("[Web] Unhandled error:", error.message);
+	context.header("Cache-Control", NO_STORE_CACHE_CONTROL);
+	if (wantsJsonError(context)) {
+		return context.json({ ok: false, message: "Internal Server Error" }, 500);
+	}
+	const lang = resolveLang(context.req.query("lang"));
+	return context.html(renderServerErrorPage(lang), 500);
+}
+
 export const webApp = new Hono<{ Bindings: WebAppBindings }>();
 
 webApp.get("/", (context) => {
@@ -200,6 +249,42 @@ webApp.get("/contact", (context) => {
 
 webApp.post(CONTACT_API_PATH, handleContactSubmit);
 
+webApp.get("/robots.txt", (context) => {
+	const env = resolveWebEnv(context.env);
+	context.header("Content-Type", "text/plain; charset=utf-8");
+	context.header("Cache-Control", DISCOVERY_CACHE_CONTROL);
+	return context.body(renderRobotsTxt(env.SITE_URL));
+});
+
+webApp.get("/sitemap.xml", (context) => {
+	const env = resolveWebEnv(context.env);
+	context.header("Content-Type", "application/xml; charset=utf-8");
+	context.header("Cache-Control", DISCOVERY_CACHE_CONTROL);
+	return context.body(buildSiteSitemapXml(env.SITE_URL));
+});
+
+webApp.get("/llms.txt", (context) => {
+	const env = resolveWebEnv(context.env);
+	context.header("Content-Type", "text/markdown; charset=utf-8");
+	context.header("Cache-Control", DISCOVERY_CACHE_CONTROL);
+	return context.body(buildSiteLlmsTxt(env));
+});
+
+webApp.get(OG_IMAGE_PATH, (context) => {
+	context.header("Content-Type", "image/svg+xml; charset=utf-8");
+	context.header("X-Content-Type-Options", "nosniff");
+	context.header("Content-Security-Policy", "default-src 'none'; sandbox");
+	context.header("Cache-Control", OG_IMAGE_CACHE_CONTROL);
+	const svg = renderOgSvgCard({
+		title: context.req.query("title") ?? PROFILE.domain,
+		subtitle: context.req.query("subtitle") ?? PROFILE.heroHeadline.en,
+		badge: context.req.query("badge") ?? "NORMAL",
+		pathLabel: context.req.query("path") ?? "/",
+		domain: PROFILE.domain,
+	});
+	return context.body(svg);
+});
+
 webApp.get("/styles.css", (context) =>
 	respondStaticAsset(
 		context,
@@ -269,6 +354,15 @@ webApp.get(CONTACT_FORM_JS_PATH, (context) =>
 		"text/javascript; charset=utf-8",
 		CONTACT_FORM_JS_VERSION,
 		CONTACT_FORM_JS,
+	),
+);
+
+webApp.get(NOT_FOUND_JS_PATH, (context) =>
+	respondStaticAsset(
+		context,
+		"text/javascript; charset=utf-8",
+		NOT_FOUND_JS_VERSION,
+		NOT_FOUND_JS,
 	),
 );
 

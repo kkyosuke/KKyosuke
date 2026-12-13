@@ -3,6 +3,7 @@ import {
 	BOOT_JS_PATH,
 	CONTACT_FORM_JS_PATH,
 	HERO_SPOTLIGHT_JS_PATH,
+	NOT_FOUND_JS_PATH,
 	VIM_APP_JS_PATH,
 	VIM_INDEX_JSON_PATH,
 } from "../config/constants";
@@ -13,6 +14,7 @@ import jikuRuntimeRaw from "../generated/jiku-runtime.txt" with {
 import { buildContactFormJs } from "./contact-form";
 import { buildHeroSpotlightJs } from "./hero-spotlight";
 import jikuBridgeCssRaw from "./jiku-bridge.css" with { type: "text" };
+import { buildNotFoundClientJs } from "./not-found-script";
 import stylesCss from "./styles.css" with { type: "text" };
 import { buildVimIndexJson } from "./vim-palette";
 import { buildVimClientJs } from "./vim-script";
@@ -89,3 +91,7 @@ export const HERO_SPOTLIGHT_JS_HREF = `${HERO_SPOTLIGHT_JS_PATH}?v=${HERO_SPOTLI
 export const CONTACT_FORM_JS = buildContactFormJs();
 export const CONTACT_FORM_JS_VERSION = hashContent(CONTACT_FORM_JS);
 export const CONTACT_FORM_JS_HREF = `${CONTACT_FORM_JS_PATH}?v=${CONTACT_FORM_JS_VERSION}`;
+
+export const NOT_FOUND_JS = buildNotFoundClientJs();
+export const NOT_FOUND_JS_VERSION = hashContent(NOT_FOUND_JS);
+export const NOT_FOUND_JS_HREF = `${NOT_FOUND_JS_PATH}?v=${NOT_FOUND_JS_VERSION}`;

@@ -19,6 +19,10 @@ import {
 import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
 import { renderBilingual, renderGuidelineCards } from "./components";
 import { renderLayout } from "./layout";
+import {
+	buildBilingualAlternates,
+	buildTechArticleJsonLd,
+} from "./seo-schemas";
 
 export interface DocumentTocItem {
 	href: string;
@@ -388,6 +392,21 @@ function renderDocumentReaderShell(options: {
 		activeNav: "docs",
 		modeLabel,
 		bufferName: sourcePath,
+		siteUrl: env.SITE_URL,
+		canonicalPath: activePath,
+		alternatePaths: {
+			ja: langUrls.ja.replace(/\?lang=ja$/, ""),
+			en: langUrls.en,
+			xDefault: langUrls.ja.replace(/\?lang=ja$/, ""),
+		},
+		ogType: "article",
+		jsonLd: buildTechArticleJsonLd({
+			title: docTitle,
+			description,
+			path: activePath,
+			lang,
+			siteUrl: env.SITE_URL,
+		}),
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
 		includeJikuAssets: true,
@@ -395,10 +414,7 @@ function renderDocumentReaderShell(options: {
 	});
 }
 
-export function renderDocsIndexPage(
-	lang: SupportedLang = DEFAULT_LANG,
-	env: ResolvedWebEnv = resolveWebEnv(),
-): string {
+function renderDocsIndexBody(lang: SupportedLang, env: ResolvedWebEnv): string {
 	const playbookHtml = renderGuidelineCards(
 		getGuidelinesByCategory("playbook"),
 		lang,
@@ -414,7 +430,6 @@ export function renderDocsIndexPage(
 		lang,
 		"h3",
 	);
-
 	const setupLangQuery = lang === "en" ? "?lang=en" : "";
 	const setupHtml = SETUP_CATALOG.map(
 		(setupGuide) => `
@@ -424,7 +439,7 @@ export function renderDocsIndexPage(
 			</a>`,
 	).join("\n");
 
-	const bodyHtml = `
+	return `
 		<section class="page-hero">
 			<div class="container">
 				<p class="section-cmd"><span class="section-cmd-dim">$</span> tree ./docs/playbook ./docs/rules ./docs/code ./setup</p>
@@ -477,7 +492,13 @@ export function renderDocsIndexPage(
 			</div>
 		</section>
 	`;
+}
 
+export function renderDocsIndexPage(
+	lang: SupportedLang = DEFAULT_LANG,
+	env: ResolvedWebEnv = resolveWebEnv(),
+): string {
+	const alternatePaths = buildBilingualAlternates("/docs");
 	return renderLayout({
 		title:
 			lang === "en"
@@ -491,8 +512,12 @@ export function renderDocsIndexPage(
 		activeNav: "docs",
 		modeLabel: "DOCS",
 		bufferName: "kyosuke/docs",
+		siteUrl: env.SITE_URL,
+		canonicalPath: lang === "en" ? alternatePaths.en : alternatePaths.ja,
+		alternatePaths,
+		ogType: "website",
 		mcpUrl: env.MCP_URL,
-		bodyHtml,
+		bodyHtml: renderDocsIndexBody(lang, env),
 	});
 }
 

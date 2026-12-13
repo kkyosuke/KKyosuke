@@ -38,6 +38,11 @@ import {
 	verifyTurnstileToken,
 } from "../src/lib/contact";
 import {
+	renderLlmsTxt,
+	renderRobotsTxt,
+	renderSitemapXml,
+} from "../src/lib/discovery";
+import {
 	estimateReadingMetaFromHtml,
 	extractJikuSections,
 	formatArchitectureDiagram,
@@ -48,10 +53,23 @@ import {
 	renderExternalAttrs,
 } from "../src/lib/html";
 import {
+	computeLevenshteinDistance,
+	computePathSimilarity,
+	normalizePathForMatch,
+	suggestClosestRoute,
+} from "../src/lib/route-suggest";
+import {
 	BASE_SECURITY_HEADERS,
 	buildContentSecurityPolicy,
 	resolveHtmlCacheControl,
 } from "../src/lib/security-headers";
+import {
+	buildOgImagePath,
+	renderOgSvgCard,
+	renderSeoHeadTags,
+	serializeJsonLd,
+	wrapSvgText,
+} from "../src/lib/seo";
 import {
 	BOOT_JS,
 	BOOT_JS_HREF,
@@ -71,6 +89,9 @@ import {
 	JIKU_RUNTIME_HREF,
 	JIKU_RUNTIME_JS,
 	JIKU_RUNTIME_VERSION,
+	NOT_FOUND_JS,
+	NOT_FOUND_JS_HREF,
+	NOT_FOUND_JS_VERSION,
 	STYLES_CSS,
 	STYLES_HREF,
 	STYLES_VERSION,
@@ -82,6 +103,10 @@ import {
 	VIM_INDEX_VERSION,
 } from "../src/views/assets";
 import { extractDocumentTocItems } from "../src/views/doc-reader";
+import {
+	renderNotFoundPage,
+	renderServerErrorPage,
+} from "../src/views/not-found";
 import {
 	buildVimGrepEntries,
 	buildVimIndexJson,
@@ -1147,5 +1172,450 @@ describe("Web unit: contact form validation, origin guard, and email submission"
 		expect(badConfig.status).toBe(503);
 		expect(badConfig.body.ok).toBe(false);
 		expect(sent.length).toBe(1);
+	});
+});
+
+describe("Web unit: SEO, OGP SVG, discovery generators, and fuzzy 404 recovery", () => {
+	test("wrapSvgText wraps CJK/ASCII cleanly, preserves surrogate pairs, and enforces line/width limits", () => {
+		expect(wrapSvgText("", 20, 2)).toEqual([]);
+		expect(wrapSvgText("hello", 0, 2)).toEqual([]);
+		expect(wrapSvgText("hello", 20, 0)).toEqual([]);
+		expect(wrapSvgText("  hello\n\tworld  ", 20, 2)).toEqual(["hello world"]);
+		expect(wrapSvgText("abcdefghij", 4, 2)).toEqual(["abcd", "efg…"]);
+		// CJK characters count as 2 display units
+		expect(wrapSvgText("システムとAIの力で自由に", 8, 2)).toEqual([
+			"システム",
+			"とAIの…",
+		]);
+		expect(wrapSvgText("word1  word2", 5, 3)).toEqual(["word1", "word2"]);
+		// Must never split UTF-16 surrogate pairs (e.g. emoji) when truncating with ellipsis
+		const emojiWrapped = wrapSvgText(`${"a".repeat(30)}🐇z`, 32, 1);
+		expect(emojiWrapped.length).toBe(1);
+		expect(emojiWrapped[0]?.endsWith("…")).toBe(true);
+		expect(/[\uD800-\uDFFF]/.test(emojiWrapped[0] ?? "")).toBe(false);
+	});
+
+	test("serializeJsonLd escapes HTML-sensitive characters and Unicode line separators", () => {
+		const serialized = serializeJsonLd({
+			name: "</script><img src=x>&\u2028\u2029",
+		});
+		expect(serialized).not.toContain("<");
+		expect(serialized).not.toContain(">");
+		expect(serialized).not.toContain("&");
+		expect(serialized).toContain("\\u003c/script\\u003e");
+		expect(serialized).toContain("\\u0026");
+		expect(serialized).toContain("\\u2028");
+		expect(serialized).toContain("\\u2029");
+	});
+
+	test("buildOgImagePath, renderSeoHeadTags, and renderOgSvgCard build safe metadata and SVG cards", () => {
+		expect(buildOgImagePath({ title: "" })).toBe("/og.svg");
+		// Exact 84-char title must not be truncated; whitespace-only optional fields are omitted
+		const exact84 = "B".repeat(84);
+		const exactOgPath = buildOgImagePath({
+			title: exact84,
+			subtitle: "   ",
+			badge: "   ",
+			pathLabel: "   ",
+		});
+		const exactParsed = new URL(`https://kyosuke.dev${exactOgPath}`);
+		expect(exactParsed.searchParams.get("title")).toBe(exact84);
+		expect(exactParsed.searchParams.has("subtitle")).toBe(false);
+		expect(exactParsed.searchParams.has("badge")).toBe(false);
+		expect(exactParsed.searchParams.has("path")).toBe(false);
+
+		const ogPath = buildOgImagePath({
+			title: `  ${"A".repeat(100)}  `,
+			subtitle: "Line 1\nLine 2",
+			badge: "PLAYBOOK",
+			pathLabel: "/docs/ja/workflow",
+		});
+		expect(ogPath.startsWith("/og.svg?")).toBe(true);
+		const parsed = new URL(`https://kyosuke.dev${ogPath}`);
+		expect(Array.from(parsed.searchParams.get("title") ?? "").length).toBe(84);
+		expect(parsed.searchParams.get("title")?.endsWith("…")).toBe(true);
+		expect(parsed.searchParams.get("subtitle")).toBe("Line 1 Line 2");
+		expect(parsed.searchParams.get("badge")).toBe("PLAYBOOK");
+		expect(parsed.searchParams.get("path")).toBe("/docs/ja/workflow");
+
+		const jaTags = renderSeoHeadTags({
+			title: "Test <Title>",
+			description: "Test & Description",
+			lang: "ja",
+			siteUrl: "https://staging.kyosuke.dev",
+			canonicalPath: "/docs/ja/workflow",
+			alternatePaths: {
+				ja: "/docs/ja/workflow",
+				en: "/docs/en/workflow",
+			},
+			ogType: "article",
+			robots: "index, follow",
+			jsonLd: { "@type": "TechArticle", headline: "</script>" },
+		});
+		expect(jaTags).toContain('<meta name="robots" content="index, follow" />');
+		expect(jaTags).toContain(
+			'<link rel="canonical" href="https://staging.kyosuke.dev/docs/ja/workflow" />',
+		);
+		expect(jaTags).toContain(
+			'<link rel="alternate" hreflang="ja" href="https://staging.kyosuke.dev/docs/ja/workflow" />',
+		);
+		expect(jaTags).toContain(
+			'<link rel="alternate" hreflang="en" href="https://staging.kyosuke.dev/docs/en/workflow" />',
+		);
+		expect(jaTags).toContain(
+			'<link rel="alternate" hreflang="x-default" href="https://staging.kyosuke.dev/docs/ja/workflow" />',
+		);
+		expect(jaTags).toContain('<meta property="og:type" content="article" />');
+		expect(jaTags).toContain('<meta property="og:locale" content="ja_JP" />');
+		expect(jaTags).toContain(
+			'<meta property="og:locale:alternate" content="en_US" />',
+		);
+		expect(jaTags).toContain(
+			'<meta property="og:url" content="https://staging.kyosuke.dev/docs/ja/workflow" />',
+		);
+		expect(jaTags).toContain(
+			'<meta property="og:image" content="https://staging.kyosuke.dev/og.svg" />',
+		);
+		expect(jaTags).toContain('<script type="application/ld+json">');
+		expect(jaTags).toContain("\\u003c/script\\u003e");
+
+		// Non-indexable 404 omits canonical & og:url and respects explicit en locale
+		const enNoIndex = renderSeoHeadTags({
+			title: "404",
+			description: "Missing",
+			lang: "en",
+			siteUrl: "https://kyosuke.dev",
+			robots: "noindex, follow",
+			ogImagePath: "/og.svg?badge=404",
+		});
+		expect(enNoIndex).toContain(
+			'<meta name="robots" content="noindex, follow" />',
+		);
+		expect(enNoIndex).not.toContain('rel="canonical"');
+		expect(enNoIndex).not.toContain('property="og:url"');
+		expect(enNoIndex).toContain(
+			'<meta property="og:locale" content="en_US" />',
+		);
+		expect(enNoIndex).toContain(
+			'<meta property="og:locale:alternate" content="ja_JP" />',
+		);
+
+		// XML control chars stripped; long badge dynamically widens pill and shifts $ open
+		const svg = renderOgSvgCard({
+			title: "<script>alert(1)</script>\u0000\u0007",
+			subtitle: "Safe & sound",
+			badge: "LONG-BADGE-LABEL-28CHARS!!",
+			pathLabel: "/test",
+			domain: "kyosuke.dev",
+		});
+		expect(svg).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+		expect(svg).toContain('width="1200" height="630"');
+		expect(svg).not.toContain("<script>");
+		expect(svg).not.toContain("\u0000");
+		expect(svg).not.toContain("\u0007");
+		expect(svg).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+		expect(svg).toContain("Safe &amp; sound");
+		expect(svg).toContain('clip-path="url(#og-badge-clip)"');
+		expect(svg).toContain('clip-path="url(#og-card-clip)"');
+
+		// Whitespace-only query values fall back cleanly to defaults
+		const fallbackSvg = renderOgSvgCard({
+			title: "   ",
+			subtitle: "   ",
+			badge: "   ",
+			pathLabel: "   ",
+		});
+		expect(fallbackSvg).toContain("kyosuke.dev");
+		expect(fallbackSvg).toContain("NORMAL");
+		expect(fallbackSvg).toContain("$ open /");
+	});
+
+	test("route-suggest normalizes paths, guards long URLs, and suggests closest typos", () => {
+		expect(normalizePathForMatch("  /Products///Usagi/?lang=en#top ")).toBe(
+			"/products/usagi",
+		);
+		expect(normalizePathForMatch("///")).toBe("/");
+		expect(normalizePathForMatch("")).toBe("/");
+
+		expect(computeLevenshteinDistance("abc", "abc")).toBe(0);
+		expect(computeLevenshteinDistance("", "abc")).toBe(3);
+		expect(computeLevenshteinDistance("abc", "")).toBe(3);
+		expect(computeLevenshteinDistance("kitten", "sitting")).toBe(3);
+
+		expect(computePathSimilarity("/products/usagi", "/products/usagi")).toBe(
+			100,
+		);
+		expect(
+			computePathSimilarity("/prodcuts/usagi", "/products/usagi"),
+		).toBeGreaterThanOrEqual(85);
+		expect(computePathSimilarity("/zzzzzzzz", "/about")).toBeLessThan(40);
+
+		const candidates = [
+			{ path: "/", label: "Home", category: "page" },
+			{ path: "/about", label: "About", category: "page" },
+			{ path: "/products/usagi", label: "usagi", category: "product" },
+			{ path: "/docs/ja/workflow", label: "Workflow", category: "playbook" },
+		];
+		expect(suggestClosestRoute("/", candidates)).toBeNull();
+		// Extremely long unknown URLs exit immediately without heavy Levenshtein work
+		expect(suggestClosestRoute(`/${"a".repeat(5000)}`, candidates)).toBeNull();
+		expect(suggestClosestRoute(`/${"a".repeat(161)}`, candidates)).toBeNull();
+		// Exact threshold boundary and first-wins tie break
+		const exactScore = computePathSimilarity("/ab", "/about");
+		expect(
+			suggestClosestRoute("/ab", candidates, exactScore)?.candidate.path,
+		).toBe("/about");
+		expect(
+			suggestClosestRoute(
+				"/foo",
+				[
+					{ path: "/foa", label: "First", category: "page" },
+					{ path: "/fob", label: "Second", category: "page" },
+				],
+				50,
+			)?.candidate.label,
+		).toBe("First");
+
+		const typo = suggestClosestRoute("/prodcuts/usagi", candidates);
+		expect(typo?.candidate.path).toBe("/products/usagi");
+		expect(typo?.similarity).toBeGreaterThanOrEqual(85);
+		expect(
+			suggestClosestRoute("/totally-unrelated-xyz", candidates),
+		).toBeNull();
+		expect(suggestClosestRoute("/abotu", candidates)?.candidate.path).toBe(
+			"/about",
+		);
+	});
+
+	test("discovery generators produce valid robots.txt, sitemap.xml with alternates, and llms.txt", () => {
+		const robots = renderRobotsTxt("https://staging.kyosuke.dev");
+		expect(robots).toContain("User-agent: *");
+		expect(robots).toContain("Allow: /");
+		expect(robots).toContain("Disallow: /api/");
+		expect(robots).toContain(
+			"Sitemap: https://staging.kyosuke.dev/sitemap.xml",
+		);
+		expect(robots).toContain("https://staging.kyosuke.dev/llms.txt");
+
+		const sitemap = renderSitemapXml("https://kyosuke.dev", [
+			{
+				path: "/",
+				changefreq: "weekly",
+				priority: "1.0",
+				alternates: { ja: "/", en: "/?lang=en" },
+			},
+			{
+				path: "/custom",
+				changefreq: "monthly",
+				priority: "0.5",
+			},
+		]);
+		expect(sitemap).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+		expect(sitemap).toContain("<loc>https://kyosuke.dev/</loc>");
+		expect(sitemap).toContain(
+			'hreflang="en" href="https://kyosuke.dev/?lang=en"',
+		);
+		expect(sitemap).toContain(
+			'hreflang="x-default" href="https://kyosuke.dev/"',
+		);
+		expect(sitemap).toContain("<loc>https://kyosuke.dev/custom</loc>");
+
+		const llms = renderLlmsTxt({
+			siteUrl: "https://kyosuke.dev",
+			mcpUrl: "https://mcp.kyosuke.dev",
+			domain: "kyosuke.dev",
+			name: "kyosuke",
+			handle: "@kkyosuke",
+			roleEn: "Delivery Partner",
+			headlineEn: "Freeing people.",
+			leadEn: "Systems and AI.",
+			contactEmail: "contact@kyosuke.dev",
+			offerings: [{ titleEn: "Advisory", summaryEn: "IT Advisory" }],
+			products: [
+				{
+					name: "usagi",
+					slug: "usagi",
+					groupLabelEn: "Personal",
+					taglineEn: "Worktree launcher",
+				},
+			],
+			guidelines: [
+				{
+					topic: "workflow",
+					category: "playbook",
+					titleEn: "Workflow",
+					descriptionEn: "End-to-end playbook",
+				},
+			],
+			setupGuides: [
+				{
+					topic: "neovim",
+					title: "Neovim",
+					descriptionEn: "Neovim setup",
+				},
+			],
+		});
+		expect(llms).toContain("# kyosuke.dev — kyosuke (@kkyosuke)");
+		expect(llms).toContain("[usagi](https://kyosuke.dev/products/usagi)");
+		expect(llms).toContain("[Workflow](https://kyosuke.dev/docs/en/workflow)");
+		expect(llms).toContain("[Neovim](https://kyosuke.dev/docs/setup/neovim)");
+		expect(llms).toContain("https://mcp.kyosuke.dev/mcp");
+		expect(llms).toContain(
+			"curl -fsSL https://mcp.kyosuke.dev/install.sh | sh",
+		);
+	});
+
+	test("NOT_FOUND_JS is content-hashed valid JS and playful 404/500 views escape unsafe input", () => {
+		expect(NOT_FOUND_JS_VERSION).toBe(hashContent(NOT_FOUND_JS));
+		expect(NOT_FOUND_JS_HREF).toBe(`/not-found.js?v=${NOT_FOUND_JS_VERSION}`);
+		expect(() => new Function(NOT_FOUND_JS)).not.toThrow();
+
+		const notFoundHtml = renderNotFoundPage(
+			`/${"x".repeat(90)}<script>alert(1)</script>`,
+			"ja",
+		);
+		expect(notFoundHtml).toContain(
+			`<script defer src="${NOT_FOUND_JS_HREF}"></script>`,
+		);
+		expect(notFoundHtml).not.toContain("<script>alert(1)</script>");
+		expect(notFoundHtml).toContain("noindex, follow");
+		expect(notFoundHtml).not.toContain('rel="canonical"');
+		expect(notFoundHtml).not.toContain('aria-current="page"');
+
+		const errorJa = renderServerErrorPage("ja");
+		expect(errorJa).toContain("500 サーバーエラー");
+		expect(errorJa).toContain('content="noindex, nofollow"');
+		const errorEn = renderServerErrorPage("en");
+		expect(errorEn).toContain("500 Internal Server Error");
+	});
+
+	test("NOT_FOUND_JS runs terminal commands, blurs input on play, syncs aria-expanded, and blocks external open redirects", () => {
+		const listeners = new Map<string, Array<(e: unknown) => void>>();
+		let blurredCount = 0;
+		const makeEl = (id: string) => {
+			const attrs = new Map<string, string>();
+			if (id === "nf-game-box") attrs.set("hidden", "");
+			if (id === "nf-toggle-game") attrs.set("aria-expanded", "false");
+			const children: Array<{ textContent: string; className: string }> = [];
+			return {
+				id,
+				value: "",
+				textContent: "",
+				className: "",
+				scrollTop: 0,
+				scrollHeight: 0,
+				width: 760,
+				height: 150,
+				children,
+				blur() {
+					blurredCount += 1;
+				},
+				appendChild(child: { textContent: string; className: string }) {
+					children.push(child);
+				},
+				hasAttribute: (name: string) => attrs.has(name),
+				getAttribute: (name: string) => attrs.get(name) ?? null,
+				setAttribute: (name: string, val: string) => attrs.set(name, val),
+				removeAttribute: (name: string) => attrs.delete(name),
+				addEventListener: (type: string, fn: (e: unknown) => void) => {
+					const list = listeners.get(`${id}:${type}`) ?? [];
+					list.push(fn);
+					listeners.set(`${id}:${type}`, list);
+				},
+				getContext: () => ({
+					clearRect: () => {},
+					beginPath: () => {},
+					moveTo: () => {},
+					lineTo: () => {},
+					stroke: () => {},
+					fillRect: () => {},
+					strokeRect: () => {},
+					fillText: () => {},
+				}),
+			};
+		};
+
+		const elements = new Map(
+			[
+				"nf-game-canvas",
+				"nf-game-box",
+				"nf-game-score",
+				"nf-game-best",
+				"nf-game-msg",
+				"nf-toggle-game",
+				"nf-game-close",
+				"nf-game-jump",
+				"nf-shell-output",
+				"nf-shell-form",
+				"nf-shell-input",
+			].map((id) => [id, makeEl(id)]),
+		);
+
+		const mockLocation = { href: "/prodcuts/usagi" };
+		const mockWindow = {
+			location: mockLocation,
+			matchMedia: () => ({ matches: true }),
+		};
+		const mockDocument = {
+			activeElement: null,
+			documentElement: { getAttribute: () => "ja" },
+			getElementById: (id: string) => elements.get(id) ?? null,
+			querySelectorAll: () => [],
+			createElement: () => ({ textContent: "", className: "" }),
+			addEventListener: () => {},
+		};
+		const mockStorage = {
+			getItem: () => null,
+			setItem: () => {},
+		};
+
+		new Function(
+			"document",
+			"window",
+			"localStorage",
+			"requestAnimationFrame",
+			"cancelAnimationFrame",
+			NOT_FOUND_JS,
+		)(
+			mockDocument,
+			mockWindow,
+			mockStorage,
+			() => 1,
+			() => {},
+		);
+
+		const submit = listeners.get("nf-shell-form:submit")?.[0];
+		const input = elements.get("nf-shell-input");
+		const output = elements.get("nf-shell-output");
+		const gameBox = elements.get("nf-game-box");
+		const toggleBtn = elements.get("nf-toggle-game");
+		expect(submit).toBeDefined();
+
+		const run = (cmd: string) => {
+			if (input) input.value = cmd;
+			submit?.({ preventDefault: () => {} });
+		};
+
+		run("ls");
+		run(":q!");
+		run("sudo rm -rf /");
+		run("play");
+		expect(gameBox?.hasAttribute("hidden")).toBe(false);
+		expect(toggleBtn?.getAttribute("aria-expanded")).toBe("true");
+		expect(blurredCount).toBe(1);
+
+		// Open-redirect attempt must be rejected
+		run("open //evil.example");
+		expect(mockLocation.href).toBe("/prodcuts/usagi");
+
+		// Valid internal path navigates cleanly
+		run("open /products/usagi");
+		expect(mockLocation.href).toBe("/products/usagi");
+
+		const logText = output?.children.map((c) => c.textContent).join("\n") ?? "";
+		expect(logText).toContain("/products");
+		expect(logText).toContain("E37");
+		expect(logText).toContain("Cloudflare Workers");
+		expect(logText).toContain("invalid internal path");
 	});
 });
