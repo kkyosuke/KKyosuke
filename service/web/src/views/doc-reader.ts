@@ -92,8 +92,8 @@ function renderMcpSyncPanel(env: ResolvedWebEnv): string {
 			</div>
 			<div class="mcp-sync-body">
 				<p class="mcp-sync-lead">
-					<span data-i18n="ja">同じプレイブックと標準ディレクトリ構成を <strong>Personal MCP（${escapeHtml(PROFILE.mcpDomain)}）</strong> から配信しています。Antigravity・Claude Code・Codex CLI はワンライナー 1 発で導入でき、Cursor や Claude Desktop など任意の MCP クライアントからも同じ進め方・ディレクトリ構成を自動適用できます。</span>
-					<span data-i18n="en">The exact same playbook and directory blueprints are served live via <strong>Personal MCP (${escapeHtml(PROFILE.mcpDomain)})</strong>. Install in one command for Antigravity, Claude Code, and Codex CLI, or connect any Streamable HTTP MCP client (Cursor, Windsurf, Claude Desktop).</span>
+					<span data-i18n="ja">同じプレイブックと標準ディレクトリ構成を <strong>Remote Dev MCP（${escapeHtml(PROFILE.mcpDomain)}）</strong> から配信しています。Antigravity・Claude Code・Codex CLI はワンライナー 1 発で導入でき、Cursor や Claude Desktop など任意の MCP クライアントからも同じ進め方・ディレクトリ構成を自動適用できます。</span>
+					<span data-i18n="en">The exact same playbook and directory blueprints are served live via <strong>Remote Dev MCP (${escapeHtml(PROFILE.mcpDomain)})</strong>. Install in one command for Antigravity, Claude Code, and Codex CLI, or connect any Streamable HTTP MCP client (Cursor, Windsurf, Claude Desktop).</span>
 				</p>
 
 				<div class="mcp-cmd-grid">
@@ -218,7 +218,7 @@ export function renderDocsIndexPage(
 					<span data-i18n="en">Engineering Handbook &amp; Playbook</span>
 				</h1>
 				<p class="page-lead">
-					<span data-i18n="ja">Web SaaS・業務アプリ・CLI・OSS 開発の実戦から抽出した kyosuke 標準の「開発の進め方」「ディレクトリ構成」「品質保証」「CI/CD」と開発規約を <strong>Jiku</strong> で構造化管理し、Jiku 公式レンダラーで公開しています。すべて Personal MCP（${escapeHtml(PROFILE.mcpDomain)}）と単一ソースで同期されています。</span>
+					<span data-i18n="ja">Web SaaS・業務アプリ・CLI・OSS 開発の実戦から抽出した kyosuke 標準の「開発の進め方」「ディレクトリ構成」「品質保証」「CI/CD」と開発規約を <strong>Jiku</strong> で構造化管理し、Jiku 公式レンダラーで公開しています。すべて Remote Dev MCP（${escapeHtml(PROFILE.mcpDomain)}）と単一ソースで同期されています。</span>
 					<span data-i18n="en">kyosuke's engineering playbook, standard directory blueprints, QA/CI rules, and Git conventions authored in <strong>Jiku</strong> and rendered with Jiku's official renderer — synced from the exact same source as ${escapeHtml(PROFILE.mcpDomain)}.</span>
 				</p>
 			</div>

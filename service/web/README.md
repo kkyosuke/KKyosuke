@@ -1,15 +1,15 @@
 # kyosuke-dev (Homepage & Docs Reader)
 
 `kyosuke.dev` で配信する kyosuke の個人ホームページおよび開発規約・環境構築メモリーダーです。
-GitHub Pages から Cloudflare Workers へ移行し、Jiku 単一正本（`docs/**/*.jiku`・`setup/mac.jiku`・`installation/*.jiku`）から `tools/jiku/` でビルド時プリレンダリングした HTML / CSS / ランタイム JS を Personal Remote MCP（`service/mcp`）と単一ソースで共有しています。
+GitHub Pages から Cloudflare Workers へ移行し、Jiku 単一正本（`docs/**/*.jiku`・`setup/mac.jiku`・`installation/*.jiku`）から `tools/jiku/` でビルド時プリレンダリングした HTML / CSS / ランタイム JS を開発支援リモート MCP（`service/mcp`）と単一ソースで共有しています。
 
 ## ルート一覧
 
 - `/` — バイリンガル（JA / EN）トップハブ（プロフィール・6サービス一覧プレビュー・お仕事メニュー・開発規約）
-- `/about` — ミッション・フィロソフィー・3つのスタンス・取り組み（Vision in Action）・レイヤ別 Capabilities・連絡先
-- `/products` & `/products/:slug` — サービス・制作物一覧＆詳細（自社 AccelHack：`ADeT X`・`Tenpla`・`AI Pal`／個人開発：`usagi`・`tora`・`gutara arcade`）＋ Personal MCP / その他 OSS
+- `/about` — ミッション・フィロソフィー・3つのスタンス・取り組み（Vision in Action）・経歴（Career）・レイヤ別 Capabilities・連絡先
+- `/products` & `/products/:slug` — サービス・制作物一覧＆詳細（自社 AccelHack：`ADeT X`・`Tenpla`・`AI Pal`／個人開発：`usagi`・`tora`・`gutara arcade`）＋ Remote MCP / その他 OSS
 - `/work` — 最適解検討とデリバリー伴走（検討軸・伴走型開発・IT顧問・Claude Code などの AI 勉強会）＋連絡先
-- `/docs` — Engineering Handbook & Playbook インデックス（Personal MCP 連携ガイド付き）
+- `/docs` — Engineering Handbook & Playbook インデックス（MCP 連携ガイド付き）
 - `/playbook` — `/docs#playbook` へのショートカットリダイレクト
 - `/docs/:lang/:slug` — Jiku レンダラーで描画された開発プレイブック・規約リーダー（`ja` / `en` × `workflow` / `directory-structure` / `quality-and-testing` / `ci-cd-and-security` / `implementation` / `documentation` / `commit` / `issue` / `pull-request` / `review`）
 - `/docs/setup/:slug` — 環境構築メモリーダー（`mac` / `neovim` / `nvm` / `firebase`）

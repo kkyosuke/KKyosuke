@@ -441,8 +441,8 @@ export const OTHER_REPOSITORIES: readonly OtherRepositoryEntry[] = [
 		language: "MCP / Workers",
 		url: DEFAULT_MCP_URL,
 		summary: {
-			ja: "接続するだけで任意の LLM を kyosuke 専用にカスタマイズする個人用リモート MCP サーバー（Streamable HTTP）。",
-			en: "Personal remote MCP server (Streamable HTTP) injecting kyosuke's persona, prompts, and guidelines into any LLM client.",
+			ja: "開発プレイブック・標準ディレクトリ構成・開発規約・ワークフロープロンプトを任意の AI クライアントへ配信するリモート MCP サーバー（Streamable HTTP）。",
+			en: "Remote MCP server (Streamable HTTP) delivering development playbooks, directory blueprints, guidelines, and workflow prompts to any AI client.",
 		},
 	},
 	{
@@ -450,8 +450,8 @@ export const OTHER_REPOSITORIES: readonly OtherRepositoryEntry[] = [
 		language: "TypeScript",
 		url: GITHUB_REPO_URL,
 		summary: {
-			ja: "本サイト（kyosuke.dev）・開発規約・個人用 MCP（service/mcp）・環境構築メモを統合管理するモノレポ。",
-			en: "Monorepo uniting this site (kyosuke.dev), dev guidelines, Personal MCP (service/mcp), and setup memos.",
+			ja: "本サイト（kyosuke.dev）・開発規約・開発支援 MCP（service/mcp）・環境構築メモを統合管理するモノレポ。",
+			en: "Monorepo uniting this site (kyosuke.dev), dev guidelines, engineering MCP (service/mcp), and setup memos.",
 		},
 	},
 ] as const;

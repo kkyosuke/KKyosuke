@@ -9,7 +9,7 @@ export interface McpAppBindings {
 	HOME_URL?: string;
 	DOCS_URL?: string;
 	/**
-	 * Optional personal Bearer token for protecting `/mcp` and `/bundle`.
+	 * Optional Bearer token for protecting `/mcp` and `/bundle`.
 	 * Set via `wrangler secret put MCP_AUTH_TOKEN` in production.
 	 */
 	MCP_AUTH_TOKEN?: string;

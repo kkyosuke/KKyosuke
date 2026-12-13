@@ -6,7 +6,6 @@ import {
 	SUPPORTED_LANGS,
 	type SupportedLang,
 } from "../../../shared/lang";
-import { PERSONA_CONTENT } from "../data/assets";
 import {
 	PROJECT_BLUEPRINT_TYPES,
 	type ProjectBlueprintType,
@@ -14,7 +13,6 @@ import {
 } from "../data/blueprints";
 
 export const PROMPT_NAMES = [
-	"kyosuke-mode",
 	"bootstrap-project",
 	"plan-feature",
 	"commit-message",
@@ -64,44 +62,6 @@ function formatOptionalSection(
 	value?: string,
 ): string {
 	return value ? `\n## ${heading[lang]}\n${value}` : "";
-}
-
-function registerKyosukeModePrompt(server: McpServer): void {
-	server.registerPrompt(
-		"kyosuke-mode",
-		{
-			title: "kyosuke Personal LLM Mode",
-			description:
-				"Apply kyosuke's personal LLM customization profile, 7-step workflow, standard directory layouts, and engineering principles to this session.",
-			argsSchema: {
-				focus: z
-					.string()
-					.optional()
-					.describe(
-						"現在の作業テーマやフォーカス領域（例: 新規 SaaS 立ち上げ、Cloudflare Workers 実装、Rust CLI 設計、コードレビュー）",
-					),
-				lang: langSchema,
-			},
-		},
-		({ focus, lang }) => {
-			const targetLang = resolvePromptLang(lang);
-			const focusLine = focus
-				? targetLang === "en"
-					? `\n\n## Current Session Focus\n${focus}`
-					: `\n\n## 今回の作業テーマ\n${focus}`
-				: "";
-
-			const preamble =
-				targetLang === "en"
-					? "Adopt the following personal engineering profile for kyosuke throughout this conversation. Proactively call `get_project_blueprint` before scaffolding directories and `get_development_playbook` / `get_guideline` during design, testing, review, CI/CD, commits, issues, and PRs."
-					: "この会話全体を通じて、以下の kyosuke 個人用エンジニアリングプロファイルに従って振る舞ってください。ディレクトリ設計・新規立ち上げ時は `get_project_blueprint` を、設計・実装・テスト・レビュー・CI/CD・コミット・PR 作成時は `get_development_playbook` および `get_guideline` を必ず参照して同じ進め方と構成を適用してください。";
-
-			return createUserPromptResult(
-				"Activate kyosuke's customized LLM persona, development workflow, and directory standards.",
-				`${preamble}\n\n${PERSONA_CONTENT}${focusLine}`,
-			);
-		},
-	);
 }
 
 function registerBootstrapProjectPrompt(server: McpServer): void {
@@ -546,7 +506,6 @@ function registerWriteDocPrompt(server: McpServer): void {
 }
 
 export function registerPrompts(server: McpServer): void {
-	registerKyosukeModePrompt(server);
 	registerBootstrapProjectPrompt(server);
 	registerPlanFeaturePrompt(server);
 	registerCommitMessagePrompt(server);

@@ -543,7 +543,7 @@ Do not duplicate detailed rules here; treat the linked \`.jiku\` documents as th
 
 - サービス概要・検証コマンド: [README.md](README.md)
 - 設計・運用正本（Jiku）: [doc/index.jiku](doc/index.jiku), [doc/architecture.jiku](doc/architecture.jiku)
-- 開発規約・プレイブック: kyosuke Personal MCP（\`get_development_playbook\` / \`get_guideline\`）
+- 開発規約・プレイブック: \`mcp-kyosuke\`（\`get_development_playbook\` / \`get_guideline\`）
 
 ## 必須検証
 \`bun run build && bun test && bun run check:ci\`（および \`.jiku\` 更新時は \`tools/jiku\` の \`bun run verify\`）を通過させてから PR を作成する。`,
@@ -553,7 +553,7 @@ Before making changes, check:
 
 - Service overview & commands: [README.md](README.md)
 - Architecture & ops specs (Jiku): [doc/index.jiku](doc/index.jiku), [doc/architecture.jiku](doc/architecture.jiku)
-- Engineering playbook & rules: kyosuke Personal MCP (\`get_development_playbook\` / \`get_guideline\`)
+- Engineering playbook & rules: \`mcp-kyosuke\` (\`get_development_playbook\` / \`get_guideline\`)
 
 ## Mandatory Verification
 Pass \`bun run build && bun test && bun run check:ci\` (and \`bun run verify\` in \`tools/jiku\` when \`.jiku\` docs change) before opening a PR.`,

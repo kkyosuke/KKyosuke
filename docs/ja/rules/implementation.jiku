@@ -2,7 +2,7 @@
 version = 1
 doc_status = active
 lang = "ja"
-description = "コード設計・実装時に共通して守るルールと設計原則。個人用 MCP（mcp.kyosuke.dev）および各クライアントの Hook を通じて、すべての AI エージェントから参照される。"
+description = "コード設計・実装時に共通して守るルールと設計原則。リモート開発 MCP（mcp.kyosuke.dev）および各クライアントの Hook を通じて、すべての AI エージェントから参照される。"
 
 [[markdown #core-principles]] "基本方針"
 display.menu_group = "設計原則"

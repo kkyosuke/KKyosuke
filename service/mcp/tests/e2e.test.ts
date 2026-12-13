@@ -218,7 +218,13 @@ describe("MCP E2E: live HTTP server, installer, SessionStart hooks, offline fall
 				injectSteps: Array<{ systemMessage: { systemMessage: string } }>;
 			};
 			expect(agyOut.injectSteps[0]?.systemMessage.systemMessage).toContain(
-				"kyosuke Personal LLM Customization Profile",
+				"開発ワークフロー・エンジニアリング標準",
+			);
+			expect(agyOut.injectSteps[0]?.systemMessage.systemMessage).not.toContain(
+				"AccelHack",
+			);
+			expect(agyOut.injectSteps[0]?.systemMessage.systemMessage).not.toContain(
+				"@kkyosuke",
 			);
 
 			for (const client of ["claude", "codex"]) {
@@ -260,7 +266,7 @@ describe("MCP E2E: live HTTP server, installer, SessionStart hooks, offline fall
 				hookSpecificOutput: { additionalContext: string };
 			};
 			expect(offlineOut.hookSpecificOutput.additionalContext).toContain(
-				"kyosuke Personal LLM Customization Profile",
+				"開発ワークフロー・エンジニアリング標準",
 			);
 
 			// 8. Without cache AND offline: hook fails open cleanly with `{}`

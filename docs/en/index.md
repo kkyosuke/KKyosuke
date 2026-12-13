@@ -3,7 +3,7 @@
 This directory contains English engineering documentation authored in [Jiku](https://github.com/Accel-Hack/jiku) format.
 
 - Web Reader: https://kyosuke.dev/docs?lang=en
-- Personal MCP: https://mcp.kyosuke.dev/
+- Remote Dev MCP: https://mcp.kyosuke.dev/
 
 ## Table of Contents
 

@@ -25,8 +25,6 @@ export type GuidelineTopic = (typeof GUIDELINE_TOPICS)[number];
 export const SETUP_TOPICS = ["mac", "neovim", "nvm", "firebase"] as const;
 export type SetupTopic = (typeof SETUP_TOPICS)[number];
 
-export const PERSONA_RESOURCE_URI = "kyosuke://persona";
-
 export interface GuidelineMetadata {
 	topic: GuidelineTopic;
 	category: GuidelineCategory;

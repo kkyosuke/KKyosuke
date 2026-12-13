@@ -5,7 +5,6 @@ import {
 	GUIDELINE_TOPICS,
 	getGuidelineUri,
 	getPlaybookUri,
-	PERSONA_RESOURCE_URI,
 	PLAYBOOK_TOPICS,
 	SETUP_CATALOG,
 	SETUP_TOPICS,
@@ -20,7 +19,6 @@ import {
 import { DEFAULT_LANG, SUPPORTED_LANGS } from "../../../shared/lang";
 import { joinUrlPath } from "../../../shared/url";
 import { DEFAULT_MCP_URL } from "../config/constants";
-import { PERSONA_CONTENT } from "../data/assets";
 import {
 	getBlueprintUri,
 	PROJECT_BLUEPRINT_TYPES,
@@ -30,7 +28,6 @@ import {
 import { SEARCH_RULE_CATEGORIES, searchRules } from "../data/rules";
 
 export const TOOL_NAMES = [
-	"get_persona",
 	"get_development_playbook",
 	"get_project_blueprint",
 	"list_guidelines",
@@ -128,24 +125,13 @@ export function buildHookSetupPayload(
 	};
 }
 
-function registerPersonaAndPlaybookTools(server: McpServer): void {
-	server.registerTool(
-		"get_persona",
-		{
-			title: "Get kyosuke Personal LLM Profile",
-			description:
-				"Returns kyosuke's personal LLM customization profile, engineering DNA, tech stack, and communication style so you behave as kyosuke's customized assistant.",
-			annotations: READ_ONLY_TOOL_ANNOTATIONS,
-		},
-		async () => createTextToolResult(PERSONA_CONTENT),
-	);
-
+function registerPlaybookAndBlueprintTools(server: McpServer): void {
 	server.registerTool(
 		"get_development_playbook",
 		{
-			title: "Get kyosuke Development Playbook",
+			title: "Get Development Playbook",
 			description:
-				"Returns kyosuke's end-to-end engineering playbook distilled from production web SaaS, business apps, CLIs, and OSS: 7-step AI workflow, standard directory structures, mechanical QA/testing & mutation testing, and CI/CD + security operations. Authored in Jiku; defaults to LLM-friendly Markdown with optional JSON or raw Jiku output.",
+				"Returns the end-to-end engineering playbook distilled from production web SaaS, business apps, CLIs, and OSS: 7-step AI workflow, standard directory structures, mechanical QA/testing & mutation testing, and CI/CD + security operations. Authored in Jiku; defaults to LLM-friendly Markdown with optional JSON or raw Jiku output.",
 			inputSchema: {
 				section: z
 					.enum(["all", ...PLAYBOOK_TOPICS])
@@ -175,7 +161,7 @@ function registerPersonaAndPlaybookTools(server: McpServer): void {
 		{
 			title: "Get Standard Project Directory Blueprint & AGENTS.md",
 			description:
-				"Returns a ready-to-apply kyosuke project blueprint — directory tree, DAG layer boundaries, Jiku (.jiku) doc/ structure, recommended toolchain, starter Markdown AGENTS.md template, and PR verification checklist — so any AI produces the exact same structure and workflow.",
+				"Returns a ready-to-apply project blueprint — directory tree, DAG layer boundaries, Jiku (.jiku) doc/ structure, recommended toolchain, starter Markdown AGENTS.md template, and PR verification checklist — so any AI produces the exact same structure and workflow.",
 			inputSchema: {
 				projectType: z
 					.enum(PROJECT_BLUEPRINT_TYPES)
@@ -199,7 +185,7 @@ function registerGuidelineTools(server: McpServer): void {
 	server.registerTool(
 		"list_guidelines",
 		{
-			title: "List kyosuke Playbook, Blueprints, Guidelines & Setup Memos",
+			title: "List Playbook, Blueprints, Guidelines & Setup Memos",
 			description:
 				"Lists all Jiku-authored development playbook docs, project directory blueprints, implementation/documentation rules, Git/GitHub conventions (ja/en), and local setup guides.",
 			annotations: READ_ONLY_TOOL_ANNOTATIONS,
@@ -209,11 +195,6 @@ function registerGuidelineTools(server: McpServer): void {
 				sourceFormat: "jiku",
 				supportedFormats: DOC_OUTPUT_FORMATS,
 				defaultFormat: DEFAULT_DOC_OUTPUT_FORMAT,
-				persona: {
-					uri: PERSONA_RESOURCE_URI,
-					description:
-						"kyosuke's personal LLM customization profile (identity, stack, style, engineering DNA).",
-				},
 				playbook: {
 					uris: {
 						ja: getPlaybookUri("ja"),
@@ -260,7 +241,7 @@ function registerGuidelineTools(server: McpServer): void {
 		{
 			title: "Get Development Playbook, Guideline or Rule",
 			description:
-				"Fetches one of kyosuke's Jiku-authored playbook chapters, engineering rules, or Git/GitHub conventions in Japanese or English (defaults to Markdown; also supports structured JSON or raw Jiku).",
+				"Fetches one of the Jiku-authored playbook chapters, engineering rules, or Git/GitHub conventions in Japanese or English (defaults to Markdown; also supports structured JSON or raw Jiku).",
 			inputSchema: {
 				topic: z
 					.enum(GUIDELINE_TOPICS)
@@ -287,9 +268,9 @@ function registerSearchAndSetupTools(server: McpServer, mcpUrl: string): void {
 	server.registerTool(
 		"search_rules",
 		{
-			title: "Search kyosuke Playbook, Blueprints, Rules & Guidelines",
+			title: "Search Playbook, Blueprints, Rules & Guidelines",
 			description:
-				"Searches across kyosuke's development playbook, project blueprints, implementation/documentation rules, dev process conventions, and setup guides by keyword and optional category.",
+				"Searches across the development playbook, project blueprints, implementation/documentation rules, dev process conventions, and setup guides by keyword and optional category.",
 			inputSchema: {
 				query: z
 					.string()
@@ -349,7 +330,7 @@ function registerSearchAndSetupTools(server: McpServer, mcpUrl: string): void {
 		{
 			title: "Get Environment Setup Guide",
 			description:
-				"Fetches kyosuke's Jiku-authored local environment setup memo (mac, neovim, nvm, or firebase). Defaults to Markdown; also supports structured JSON or raw Jiku.",
+				"Fetches a Jiku-authored local development environment setup guide (mac, neovim, nvm, or firebase). Defaults to Markdown; also supports structured JSON or raw Jiku.",
 			inputSchema: {
 				topic: z.enum(SETUP_TOPICS).describe("取得する環境構築メモのトピック"),
 				format: z
@@ -370,7 +351,7 @@ export function registerTools(
 	server: McpServer,
 	mcpUrl: string = DEFAULT_MCP_URL,
 ): void {
-	registerPersonaAndPlaybookTools(server);
+	registerPlaybookAndBlueprintTools(server);
 	registerGuidelineTools(server);
 	registerSearchAndSetupTools(server, mcpUrl);
 }

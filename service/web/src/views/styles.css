@@ -1129,7 +1129,7 @@ html.js-ready .spotlight-char.is-locked-flash {
 }
 
 /* =========================================================
-   Personal MCP Section
+   Work Pillars & Process Cards
    ========================================================= */
 .pillars-grid {
 	display: grid;
@@ -2500,6 +2500,103 @@ html.js-ready .spotlight-char.is-locked-flash {
 	color: var(--ink-secondary);
 }
 
+/* Career & Background Timeline */
+.career-panel {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	padding: 0.65rem 1.85rem;
+	box-shadow: var(--shadow-sm);
+}
+
+.career-timeline {
+	list-style: none;
+	margin: 0;
+	padding: 0 0 0 1.75rem;
+}
+
+.career-entry {
+	position: relative;
+	display: grid;
+	grid-template-columns: 10.5rem minmax(0, 1fr);
+	align-items: baseline;
+	gap: 0.35rem 1.25rem;
+	padding: 1.05rem 0;
+	border-bottom: 1px solid var(--border);
+}
+
+.career-entry:not(:last-child)::before {
+	content: "";
+	position: absolute;
+	left: calc(-1.75rem + 5px);
+	top: calc(1.38rem + 5px);
+	bottom: calc(-1.38rem - 5px);
+	width: 1px;
+	background: var(--border-strong);
+}
+
+.career-entry:last-child {
+	border-bottom: none;
+}
+
+.career-dot {
+	position: absolute;
+	left: -1.75rem;
+	top: 1.38rem;
+	z-index: 1;
+	width: 11px;
+	height: 11px;
+	border-radius: 50%;
+	background: var(--surface);
+	border: 2px solid var(--green);
+	box-shadow: 0 0 0 4px var(--surface);
+}
+
+.career-entry[data-current="true"] .career-dot {
+	background: var(--green);
+}
+
+.career-period {
+	font-family: var(--font-mono);
+	font-size: 0.76rem;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	font-variant-numeric: tabular-nums;
+	color: var(--ink-muted);
+}
+
+.career-entry[data-current="true"] .career-period {
+	color: var(--green);
+}
+
+.career-main {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.35rem 0.7rem;
+	min-width: 0;
+}
+
+.career-title {
+	margin: 0;
+	font-size: 1.02rem;
+	font-weight: 700;
+	line-height: 1.45;
+	color: var(--ink);
+}
+
+.career-role {
+	font-family: var(--font-mono);
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	padding: 0.14rem 0.5rem;
+	border-radius: var(--radius-sm);
+	background: var(--surface-2);
+	border: 1px solid var(--border);
+	color: var(--ink-secondary);
+}
+
 /* Layered Capabilities as Means */
 .capability-layers {
 	display: grid;
@@ -2687,6 +2784,25 @@ html.js-ready .spotlight-char.is-locked-flash {
 
 	.about-cta-panel {
 		padding: 1.6rem 1.35rem;
+	}
+
+	.career-panel {
+		padding: 0.45rem 1.25rem;
+	}
+
+	.career-entry {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.25rem;
+		padding: 0.95rem 0;
+	}
+
+	.career-dot {
+		top: 1.2rem;
+	}
+
+	.career-entry:not(:last-child)::before {
+		top: calc(1.2rem + 5px);
+		bottom: calc(-1.2rem - 5px);
 	}
 
 	.hero-has-spotlight {
