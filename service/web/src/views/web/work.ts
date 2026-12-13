@@ -148,7 +148,7 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 					<span data-i18n="ja"># 普段の開発品質・レビュー基準（公開ドキュメント）</span>
 					<span data-i18n="en"># Engineering Standards Practiced in Every Engagement</span>
 				</h3>
-				<div class="setup-grid">
+				<div class="work-guidelines-grid">
 					${guidelinesRowHtml}
 				</div>
 			</div>

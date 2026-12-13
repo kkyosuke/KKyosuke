@@ -31,6 +31,7 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		expect(html).toContain("お仕事いつでも受け付けます");
 		expect(html).toContain("IT 顧問");
 		expect(html).toContain("Claude Code などの AI 勉強会");
+		expect(html).toContain('href="https://www.accelhack.com"');
 		expect(html).toContain("/docs/ja/commit");
 		expect(html).toContain("/docs/ja/implementation");
 		expect(html).toContain('id="hero-wordmark"');
@@ -61,6 +62,7 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		const aboutHtml = await aboutRes.text();
 		expect(aboutHtml).toContain("skills.toml");
 		expect(aboutHtml).not.toContain('id="hero-spotlight-bg"');
+		expect(aboutHtml).toContain('href="https://www.accelhack.com"');
 
 		const productsRes = await app.fetch(
 			new Request("http://localhost/products"),
@@ -71,6 +73,10 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		expect(productsHtml).toContain('data-filter="accelhack"');
 		expect(productsHtml).toContain('data-filter="personal"');
 		expect(productsHtml).toContain("mcp.kyosuke.dev");
+		expect(productsHtml).toContain(">PRODUCTS<");
+		expect(productsHtml).not.toContain(">WORKS<");
+		expect(productsHtml).not.toContain("usagi.ai");
+		expect(productsHtml).not.toContain("https://github.com/kkyosuke/nvim");
 
 		const expectedProductOrder = [
 			"自社 AccelHack で行っているもの",
@@ -93,7 +99,9 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 			new Request("http://localhost/products/usagi"),
 		);
 		expect(usagiRes.status).toBe(200);
-		expect(await usagiRes.text()).toContain("usagi session cache");
+		const usagiHtml = await usagiRes.text();
+		expect(usagiHtml).toContain("usagi session cache");
+		expect(usagiHtml).toContain(">PRODUCTS<");
 
 		const gutaraRes = await app.fetch(
 			new Request("http://localhost/products/gutara-arcade"),
@@ -120,6 +128,7 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		expect(workHtml).toContain("01 // DEVELOPMENT");
 		expect(workHtml).toContain("02 // IT ADVISORY");
 		expect(workHtml).toContain("03 // AI WORKSHOPS");
+		expect(workHtml).toContain("work-guidelines-grid");
 	});
 
 	test("GET /styles.css and /favicon.ico return Terminal Craft assets", async () => {

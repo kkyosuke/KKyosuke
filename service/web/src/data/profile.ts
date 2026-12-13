@@ -9,6 +9,7 @@ export interface CareerEntry {
 	period: string;
 	role: LocalizedText;
 	organization: LocalizedText;
+	organizationUrl?: string;
 	summary: LocalizedText;
 	highlights: readonly LocalizedText[];
 	stack: readonly string[];
@@ -126,6 +127,7 @@ export const PROFILE = {
 		mcpEndpoint: "https://mcp.kyosuke.dev/mcp",
 		github: "https://github.com/kkyosuke",
 		repo: "https://github.com/kkyosuke/KKyosuke",
+		accelhack: "https://www.accelhack.com",
 		// TODO: 必要に応じて X / Zenn などの公開 URL に差し替えてください
 		x: "",
 	},
@@ -176,6 +178,7 @@ export const PROFILE = {
 				ja: "株式会社AccelHack",
 				en: "AccelHack Inc.",
 			},
+			organizationUrl: "https://www.accelhack.com",
 			summary: {
 				ja: "AI 駆動開発プラットフォーム「ADeT X」、簡易システム開発サービス「Tenpla」、AI プロダクト「AI Pal」などの自社プロダクト開発に加え、要件設計・アーキテクチャ設計・開発生産性向上に従事。",
 				en: "Developing in-house products including ADeT X, Tenpla, and AI Pal, alongside architecture design, client delivery, and developer productivity initiatives.",

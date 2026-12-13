@@ -46,7 +46,7 @@
 		sans-serif;
 	--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-	--container-max: 1080px;
+	--container-max: 1160px;
 }
 
 :root[data-theme="light"] {
@@ -287,32 +287,41 @@ html.js-ready .reveal.is-visible {
 }
 
 .header-inner {
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 	align-items: center;
-	justify-content: space-between;
 	height: 58px;
 	gap: 1rem;
+}
+
+.header-inner > nav {
+	justify-self: center;
 }
 
 .brand {
 	display: inline-flex;
 	align-items: center;
+	justify-self: start;
 	gap: 0.65rem;
 	font-family: var(--font-mono);
 	font-size: 0.84rem;
 	min-width: 0;
+	max-width: 100%;
 }
 
 .mode-badge {
 	display: inline-flex;
 	align-items: center;
-	padding: 0.18rem 0.52rem;
+	justify-content: center;
+	width: 5.25rem;
+	padding: 0.18rem 0.4rem;
 	border-radius: 3px;
 	background: var(--green);
 	color: var(--green-ink);
 	font-size: 0.72rem;
 	font-weight: 700;
 	letter-spacing: 0.06em;
+	white-space: nowrap;
 	flex-shrink: 0;
 }
 
@@ -367,6 +376,7 @@ html.js-ready .reveal.is-visible {
 .header-controls {
 	display: flex;
 	align-items: center;
+	justify-self: end;
 	gap: 0.55rem;
 	flex-shrink: 0;
 }
@@ -943,6 +953,19 @@ html.js-ready .spotlight-char.is-locked-flash {
 	font-weight: 400;
 }
 
+.career-org-link {
+	color: var(--amber);
+	text-decoration: underline;
+	text-decoration-color: var(--amber-border);
+	text-underline-offset: 3px;
+	transition: color 0.16s var(--ease-out);
+}
+
+.career-org-link:hover {
+	color: var(--amber-hover);
+	text-decoration-color: var(--amber-hover);
+}
+
 .career-summary {
 	margin: 0;
 	font-size: 0.89rem;
@@ -1006,6 +1029,7 @@ html.js-ready .spotlight-char.is-locked-flash {
 	overflow: hidden;
 	display: flex;
 	flex-direction: column;
+	min-width: 0;
 	box-shadow: var(--shadow-sm);
 	transition:
 		border-color 0.2s var(--ease-out),
@@ -1131,7 +1155,7 @@ html.js-ready .spotlight-char.is-locked-flash {
 
 .project-row {
 	display: grid;
-	grid-template-columns: 160px 92px minmax(0, 1fr) 28px;
+	grid-template-columns: 160px 124px minmax(0, 1fr) 28px;
 	align-items: center;
 	gap: 1rem;
 	padding: 0.9rem 1.25rem;
@@ -1163,6 +1187,7 @@ html.js-ready .spotlight-char.is-locked-flash {
 	border: 1px solid var(--amber-border);
 	color: var(--amber);
 	text-align: center;
+	white-space: nowrap;
 }
 
 .project-summary {
@@ -1199,6 +1224,7 @@ html.js-ready .spotlight-char.is-locked-flash {
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
 	padding: 1.25rem 1.35rem;
+	min-width: 0;
 }
 
 .pillar-num {
@@ -1430,7 +1456,10 @@ html.js-ready .spotlight-char.is-locked-flash {
 }
 
 .doc-card-cta {
-	margin-top: 0.35rem;
+	margin-top: auto;
+	padding-top: 0.5rem;
+	align-self: flex-end;
+	white-space: nowrap;
 	font-family: var(--font-mono);
 	font-size: 0.76rem;
 	font-weight: 600;
@@ -2082,10 +2111,11 @@ html.js-ready .spotlight-char.is-locked-flash {
 	background: var(--surface);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
-	padding: 1.25rem 1.3rem;
+	padding: 1.2rem;
 	display: flex;
 	flex-direction: column;
 	gap: 0.65rem;
+	min-width: 0;
 	box-shadow: var(--shadow-sm);
 	transition:
 		border-color 0.2s var(--ease-out),
@@ -2142,13 +2172,32 @@ html.js-ready .spotlight-char.is-locked-flash {
 	padding-top: 0.85rem;
 	border-top: 1px solid var(--border);
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.6rem;
-	flex-wrap: wrap;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.65rem;
+}
+
+.product-card-footer .tag-row {
+	flex-wrap: nowrap;
+	gap: 0.28rem;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.product-card-footer .tag {
+	display: block;
+	font-size: 0.68rem;
+	padding: 0.18rem 0.38rem;
+	letter-spacing: -0.015em;
+	white-space: nowrap;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .product-card-cta {
+	align-self: flex-end;
+	white-space: nowrap;
 	font-family: var(--font-mono);
 	font-size: 0.74rem;
 	font-weight: 600;
@@ -2191,6 +2240,40 @@ html.js-ready .spotlight-char.is-locked-flash {
 
 .product-list-card[hidden] {
 	display: none;
+}
+
+.product-list-card .service-body {
+	padding: 1.3rem 1.2rem;
+}
+
+.product-list-card .service-footer {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.65rem;
+}
+
+.product-list-card .service-footer .tag-row {
+	flex-wrap: nowrap;
+	gap: 0.28rem;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.product-list-card .service-footer .tag {
+	display: block;
+	font-size: 0.68rem;
+	padding: 0.18rem 0.38rem;
+	letter-spacing: -0.015em;
+	white-space: nowrap;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.product-list-card .service-link {
+	align-self: flex-end;
+	white-space: nowrap;
+	flex-shrink: 0;
 }
 
 /* Case Study detail (/products/:slug) */
@@ -2284,6 +2367,11 @@ html.js-ready .spotlight-char.is-locked-flash {
 	gap: 1.25rem;
 }
 
+.case-aside .code-panel-body pre {
+	font-size: 0.74rem;
+	line-height: 1.65;
+}
+
 .case-cta-card {
 	display: flex;
 	flex-direction: column;
@@ -2337,7 +2425,23 @@ html.js-ready .spotlight-char.is-locked-flash {
 }
 
 .work-preview-tags {
-	margin-top: 1rem;
+	margin-top: auto;
+	padding-top: 1rem;
+	flex-wrap: nowrap;
+	gap: 0.28rem;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.work-preview-tags .tag {
+	display: block;
+	font-size: 0.68rem;
+	padding: 0.18rem 0.38rem;
+	letter-spacing: -0.015em;
+	white-space: nowrap;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .work-grid {
@@ -2367,6 +2471,12 @@ html.js-ready .spotlight-char.is-locked-flash {
 	margin-top: 2.4rem;
 }
 
+.work-guidelines-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.9rem;
+}
+
 .career-highlights {
 	margin: 0.65rem 0 0.8rem;
 }
@@ -2393,6 +2503,7 @@ html.js-ready .spotlight-char.is-locked-flash {
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.5rem;
+	min-height: 28px;
 }
 
 .contact-value {
@@ -2417,7 +2528,22 @@ html.js-ready .spotlight-char.is-locked-flash {
 /* =========================================================
    Responsive
    ========================================================= */
+@media (max-width: 1080px) {
+	.products-grid,
+	.services-grid-three {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
 @media (max-width: 920px) {
+	.brand-branch {
+		display: none;
+	}
+
+	.nav-links {
+		gap: 1rem;
+	}
+
 	.hero-grid,
 	.about-grid,
 	.services-grid,
@@ -2428,11 +2554,7 @@ html.js-ready .spotlight-char.is-locked-flash {
 	.work-grid,
 	.case-layout,
 	.contact-grid {
-		grid-template-columns: 1fr;
-	}
-
-	.products-grid {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.case-meta-grid {
@@ -2443,18 +2565,36 @@ html.js-ready .spotlight-char.is-locked-flash {
 		grid-column: span 2;
 	}
 
-	.setup-grid {
+	.setup-grid,
+	.work-guidelines-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
 	.reader-layout {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1.5rem;
 	}
 
 	.reader-sidebar {
 		position: static;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 720px) {
+	.header-inner {
+		display: flex;
+		justify-content: space-between;
+	}
+
+	.nav-links,
+	.brand-branch,
+	.scroll-percent {
+		display: none;
+	}
+
+	.mobile-nav-btn {
+		display: inline-flex;
 	}
 }
 
@@ -2481,20 +2621,10 @@ html.js-ready .spotlight-char.is-locked-flash {
 		padding: 3rem 0;
 	}
 
-	.nav-links,
-	.brand-branch,
-	.scroll-percent {
-		display: none;
-	}
-
-	.mobile-nav-btn {
-		display: inline-flex;
-	}
-
 	.products-grid,
 	.case-meta-grid,
 	.case-nav {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.meta-cell-wide {
@@ -2519,9 +2649,10 @@ html.js-ready .spotlight-char.is-locked-flash {
 	}
 
 	.setup-grid,
+	.work-guidelines-grid,
 	.reader-sidebar,
 	.mcp-cmd-grid {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.reader-article {

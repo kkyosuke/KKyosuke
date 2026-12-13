@@ -130,7 +130,7 @@ export function renderProductsPage(lang: SupportedLang = "ja"): string {
 				: "自社 AccelHack（ADeT X・Tenpla・AI Pal）と個人開発（usagi・tora・gutara arcade）など kyosuke のサービス・制作物一覧。",
 		lang,
 		activeNav: "products",
-		modeLabel: "WORKS",
+		modeLabel: "PRODUCTS",
 		bufferName: "kyosuke/products.ts",
 		bodyHtml,
 	});
@@ -290,7 +290,7 @@ export function renderProductDetailPage(
 		description: lang === "en" ? product.tagline.en : product.tagline.ja,
 		lang,
 		activeNav: "products",
-		modeLabel: "WORKS",
+		modeLabel: "PRODUCTS",
 		bufferName: `products/${product.slug}.md`,
 		bodyHtml,
 	});
