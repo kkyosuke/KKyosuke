@@ -249,7 +249,18 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 	{
 		topic: "documentation",
 		category: "rules",
-		tags: ["docs", "readme", "adr", "design-doc", "jiku", "markdown", "drawio"],
+		tags: [
+			"docs",
+			"readme",
+			"adr",
+			"design-doc",
+			"jiku",
+			"markdown",
+			"drawio",
+			"diagram",
+			"table",
+			"concise",
+		],
 		whenToUse: {
 			ja: "README・設計書・ADR・手順書などのドキュメント作成・更新時",
 			en: "When writing or updating READMEs, design docs, ADRs, or runbooks",
@@ -259,8 +270,8 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			en: "Documentation Guidelines",
 		},
 		description: {
-			ja: "結論ファースト・一次ソース明記・.drawio.svg 図表正本・AGENTS.md/README は Markdown、doc/ 配下は Jiku（.jiku）で書くテンプレートと記法ルール。",
-			en: "Conclusion-first principles, primary-source citations, .drawio.svg diagrams, Markdown root entrypoints vs Jiku (.jiku) doc/ templates and rules.",
+			ja: "図・表優先と現行文書からの経緯分離（ADR/PR 隔離）、結論ファースト・一次ソース明記・Markdown/Jiku（.jiku）使い分けテンプレートと簡潔化ルール。",
+			en: "Visual-first (diagrams/tables) conciseness, strict history separation (to ADRs/PRs), conclusion-first citations, and Markdown vs Jiku (.jiku) templates.",
 		},
 		specKey: {
 			ja: "RULE-DOC-JA",
@@ -358,6 +369,7 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			"quality",
 			"ssot",
 			"mutation",
+			"docs",
 		],
 		whenToUse: {
 			ja: "コードレビューやセルフレビュー・独立 AI 差分レビューの実施時",
@@ -368,8 +380,8 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			en: "Code Review Perspectives",
 		},
 		description: {
-			ja: "レビューコメントプレフィックス（must/want/nits/Q）と9項目のコード品質チェックリスト（SSoT・依存方向・テスト網羅性含む）。",
-			en: "Review comment prefixes (must/want/nits/Q) and the 9-point code review checklist covering SSoT, dependency direction, and testing.",
+			ja: "レビューコメントプレフィックス（must/want/nits/Q）、9項目のコード品質チェックリスト、ドキュメント差分の簡潔性・経緯分離チェック。",
+			en: "Review comment prefixes (must/want/nits/Q), 9-point code review checklist, and documentation diff conciseness/history-separation checks.",
 		},
 		specKey: {
 			ja: "CODE-REVIEW-JA",

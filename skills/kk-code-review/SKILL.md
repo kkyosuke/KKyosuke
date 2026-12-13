@@ -1,9 +1,9 @@
 ---
 name: kk-code-review
 description: >-
-  kyosuke標準のコードレビュー観点（9項目チェックリスト）とプレフィックス体系（must/want/nits/Q）を使って、
-  PR差分・コードのレビュー、セルフレビュー、独立AI差分レビュー（1〜3回修正ループ）を実施する。
-  Use when reviewing code or PR diffs, performing self-reviews,
+  kyosuke標準のコードレビュー観点（9項目チェックリスト＋ドキュメント差分チェック）とプレフィックス体系（must/want/nits/Q）を使って、
+  PR差分・コード・ドキュメントのレビュー、セルフレビュー、独立AI差分レビュー（1〜3回修正ループ）を実施する。
+  Use when reviewing code, docs, or PR diffs, performing self-reviews,
   or running independent AI diff review loops with severity prefixes.
 metadata:
   author: kyosuke
@@ -17,7 +17,7 @@ metadata:
 
 ## 1. リファレンス確認
 
-レビュー実施前に必ず [references/review.md](references/review.md) を読み込み、9 項目の品質チェックリスト・プレフィックス定義・アンチパターンを確認してください。
+レビュー実施前に必ず [references/review.md](references/review.md) を読み込み、9 項目の品質チェックリスト・ドキュメント差分チェック・プレフィックス定義・アンチパターンを確認してください。
 
 ## 2. コメントプレフィックス体系
 
@@ -29,13 +29,14 @@ metadata:
 ## 3. レビュー実施手順
 
 1. **前提・目的の把握**: PR タイトル・本文・関連 Issue / 仕様から「何を実現し、何が非目標か」を確認する。
-2. **重点観点の網羅チェック**（[references/review.md](references/review.md) の 9 項目＋機械強制観点）:
+2. **重点観点の網羅チェック**（[references/review.md](references/review.md) の 9 項目＋ドキュメント差分チェック＋機械強制観点）:
    - 正確性・境界値・エラー処理・競合状態
    - **層依存境界（一方向 DAG）・循環依存・サービス分離**
    - **SSoT 乖離・重複実装・デッドコード**（未使用変数・CSS・設定・到達不能コード）
    - **閉じた入力検証**と**権限・認可マトリクス**（拒否時副作用ゼロを含む）
    - テストの妥当性（単体・シナリオ・境界値・ミューテーション耐性）
    - セキュリティ・機密値非露出・本番隔離
+   - **ドキュメント簡潔性（文書変更時）**: 図表化できる長文散文、図表と本文の二重記述、現行文書への経緯・変遷・代替案混入（ADR / PR 本文へ分離すべき内容）、前置き・まとめ・コード自明な説明がないか確認し、該当箇所へ具体的な削減・図表化案を提示する
 3. **重要度順の構造化出力**:
    - `🔴 must` → `🟡 want` → `💬 Q`（必要時のみ `💬 nits`）の順に整理する。
    - 各指摘には **対象ファイル・シンボル／行**、**問題・根拠（一次ソース含む）**、**具体的な修正案** を簡潔に添える。
