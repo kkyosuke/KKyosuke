@@ -35,10 +35,10 @@ bun run check
 ### GitHub Actions による自動デプロイ
 
 `main` ブランチへの push（または Actions の `workflow_dispatch`）で `.github/workflows/web-ci.yml` がテスト通過後に自動デプロイします。
-事前にリポジトリの **Settings → Secrets and variables → Actions** に以下を登録してください。
+事前にリポジトリの **Settings → Environments → `homepage`** に以下を登録してください。
 
-- `CLOUDFLARE_API_TOKEN`（Workers Scripts: Edit 権限を付与したトークン）
-- `CLOUDFLARE_ACCOUNT_ID`（Cloudflare アカウント ID）
+- `CLOUDFLARE_API_TOKEN`（Environment secrets：Workers デプロイ用 API トークン）
+- `CLOUDFLARE_ACCOUNT_ID`（Environment secrets または variables：Cloudflare アカウント ID）
 
 ### 手動デプロイ
 
