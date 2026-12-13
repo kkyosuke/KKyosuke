@@ -56,6 +56,7 @@ import {
 	STYLES_HREF,
 	STYLES_VERSION,
 } from "../src/views/assets";
+import { extractDocumentTocItems } from "../src/views/doc-reader";
 import {
 	buildVimPaletteEntries,
 	renderVimPaletteHtml,
@@ -227,6 +228,34 @@ describe("Web unit: env, assets, and data lookups", () => {
 		expect(emailChannel?.note.ja).not.toContain("実アドレス");
 		expect(emailChannel?.note.en).not.toContain("placeholder");
 		expect(emailChannel?.note.en).not.toContain("editable in profile.ts");
+	});
+
+	test("extractDocumentTocItems extracts numbered section anchors and decodes HTML entities", () => {
+		const workflowDoc = findGuidelineDoc("workflow");
+		expect(workflowDoc).toBeDefined();
+		if (!workflowDoc) return;
+
+		const jaItems = extractDocumentTocItems(
+			loadGuidelineHtml(workflowDoc, "ja"),
+		);
+		expect(jaItems.length).toBeGreaterThanOrEqual(6);
+		expect(jaItems[0]).toEqual({
+			href: "#principles",
+			num: "01",
+			label: "開発の 5 原則",
+		});
+
+		const enItems = extractDocumentTocItems(
+			loadGuidelineHtml(workflowDoc, "en"),
+		);
+		expect(enItems.some((item) => item.label.includes("&"))).toBe(true);
+		expect(enItems.some((item) => item.label.includes("&amp;"))).toBe(false);
+
+		const synthetic = `<nav class="jiku-doc-toc"><ol><li><a href="#rules"><span class="jiku-toc-num">01</span><span>Do &amp; Don&#x27;t &lt;tag&gt;</span></a></li></ol></nav>`;
+		expect(extractDocumentTocItems(synthetic)).toEqual([
+			{ href: "#rules", num: "01", label: "Do & Don't <tag>" },
+		]);
+		expect(extractDocumentTocItems("<div>no toc here</div>")).toEqual([]);
 	});
 });
 

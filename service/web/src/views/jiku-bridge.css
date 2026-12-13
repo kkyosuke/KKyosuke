@@ -550,6 +550,16 @@
 	opacity: 1;
 }
 
+@media (max-width: 920px) {
+	html.js-ready .jiku-doc-toc {
+		display: none;
+	}
+
+	.spec-document.jiku-embedded section[data-block-type] {
+		scroll-margin-top: 120px;
+	}
+}
+
 @media (max-width: 680px) {
 	.spec-document.jiku-embedded table th,
 	.spec-document.jiku-embedded table td {

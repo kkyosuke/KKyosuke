@@ -219,8 +219,10 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		expect(docsIndexHtml).toContain("get_development_playbook");
 		expect(docsIndexHtml).not.toContain("/jiku.css");
 		expect(docsIndexHtml).not.toContain("/jiku-runtime.js");
+		expect(docsIndexHtml).not.toContain('id="reader-toc-bar"');
 		expect(homeJa).not.toContain("/jiku.css");
 		expect(homeJa).not.toContain("/jiku-runtime.js");
+		expect(homeJa).not.toContain('id="reader-toc-bar"');
 		for (const guideline of GUIDELINE_CATALOG) {
 			expect(docsIndexHtml).toContain(`/docs/ja/${guideline.topic}`);
 			for (const lang of ["ja", "en"] as const) {
@@ -235,6 +237,17 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 				expect(html).toContain(JIKU_CSS_HREF);
 				expect(html).toContain(JIKU_RUNTIME_HREF);
 				expect(html).toContain("GitHub (.jiku)");
+				expect(html).toContain('id="reader-toc-bar"');
+				expect(html).toContain('id="reader-toc-toggle"');
+				expect(html).toContain('aria-controls="reader-sidebar"');
+				expect(html).toContain('id="reader-toc-backdrop"');
+				expect(html).toContain('data-reader-tab="docs"');
+				expect(html).toContain('data-reader-tab="sections"');
+				const sidebarMatch = html.match(
+					/<aside class="reader-sidebar"[\s\S]*?<\/aside>/,
+				);
+				expect(sidebarMatch?.[0]).toBeTruthy();
+				expect(sidebarMatch?.[0]).not.toContain("&amp;amp;");
 			}
 		}
 
@@ -250,6 +263,14 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 			expect(html).toContain(`data-spec-key="${setupGuide.specKey}"`);
 			expect(html).toContain(JIKU_CSS_HREF);
 			expect(html).toContain(JIKU_RUNTIME_HREF);
+			expect(html).toContain('id="reader-toc-bar"');
+			expect(html).toContain('id="reader-toc-toggle"');
+			expect(html).toContain('id="reader-panel-sections"');
+			const sidebarMatch = html.match(
+				/<aside class="reader-sidebar"[\s\S]*?<\/aside>/,
+			);
+			expect(sidebarMatch?.[0]).toBeTruthy();
+			expect(sidebarMatch?.[0]).not.toContain("&amp;amp;");
 		}
 
 		expect(

@@ -14,6 +14,45 @@ import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
 import { renderBilingual, renderGuidelineCards } from "./components";
 import { renderLayout } from "./layout";
 
+export interface DocumentTocItem {
+	href: string;
+	num: string;
+	label: string;
+}
+
+function decodeBasicHtmlEntities(value: string): string {
+	return value
+		.replace(/&amp;/g, "&")
+		.replace(/&lt;/g, "<")
+		.replace(/&gt;/g, ">")
+		.replace(/&quot;/g, '"')
+		.replace(/&#(?:39|x27);/g, "'");
+}
+
+export function extractDocumentTocItems(
+	articleHtml: string,
+): DocumentTocItem[] {
+	const tocMatch = articleHtml.match(
+		/<nav\s+class="jiku-doc-toc"[^>]*>([\s\S]*?)<\/nav>/,
+	);
+	if (!tocMatch?.[1]) return [];
+
+	const items: DocumentTocItem[] = [];
+	const itemPattern =
+		/<a\s+href="(#[^"]+)"[^>]*><span\s+class="jiku-toc-num">([^<]*)<\/span><span>([\s\S]*?)<\/span><\/a>/g;
+	for (const match of tocMatch[1].matchAll(itemPattern)) {
+		const href = match[1]?.trim();
+		const num = decodeBasicHtmlEntities((match[2] ?? "").trim());
+		const label = decodeBasicHtmlEntities(
+			(match[3] ?? "").replace(/<[^>]+>/g, "").trim(),
+		);
+		if (href && label) {
+			items.push({ href, num, label });
+		}
+	}
+	return items;
+}
+
 function renderSidebarGroup(
 	title: string,
 	items: readonly { href: string; label: string }[],
@@ -35,7 +74,11 @@ function renderSidebarGroup(
 		</div>`;
 }
 
-function renderSidebar(lang: SupportedLang, activePath: string): string {
+function renderSidebar(
+	lang: SupportedLang,
+	activePath: string,
+	tocItems: readonly DocumentTocItem[],
+): string {
 	const playbookItems = getGuidelinesByCategory("playbook").map((doc) => ({
 		href: `/docs/${lang}/${doc.topic}`,
 		label: doc.title[lang],
@@ -53,31 +96,125 @@ function renderSidebar(lang: SupportedLang, activePath: string): string {
 		href: `/docs/setup/${setupGuide.topic}${setupLangQuery}`,
 		label: setupGuide.title,
 	}));
+	const totalDocsCount =
+		playbookItems.length +
+		rulesItems.length +
+		codeItems.length +
+		setupItems.length;
+
+	const tabsHtml =
+		tocItems.length > 0
+			? `
+			<div class="reader-sidebar-tabs" role="tablist" aria-label="${lang === "en" ? "Navigation view" : "目次切替"}">
+				<button
+					type="button"
+					class="reader-sidebar-tab"
+					role="tab"
+					id="reader-tab-docs"
+					data-reader-tab="docs"
+					aria-selected="true"
+					aria-controls="reader-panel-docs"
+				>${lang === "en" ? `All Docs (${totalDocsCount})` : `ドキュメント (${totalDocsCount})`}</button>
+				<button
+					type="button"
+					class="reader-sidebar-tab"
+					role="tab"
+					id="reader-tab-sections"
+					data-reader-tab="sections"
+					aria-selected="false"
+					aria-controls="reader-panel-sections"
+				>${lang === "en" ? `On This Page (${tocItems.length})` : `ページ内目次 (${tocItems.length})`}</button>
+			</div>`
+			: "";
+
+	const sectionsPanelHtml =
+		tocItems.length > 0
+			? `
+			<div
+				class="reader-sidebar-sections"
+				id="reader-panel-sections"
+				role="tabpanel"
+				aria-labelledby="reader-tab-sections"
+				hidden
+			>
+				<ul class="sidebar-nav sidebar-toc-list">
+					${tocItems
+						.map(
+							(item) =>
+								`<li><a href="${escapeHtml(item.href)}"><span class="sidebar-toc-num">${escapeHtml(item.num)}</span><span>${escapeHtml(item.label)}</span></a></li>`,
+						)
+						.join("\n")}
+				</ul>
+			</div>`
+			: "";
+
+	const docsPanelRoleAttrs =
+		tocItems.length > 0
+			? ' role="tabpanel" aria-labelledby="reader-tab-docs"'
+			: "";
 
 	return `
-		<aside class="reader-sidebar" aria-label="Document navigation">
-			${renderSidebarGroup(
-				lang === "en" ? "Development Playbook" : "開発プレイブック",
-				playbookItems,
-				activePath,
-			)}
-			${renderSidebarGroup(
-				lang === "en" ? "Implementation & Docs" : "実装・文書ルール",
-				rulesItems,
-				activePath,
-			)}
-			${renderSidebarGroup(
-				lang === "en" ? "Git / GitHub Process" : "Git / GitHub 規約",
-				codeItems,
-				activePath,
-			)}
-			${renderSidebarGroup(
-				lang === "en" ? "Personal Setup Notes" : "環境構築メモ（個人）",
-				setupItems,
-				activePath,
-			)}
+		<aside class="reader-sidebar" id="reader-sidebar" aria-label="Document navigation">
+			${tabsHtml}
+			<div class="reader-sidebar-docs" id="reader-panel-docs"${docsPanelRoleAttrs}>
+				${renderSidebarGroup(
+					lang === "en" ? "Development Playbook" : "開発プレイブック",
+					playbookItems,
+					activePath,
+				)}
+				${renderSidebarGroup(
+					lang === "en" ? "Implementation & Docs" : "実装・文書ルール",
+					rulesItems,
+					activePath,
+				)}
+				${renderSidebarGroup(
+					lang === "en" ? "Git / GitHub Process" : "Git / GitHub 規約",
+					codeItems,
+					activePath,
+				)}
+				${renderSidebarGroup(
+					lang === "en" ? "Personal Setup Notes" : "環境構築メモ（個人）",
+					setupItems,
+					activePath,
+				)}
+			</div>
+			${sectionsPanelHtml}
 		</aside>
 	`;
+}
+
+function renderReaderTocBar(
+	lang: SupportedLang,
+	docTitle: string,
+	hasSections: boolean,
+): string {
+	const toggleLabel =
+		lang === "en"
+			? hasSections
+				? "TOC / Docs"
+				: "Docs"
+			: hasSections
+				? "目次・ドキュメント"
+				: "ドキュメント一覧";
+
+	return `
+		<div class="reader-toc-bar" id="reader-toc-bar">
+			<div class="container reader-toc-bar-inner">
+				<button
+					type="button"
+					class="reader-toc-toggle"
+					id="reader-toc-toggle"
+					aria-expanded="false"
+					aria-controls="reader-sidebar"
+				>
+					<span class="reader-toc-icon" aria-hidden="true">☰</span>
+					<span>${escapeHtml(toggleLabel)}</span>
+					<span class="reader-toc-chevron" aria-hidden="true">▾</span>
+				</button>
+				<span class="reader-toc-current">${escapeHtml(docTitle)}</span>
+			</div>
+		</div>
+		<div class="reader-toc-backdrop" id="reader-toc-backdrop" hidden></div>`;
 }
 
 function renderMcpSyncPanel(env: ResolvedWebEnv): string {
@@ -130,6 +267,7 @@ function renderDocumentReaderShell(options: {
 	activePath: string;
 	sourcePath: string;
 	articleHtml: string;
+	docTitle: string;
 	title: string;
 	description: string;
 	modeLabel: "PLAYBOOK" | "DOCS" | "SETUP";
@@ -141,6 +279,7 @@ function renderDocumentReaderShell(options: {
 		activePath,
 		sourcePath,
 		articleHtml,
+		docTitle,
 		title,
 		description,
 		modeLabel,
@@ -149,10 +288,12 @@ function renderDocumentReaderShell(options: {
 	} = options;
 	const docsHref = lang === "en" ? "/docs?lang=en" : "/docs";
 	const githubUrl = `${PROFILE.links.repo}/blob/main/${sourcePath}`;
+	const tocItems = extractDocumentTocItems(articleHtml);
 
 	const bodyHtml = `
+		${renderReaderTocBar(lang, docTitle, tocItems.length > 0)}
 		<div class="container reader-layout">
-			${renderSidebar(lang, activePath)}
+			${renderSidebar(lang, activePath, tocItems)}
 			<article class="reader-article reader-article-jiku">
 				<div class="reader-toolbar">
 					<span>${escapeHtml(sourcePath)}</span>
@@ -291,6 +432,7 @@ export function renderGuidelineReaderPage(
 		activePath: `/docs/${lang}/${guideline.topic}`,
 		sourcePath: guideline.sourcePath[lang],
 		articleHtml: loadGuidelineHtml(guideline, lang),
+		docTitle: guideline.title[lang],
 		title: `${guideline.title[lang]} — kyosuke`,
 		description: guideline.description[lang],
 		modeLabel: guideline.category === "playbook" ? "PLAYBOOK" : "DOCS",
@@ -313,6 +455,7 @@ export function renderSetupReaderPage(
 		activePath: `/docs/setup/${setupGuide.topic}${setupLangQuery}`,
 		sourcePath: setupGuide.sourcePath,
 		articleHtml: loadSetupHtml(setupGuide),
+		docTitle: setupGuide.title,
 		title: `${setupGuide.title} — kyosuke`,
 		description: setupGuide.description[lang],
 		modeLabel: "SETUP",
