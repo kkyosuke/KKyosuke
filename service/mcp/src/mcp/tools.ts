@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { DEFAULT_MCP_URL } from "../config/constants";
 import {
 	GUIDELINE_LIST,
 	getGuidelineContent,
@@ -7,9 +8,15 @@ import {
 	getSetupGuideContent,
 	PERSONA_CONTENT,
 	SETUP_GUIDE_LIST,
+	searchRules,
 } from "../data/documents";
 
-export function registerTools(server: McpServer): void {
+export function registerTools(
+	server: McpServer,
+	mcpUrl: string = DEFAULT_MCP_URL,
+): void {
+	const baseUrl = mcpUrl.replace(/\/+$/, "");
+
 	server.registerTool(
 		"get_persona",
 		{
@@ -38,9 +45,9 @@ export function registerTools(server: McpServer): void {
 	server.registerTool(
 		"list_guidelines",
 		{
-			title: "List kyosuke Guidelines & Setup Memos",
+			title: "List kyosuke Guidelines, Rules & Setup Memos",
 			description:
-				"Lists all development guidelines (commit, issue, pull-request, review in ja/en) and local environment setup guides available from kyosuke's personal MCP server.",
+				"Lists all development guidelines, implementation/documentation rules (commit, issue, pull-request, review, implementation, documentation in ja/en), and local setup guides.",
 			annotations: {
 				readOnlyHint: true,
 				destructiveHint: false,
@@ -57,6 +64,9 @@ export function registerTools(server: McpServer): void {
 				},
 				guidelines: GUIDELINE_LIST.map((item) => ({
 					topic: item.topic,
+					category: item.category,
+					tags: item.tags,
+					whenToUse: item.whenToUse,
 					title: item.title,
 					description: item.description,
 					uris: {
@@ -86,13 +96,20 @@ export function registerTools(server: McpServer): void {
 	server.registerTool(
 		"get_guideline",
 		{
-			title: "Get Development Guideline",
+			title: "Get Development Guideline or Rule",
 			description:
-				"Fetches one of kyosuke's development guidelines (commit, issue, pull-request, or review) in Japanese or English directly from the repository docs.",
+				"Fetches one of kyosuke's guidelines or engineering rules (commit, issue, pull-request, review, implementation, documentation) in Japanese or English.",
 			inputSchema: {
 				topic: z
-					.enum(["commit", "issue", "pull-request", "review"])
-					.describe("取得する開発規約のトピック"),
+					.enum([
+						"commit",
+						"issue",
+						"pull-request",
+						"review",
+						"implementation",
+						"documentation",
+					])
+					.describe("取得する規約・ルールのトピック"),
 				lang: z
 					.enum(["ja", "en"])
 					.default("ja")
@@ -112,6 +129,132 @@ export function registerTools(server: McpServer): void {
 					{
 						type: "text",
 						text: content,
+					},
+				],
+			};
+		},
+	);
+
+	server.registerTool(
+		"search_rules",
+		{
+			title: "Search kyosuke Rules & Guidelines",
+			description:
+				"Searches across kyosuke's implementation rules, documentation guidelines, dev process conventions, and setup guides by keyword and optional category.",
+			inputSchema: {
+				query: z
+					.string()
+					.default("")
+					.describe("検索キーワード（空文字で対象カテゴリ全件を返却）"),
+				category: z
+					.enum(["all", "code", "rules", "setup"])
+					.default("all")
+					.describe("絞り込みカテゴリ（all / code / rules / setup）"),
+				lang: z
+					.enum(["ja", "en"])
+					.default("ja")
+					.describe("検索対象の言語（ja または en）"),
+			},
+			annotations: {
+				readOnlyHint: true,
+				destructiveHint: false,
+				idempotentHint: true,
+				openWorldHint: false,
+			},
+		},
+		async ({ query, category, lang }) => {
+			const hits = searchRules(query, { category, lang });
+			return {
+				content: [
+					{
+						type: "text",
+						text: JSON.stringify(
+							{
+								query,
+								category,
+								lang,
+								count: hits.length,
+								hits,
+							},
+							null,
+							2,
+						),
+					},
+				],
+			};
+		},
+	);
+
+	server.registerTool(
+		"get_hook_setup",
+		{
+			title: "Get One-Liner MCP & Hooks Setup",
+			description:
+				"Returns the one-liner installer command and target configuration paths to wire kyosuke's Personal MCP + SessionStart hook for Antigravity (agy), Claude Code (claude), and OpenAI Codex CLI (codex).",
+			inputSchema: {
+				target: z
+					.enum(["all", "agy", "claude", "codex"])
+					.default("all")
+					.describe(
+						"セットアップ対象クライアント（all / agy / claude / codex）",
+					),
+				scope: z
+					.enum(["global", "workspace"])
+					.default("global")
+					.describe("設定スコープ（global または workspace）"),
+			},
+			annotations: {
+				readOnlyHint: true,
+				destructiveHint: false,
+				idempotentHint: true,
+				openWorldHint: false,
+			},
+		},
+		async ({ target, scope }) => {
+			const args =
+				target === "all" && scope === "global"
+					? ""
+					: ` -s -- --target ${target} --scope ${scope}`;
+			const oneLiner = `curl -fsSL ${baseUrl}/install.sh | sh${args}`;
+			const dryRunCommand = `curl -fsSL ${baseUrl}/install.sh | sh -s -- --target ${target} --scope ${scope} --dry-run`;
+
+			const payload = {
+				target,
+				scope,
+				oneLiner,
+				dryRunCommand,
+				uninstallCommand: `curl -fsSL ${baseUrl}/install.sh | sh -s -- --target ${target} --scope ${scope} --uninstall`,
+				bundleEndpoint: `${baseUrl}/bundle`,
+				mcpEndpoint: `${baseUrl}/mcp`,
+				envVars: {
+					KYOSUKE_MCP_TOKEN:
+						"Required when MCP_AUTH_TOKEN is configured on the Cloudflare Worker",
+				},
+				filesManaged: {
+					hookScript: "~/.kyosuke/hooks/session-start.sh",
+					agy:
+						scope === "global"
+							? [
+									"~/.gemini/config/mcp_config.json",
+									"~/.gemini/config/hooks.json",
+								]
+							: ["./.agents/hooks.json"],
+					claude:
+						scope === "global"
+							? ["~/.claude.json", "~/.claude/settings.json"]
+							: ["./.mcp.json", "./.claude/settings.json"],
+					codex:
+						scope === "global"
+							? ["~/.codex/config.toml", "~/.codex/hooks.json"]
+							: ["./.codex/config.toml", "./.codex/hooks.json"],
+				},
+			};
+
+			return {
+				content: [
+					{
+						type: "text",
+						text: JSON.stringify(payload, null, 2),
 					},
 				],
 			};

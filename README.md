@@ -1,6 +1,7 @@
 # Hi!
 
-This is kyosuke's personal monorepo — homepage (`kyosuke.dev`), development guidelines, personal remote MCP server (`mcp.kyosuke.dev`), and agent utilities.
+This is kyosuke's personal monorepo — homepage, development guidelines, and personal remote MCP server.
 
-- [Homepage & Docs](https://kyosuke.dev/) (`service/agent` + `docs/`)
-- [Personal Remote MCP](https://mcp.kyosuke.dev/) (`service/mcp`)
+- [Homepage & Documents](https://kyosuke.dev/) (`service/web`, Cloudflare Workers)
+- [Personal Remote MCP](https://mcp.kyosuke.dev/) (`service/mcp`, Cloudflare Workers)
+- Markdown source of truth: `docs/`, `setup/`, `installation/`

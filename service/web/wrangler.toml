@@ -1,0 +1,21 @@
+name = "kyosuke-dev"
+main = "index.ts"
+compatibility_date = "2025-03-01"
+
+# Automatically bundle text files imported with `.md` or `.css` extension
+[[rules]]
+type = "Text"
+globs = ["**/*.md", "**/*.css"]
+fallbacks = []
+fallthrough = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[observability.traces]
+enabled = false
+
+[vars]
+SITE_URL = "https://kyosuke.dev"
+MCP_URL = "https://mcp.kyosuke.dev"
