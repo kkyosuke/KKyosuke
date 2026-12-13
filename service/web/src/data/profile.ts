@@ -27,6 +27,7 @@ export interface ActivityEntry {
 	period: string;
 	current?: boolean;
 	organization: LocalizedText;
+	organizationUrl?: string;
 	subtitle: LocalizedText;
 	summary: LocalizedText;
 	highlights: readonly ActivityHighlight[];
@@ -186,6 +187,7 @@ export const PROFILE = {
 				ja: "株式会社AccelHack",
 				en: "AccelHack Inc.",
 			},
+			organizationUrl: "https://www.accelhack.com",
 			subtitle: {
 				ja: "自社プロダクト企画・設計・開発 / 企業向け伴走支援",
 				en: "In-house Products & Client Delivery Partnership",
@@ -321,6 +323,7 @@ export const PROFILE = {
 		mcpEndpoint: "https://mcp.kyosuke.dev/mcp",
 		github: "https://github.com/kkyosuke",
 		repo: "https://github.com/kkyosuke/KKyosuke",
+		accelhack: "https://www.accelhack.com",
 		// TODO: 必要に応じて X / Zenn などの公開 URL に差し替えてください
 		x: "",
 	},

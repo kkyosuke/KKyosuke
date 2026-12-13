@@ -70,8 +70,9 @@ export function renderProductsPage(lang: SupportedLang = "ja"): string {
 	}).join("\n");
 
 	const reposHtml = OTHER_REPOSITORIES.map(
-		(repo) => `
+		(repo, idx) => `
 			<a class="project-row" href="${escapeHtml(repo.url)}" target="_blank" rel="noopener noreferrer">
+				<span class="project-ln" aria-hidden="true">${String(idx + 1).padStart(2, "0")}</span>
 				<span class="project-name">${escapeHtml(repo.name)}</span>
 				<span class="project-lang">${escapeHtml(repo.language)}</span>
 				<span class="project-summary">${renderBilingual(repo.summary)}</span>
@@ -112,7 +113,7 @@ export function renderProductsPage(lang: SupportedLang = "ja"): string {
 					<span data-i18n="ja"># Personal MCP &amp; その他リポジトリ</span>
 					<span data-i18n="en"># Personal MCP &amp; Other Repositories</span>
 				</h2>
-				<div class="project-list">
+				<div class="project-list" data-relnum-list>
 					${reposHtml}
 				</div>
 			</div>
@@ -130,7 +131,7 @@ export function renderProductsPage(lang: SupportedLang = "ja"): string {
 				: "自社 AccelHack（ADeT X・Tenpla・AI Pal）と個人開発（usagi・tora・gutara arcade）など kyosuke のサービス・制作物一覧。",
 		lang,
 		activeNav: "products",
-		modeLabel: "WORKS",
+		modeLabel: "PRODUCTS",
 		bufferName: "kyosuke/products.ts",
 		bodyHtml,
 	});
@@ -290,7 +291,7 @@ export function renderProductDetailPage(
 		description: lang === "en" ? product.tagline.en : product.tagline.ja,
 		lang,
 		activeNav: "products",
-		modeLabel: "WORKS",
+		modeLabel: "PRODUCTS",
 		bufferName: `products/${product.slug}.md`,
 		bodyHtml,
 	});

@@ -40,7 +40,7 @@ function renderIdentityCard(): string {
 					<div class="identity-card-name">${escapeHtml(PROFILE.name)}</div>
 					<div class="identity-card-handle">${escapeHtml(PROFILE.handle)} · ${renderBilingual(PROFILE.location)}</div>
 				</div>
-				<span class="identity-card-org">${renderBilingual(PROFILE.affiliation)}</span>
+				<a class="identity-card-org" href="${escapeHtml(PROFILE.links.accelhack)}" target="_blank" rel="noopener noreferrer">${renderBilingual(PROFILE.affiliation)}</a>
 			</div>
 
 			<dl class="identity-dl">
@@ -85,6 +85,9 @@ function renderActivityEntry(activity: ActivityEntry): string {
 	const periodClass = activity.current
 		? "activity-period activity-period-current"
 		: "activity-period";
+	const orgHtml = activity.organizationUrl
+		? `<a class="career-org-link" href="${escapeHtml(activity.organizationUrl)}" target="_blank" rel="noopener noreferrer">${renderBilingual(activity.organization)}</a>`
+		: renderBilingual(activity.organization);
 	const cardsHtml = activity.highlights
 		.map(
 			(item) => `
@@ -103,7 +106,7 @@ function renderActivityEntry(activity: ActivityEntry): string {
 			<span class="${dotClass}" aria-hidden="true"></span>
 			<div class="activity-head">
 				<span class="${periodClass}">${escapeHtml(activity.period)}</span>
-				<h3 class="activity-org">${renderBilingual(activity.organization)}</h3>
+				<h3 class="activity-org">${orgHtml}</h3>
 				<span class="activity-sub">${renderBilingual(activity.subtitle)}</span>
 			</div>
 			<p class="activity-summary">${renderBilingual(activity.summary)}</p>
@@ -174,7 +177,7 @@ export function renderAboutPage(lang: SupportedLang = "ja"): string {
 						<span class="meta-label">${renderBilingual(ch.label)}</span>
 						${actionBtn}
 					</div>
-					<a href="${escapeHtml(ch.href)}" class="contact-value"${extAttrs}>${escapeHtml(ch.value)}</a>
+					<a href="${escapeHtml(ch.href)}" class="contact-value yank-target"${extAttrs}>${escapeHtml(ch.value)}</a>
 					<p class="contact-note">${renderBilingual(ch.note)}</p>
 				</div>`;
 		})
