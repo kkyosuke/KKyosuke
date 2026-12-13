@@ -32,6 +32,11 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		expect(html).toContain("Claude Code などの AI 勉強会");
 		expect(html).toContain("/docs/ja/commit");
 		expect(html).toContain("/docs/ja/implementation");
+		expect(html).toContain('id="hero-wordmark"');
+		expect(html).toContain('data-word="kkyosuke"');
+		expect(html).toContain('id="hero-spotlight-bg"');
+		expect(html).toContain('id="hero-spotlight-replay"');
+		expect(html.match(/class="spotlight-char"/g)?.length).toBe(8);
 	});
 
 	test("GET /health returns ok status", async () => {
@@ -52,7 +57,9 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 	test("GET /about, /products, /products/:slug, and /work render subpages", async () => {
 		const aboutRes = await app.fetch(new Request("http://localhost/about"));
 		expect(aboutRes.status).toBe(200);
-		expect(await aboutRes.text()).toContain("skills.toml");
+		const aboutHtml = await aboutRes.text();
+		expect(aboutHtml).toContain("skills.toml");
+		expect(aboutHtml).not.toContain('id="hero-spotlight-bg"');
 
 		const productsRes = await app.fetch(
 			new Request("http://localhost/products"),
@@ -122,6 +129,8 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		expect(css).toContain("--green:");
 		expect(css).toContain("@keyframes cursor-blink");
 		expect(css).toContain(".mobile-nav-panel");
+		expect(css).toContain(".hero-spotlight-bg");
+		expect(css).toContain(".spotlight-char");
 
 		const fav = await app.fetch(new Request("http://localhost/favicon.ico"));
 		expect(fav.status).toBe(200);
