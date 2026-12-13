@@ -398,4 +398,76 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		expect(xssHtml).not.toContain("<script>");
 		expect(xssHtml).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
 	});
+
+	test("Vim motion enhancements (01 Smear, 02 Relnum, 05 Yank, 06 Palette, 07 Gitsigns) are wired cleanly", async () => {
+		const homeRes = await app.fetch(new Request("http://localhost/"));
+		expect(homeRes.status).toBe(200);
+		const homeHtml = await homeRes.text();
+
+		// 02: Hero relative line number footer readout
+		expect(homeHtml).toContain('id="term-cursor-pos"');
+		// 06: Hidden ':' / '/' palette modal, footer triggers, and Vim echo toast
+		expect(homeHtml).toContain('id="vim-palette-backdrop"');
+		expect(homeHtml).toContain('id="vim-echo-toast"');
+		expect(homeHtml).toContain('data-open-palette="command"');
+		expect(homeHtml).toContain('data-open-palette="find"');
+
+		// Verify embedded palette JSON parses cleanly and stays synced with site data
+		const paletteMatch = homeHtml.match(
+			/<script type="application\/json" id="vim-palette-data">([\s\S]*?)<\/script>/,
+		);
+		expect(paletteMatch?.[1]).toBeDefined();
+		const paletteEntries = JSON.parse(paletteMatch?.[1] ?? "[]") as Array<{
+			id: string;
+			href?: string;
+			docSlug?: string;
+		}>;
+		expect(paletteEntries.some((e) => e.href === "/products/usagi")).toBe(true);
+		expect(paletteEntries.some((e) => e.href === "/products/adet-x")).toBe(
+			true,
+		);
+		expect(paletteEntries.some((e) => e.docSlug === "commit")).toBe(true);
+		expect(paletteEntries.some((e) => e.docSlug === "workflow")).toBe(true);
+		expect(paletteEntries.some((e) => e.href === "/docs/setup/neovim")).toBe(
+			true,
+		);
+
+		// Verify inline scripts (init, Vim motion, and Hero spotlight extraScripts) parse without syntax errors
+		const scriptMatches = Array.from(
+			homeHtml.matchAll(/<script>([\s\S]*?)<\/script>/g),
+		);
+		expect(scriptMatches.length).toBeGreaterThanOrEqual(3);
+		for (const match of scriptMatches) {
+			const code = match[1] ?? "";
+			expect(() => new Function(code)).not.toThrow();
+		}
+
+		// 02 on /products OSS list & 05 Yank target on /about and /work
+		const productsHtml = await (
+			await app.fetch(new Request("http://localhost/products"))
+		).text();
+		expect(productsHtml).toContain("data-relnum-list");
+		expect(productsHtml).toContain('class="project-ln"');
+
+		const aboutHtml = await (
+			await app.fetch(new Request("http://localhost/about"))
+		).text();
+		expect(aboutHtml).toContain("contact-value yank-target");
+
+		const workHtml = await (
+			await app.fetch(new Request("http://localhost/work"))
+		).text();
+		expect(workHtml).toContain("contact-value yank-target");
+
+		// CSS rules for all 5 Vim motion features
+		const css = await (
+			await app.fetch(new Request("http://localhost/styles.css"))
+		).text();
+		expect(css).toContain(".smear-nav-indicator");
+		expect(css).toContain(".buffer-cursorline");
+		expect(css).toContain("@keyframes yank-flash");
+		expect(css).toContain(".vim-palette-dialog");
+		expect(css).toContain(".product-card::before");
+		expect(css).toContain(".product-card::after");
+	});
 });

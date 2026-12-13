@@ -74,7 +74,7 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 						<span class="meta-label">${renderBilingual(ch.label)}</span>
 						${actionBtn}
 					</div>
-					<a href="${escapeHtml(ch.href)}" class="contact-value"${extAttrs}>${escapeHtml(ch.value)}</a>
+					<a href="${escapeHtml(ch.href)}" class="contact-value yank-target"${extAttrs}>${escapeHtml(ch.value)}</a>
 					<p class="contact-note">${renderBilingual(ch.note)}</p>
 				</div>`;
 		})

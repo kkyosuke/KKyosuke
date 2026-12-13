@@ -67,7 +67,7 @@ function renderHeroBuffers(): string {
 			</div>
 
 			<div class="term-footer-bar">
-				<span>utf-8 · unix</span>
+				<span id="term-cursor-pos">utf-8 · unix</span>
 				<span>kyosuke.dev</span>
 			</div>
 		</aside>`;
