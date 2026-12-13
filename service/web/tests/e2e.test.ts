@@ -188,9 +188,56 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 				expect(actualDigest).toBe(skill.digest);
 			}
 
-			// Unknown path returns 404
-			const notFoundRes = await fetch(`${baseUrl}/does-not-exist`);
+			// Verify discovery endpoints (/robots.txt, /sitemap.xml, /llms.txt) and dynamic /og.svg over live HTTP
+			const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+			expect(robotsRes.status).toBe(200);
+			expect(robotsRes.headers.get("content-type")).toContain("text/plain");
+			const robotsTxt = await robotsRes.text();
+			expect(robotsTxt).toContain(`Sitemap: ${baseUrl}/sitemap.xml`);
+			expect(robotsTxt).toContain(`${baseUrl}/llms.txt`);
+
+			const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
+			expect(sitemapRes.status).toBe(200);
+			expect(sitemapRes.headers.get("content-type")).toContain(
+				"application/xml",
+			);
+			const sitemapXml = await sitemapRes.text();
+			expect(sitemapXml).toContain("<urlset");
+			expect(sitemapXml).toContain(`${baseUrl}/products/usagi`);
+			expect(sitemapXml).toContain(`${baseUrl}/docs/ja/workflow`);
+			expect(sitemapXml).toContain(`${baseUrl}/docs/en/workflow`);
+
+			const llmsRes = await fetch(`${baseUrl}/llms.txt`);
+			expect(llmsRes.status).toBe(200);
+			expect(llmsRes.headers.get("content-type")).toContain("text/markdown");
+			const llmsTxt = await llmsRes.text();
+			expect(llmsTxt).toContain("# kyosuke.dev");
+			expect(llmsTxt).toContain("mcp.kyosuke.dev");
+
+			const ogRes = await fetch(
+				`${baseUrl}/og.svg?title=Live+E2E&badge=DOCS&path=%2Fdocs`,
+			);
+			expect(ogRes.status).toBe(200);
+			expect(ogRes.headers.get("content-type")).toContain("image/svg+xml");
+			expect(ogRes.headers.get("x-content-type-options")).toBe("nosniff");
+			expect(await ogRes.text()).toContain("Live E2E");
+
+			// Unknown path returns playful custom 404 with fuzzy suggestion and valid external /not-found.js
+			const notFoundRes = await fetch(`${baseUrl}/prodcuts/usagi`);
 			expect(notFoundRes.status).toBe(404);
+			expect(notFoundRes.headers.get("cache-control")).toBe("no-store");
+			const notFoundHtml = await notFoundRes.text();
+			expect(notFoundHtml).toContain('content="noindex, follow"');
+			expect(notFoundHtml).toContain("/products/usagi");
+			expect(notFoundHtml).toContain('id="nf-shell-form"');
+			expect(notFoundHtml).toContain('id="nf-game-canvas"');
+			const nfJsMatch = notFoundHtml.match(/src="(\/not-found\.js\?v=[^"]+)"/);
+			expect(nfJsMatch?.[1]).toBeTruthy();
+			const nfJsRes = await fetch(`${baseUrl}${nfJsMatch?.[1]}`);
+			expect(nfJsRes.status).toBe(200);
+			expect(nfJsRes.headers.get("cache-control")).toBe(
+				"public, max-age=31536000, immutable",
+			);
 		} finally {
 			server.stop(true);
 		}

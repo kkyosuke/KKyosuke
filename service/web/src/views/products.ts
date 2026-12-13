@@ -16,6 +16,11 @@ import {
 } from "../lib/html";
 import { renderBilingual, renderTagRow } from "./components";
 import { renderLayout } from "./layout";
+import {
+	buildBilingualAlternates,
+	buildProductsCollectionJsonLd,
+	buildSoftwareApplicationJsonLd,
+} from "./seo-schemas";
 
 function renderProductCard(product: ProductEntry): string {
 	return `
@@ -131,6 +136,7 @@ export function renderProductsPage(
 		</section>
 	`;
 
+	const alternatePaths = buildBilingualAlternates("/products");
 	return renderLayout({
 		title:
 			lang === "en"
@@ -144,6 +150,11 @@ export function renderProductsPage(
 		activeNav: "products",
 		modeLabel: "PRODUCTS",
 		bufferName: "kyosuke/products.ts",
+		siteUrl: env.SITE_URL,
+		canonicalPath: lang === "en" ? alternatePaths.en : alternatePaths.ja,
+		alternatePaths,
+		ogType: "website",
+		jsonLd: buildProductsCollectionJsonLd(env.SITE_URL, lang),
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
 	});
@@ -309,6 +320,7 @@ export function renderProductDetailPage(
 		</section>
 	`;
 
+	const alternatePaths = buildBilingualAlternates(`/products/${product.slug}`);
 	return renderLayout({
 		title: `${product.name} — kyosuke`,
 		description: lang === "en" ? product.tagline.en : product.tagline.ja,
@@ -316,6 +328,11 @@ export function renderProductDetailPage(
 		activeNav: "products",
 		modeLabel: "PRODUCTS",
 		bufferName: `products/${product.slug}.md`,
+		siteUrl: env.SITE_URL,
+		canonicalPath: lang === "en" ? alternatePaths.en : alternatePaths.ja,
+		alternatePaths,
+		ogType: "website",
+		jsonLd: buildSoftwareApplicationJsonLd(product, env.SITE_URL, lang),
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
 	});

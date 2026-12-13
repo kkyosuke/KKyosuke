@@ -1,7 +1,13 @@
 import type { SupportedLang } from "../../../shared/lang";
-import { DEFAULT_MCP_URL } from "../config/constants";
+import { DEFAULT_MCP_URL, DEFAULT_SITE_URL } from "../config/constants";
 import { PROFILE } from "../data/profile";
 import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
+import {
+	buildOgImagePath,
+	renderSeoHeadTags,
+	type SeoAlternatePaths,
+	type SeoOgType,
+} from "../lib/seo";
 import {
 	BOOT_JS_HREF,
 	FAVICON_DATA_URI,
@@ -13,7 +19,13 @@ import {
 } from "./assets";
 import { renderVimPaletteHtml } from "./vim-palette";
 
-export type ActiveNavSection = "home" | "about" | "products" | "work" | "docs";
+export type ActiveNavSection =
+	| "home"
+	| "about"
+	| "products"
+	| "work"
+	| "docs"
+	| "none";
 
 export interface PageLayoutOptions {
 	title: string;
@@ -31,6 +43,20 @@ export interface PageLayoutOptions {
 		ja: string;
 		en: string;
 	};
+	/** Base URL for canonical, hreflang, and OGP tags */
+	siteUrl?: string;
+	/** Canonical path (omitted on non-indexable error pages such as 404) */
+	canonicalPath?: string;
+	/** Optional hreflang alternate paths (ja / en / x-default) */
+	alternatePaths?: SeoAlternatePaths;
+	/** Open Graph type */
+	ogType?: SeoOgType;
+	/** Optional custom OGP image path (defaults to dynamic /og.svg card) */
+	ogImagePath?: string;
+	/** Optional robots meta directive (e.g. "noindex, follow") */
+	robots?: string;
+	/** Optional Schema.org JSON-LD payload */
+	jsonLd?: Record<string, unknown> | readonly Record<string, unknown>[];
 	/** Base URL for the Remote Dev MCP server */
 	mcpUrl?: string;
 	/** Load pre-rendered Jiku renderer CSS and runtime JS (doc reader pages only) */
@@ -40,7 +66,7 @@ export interface PageLayoutOptions {
 }
 
 interface NavItem {
-	id: Exclude<ActiveNavSection, "home">;
+	id: Exclude<ActiveNavSection, "home" | "none">;
 	href: string;
 	label: string;
 	accent?: boolean;
@@ -184,6 +210,32 @@ function renderSiteFooter(mcpUrl: string): string {
 	</footer>`;
 }
 
+function renderLayoutSeoTags(options: PageLayoutOptions): string {
+	const modeLabel = options.modeLabel ?? "NORMAL";
+	const bufferName = options.bufferName ?? PROFILE.domain;
+	const resolvedOgImagePath =
+		options.ogImagePath ??
+		buildOgImagePath({
+			title: options.title,
+			subtitle: options.description,
+			badge: modeLabel,
+			pathLabel: options.canonicalPath ?? bufferName,
+		});
+	return renderSeoHeadTags({
+		title: options.title,
+		description: options.description,
+		lang: options.lang,
+		siteUrl: options.siteUrl ?? DEFAULT_SITE_URL,
+		canonicalPath: options.canonicalPath,
+		alternatePaths: options.alternatePaths,
+		ogType: options.ogType ?? "website",
+		ogImagePath: resolvedOgImagePath,
+		robots: options.robots,
+		siteName: PROFILE.domain,
+		jsonLd: options.jsonLd,
+	});
+}
+
 export function renderLayout(options: PageLayoutOptions): string {
 	const {
 		title,
@@ -211,6 +263,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 	const jikuRuntimeTag = includeJikuAssets
 		? `\n\t<script defer src="${JIKU_RUNTIME_HREF}"></script>`
 		: "";
+	const seoHeadTags = renderLayoutSeoTags(options);
 
 	return `<!DOCTYPE html>
 <html lang="${lang}" data-lang="${lang}" data-theme="dark"${docRouteAttr}>
@@ -220,6 +273,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 	<meta name="view-transition" content="same-origin" />
 	<title>${escapeHtml(title)}</title>
 	<meta name="description" content="${escapeHtml(description)}" />
+${seoHeadTags}
 	<link rel="icon" type="image/svg+xml" href="${FAVICON_DATA_URI}" />
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

@@ -21,6 +21,11 @@ import {
 	renderHeroWordmark,
 } from "./hero-spotlight";
 import { renderLayout } from "./layout";
+import {
+	buildBilingualAlternates,
+	buildPersonJsonLd,
+	buildWebSiteJsonLd,
+} from "./seo-schemas";
 
 interface BufferLineSpec {
 	html: string;
@@ -322,6 +327,7 @@ export function renderHomePage(
 		${renderDocsPreview(lang)}
 	`;
 
+	const alternatePaths = buildBilingualAlternates("/");
 	return renderLayout({
 		title:
 			lang === "en"
@@ -332,6 +338,11 @@ export function renderHomePage(
 		activeNav: "home",
 		modeLabel: "NORMAL",
 		bufferName: PROFILE.domain,
+		siteUrl: env.SITE_URL,
+		canonicalPath: lang === "en" ? alternatePaths.en : alternatePaths.ja,
+		alternatePaths,
+		ogType: "website",
+		jsonLd: [buildPersonJsonLd(env.SITE_URL), buildWebSiteJsonLd(env.SITE_URL)],
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
 		extraScripts: renderHeroSpotlightScript(HERO_SPOTLIGHT_JS_HREF),

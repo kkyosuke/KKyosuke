@@ -16,6 +16,7 @@ import {
 } from "./components";
 import { renderContactForm, renderContactFormScript } from "./contact-form";
 import { renderLayout } from "./layout";
+import { buildBilingualAlternates, buildPersonJsonLd } from "./seo-schemas";
 
 function renderHeroHeadlineLines(): string {
 	const jaHtml = PROFILE.heroHeadlineLines.ja
@@ -379,6 +380,7 @@ export function renderAboutPage(
 		${renderAboutCapabilitiesAndContactSections(lang, options)}
 	`;
 
+	const alternatePaths = buildBilingualAlternates("/about");
 	return renderLayout({
 		title:
 			lang === "en"
@@ -389,6 +391,11 @@ export function renderAboutPage(
 		activeNav: "about",
 		modeLabel: "ABOUT",
 		bufferName: "kyosuke/about.md",
+		siteUrl: env.SITE_URL,
+		canonicalPath: lang === "en" ? alternatePaths.en : alternatePaths.ja,
+		alternatePaths,
+		ogType: "profile",
+		jsonLd: buildPersonJsonLd(env.SITE_URL),
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
 		extraScripts: renderContactFormScript(
