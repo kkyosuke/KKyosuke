@@ -7,6 +7,10 @@ import {
 import { PROFILE, type SupportedLang } from "../../data/profile";
 import { WORK_DATA } from "../../data/work";
 import { escapeHtml } from "../../lib/markdown";
+import {
+	renderHeroSpotlightScript,
+	renderHeroWordmark,
+} from "./hero-spotlight";
 import { renderBilingual, renderLayout } from "./layout";
 
 function renderNumberedLines(lines: readonly string[]): string {
@@ -226,31 +230,31 @@ function renderDocsPreview(lang: SupportedLang): string {
 
 export function renderHomePage(lang: SupportedLang = "ja"): string {
 	const bodyHtml = `
-		<section class="hero">
-			<div class="container hero-grid">
-				<div class="hero-stagger">
-					<p class="prompt-line" aria-label="Terminal prompt">
-						<span class="prompt-user">kyosuke@dev</span><span class="prompt-sep">:</span><span class="prompt-path">~</span><span class="prompt-sep">$</span>
-						<span class="prompt-cmd" id="hero-typed-cmd" data-command="whoami --verbose">whoami --verbose</span><span class="cursor-block" aria-hidden="true"></span>
-					</p>
-					<h1 class="hero-title">${renderBilingual(PROFILE.heroHeadline)}</h1>
-					<p class="hero-lead">${renderBilingual(PROFILE.heroLead)}</p>
-					<div class="hero-actions">
-						<a href="/work" class="btn btn-primary" id="hero-cta-work">
-							<span data-i18n="ja">$ work --consult（お仕事相談）</span>
-							<span data-i18n="en">$ work --consult</span>
-						</a>
-						<a href="/products" class="btn btn-secondary" id="hero-cta-products">
-							<span>ls ./products</span>
-						</a>
-						<a href="/about" class="btn btn-ghost" id="hero-cta-about">
-							<span data-i18n="ja">経歴・スキル →</span>
-							<span data-i18n="en">About &amp; Career →</span>
-						</a>
+		<section class="hero hero-has-spotlight" id="hero-section">
+			<canvas class="hero-spotlight-bg" id="hero-spotlight-bg" aria-hidden="true"></canvas>
+			<div class="container hero-content">
+				${renderHeroWordmark()}
+				<div class="hero-grid">
+					<div class="hero-stagger">
+						<h1 class="hero-title">${renderBilingual(PROFILE.heroHeadline)}</h1>
+						<p class="hero-lead">${renderBilingual(PROFILE.heroLead)}</p>
+						<div class="hero-actions">
+							<a href="/work" class="btn btn-primary" id="hero-cta-work">
+								<span data-i18n="ja">$ work --consult（お仕事相談）</span>
+								<span data-i18n="en">$ work --consult</span>
+							</a>
+							<a href="/products" class="btn btn-secondary" id="hero-cta-products">
+								<span>ls ./products</span>
+							</a>
+							<a href="/about" class="btn btn-ghost" id="hero-cta-about">
+								<span data-i18n="ja">経歴・スキル →</span>
+								<span data-i18n="en">About &amp; Career →</span>
+							</a>
+						</div>
 					</div>
-				</div>
 
-				${renderHeroBuffers()}
+					${renderHeroBuffers()}
+				</div>
 			</div>
 		</section>
 
@@ -270,5 +274,6 @@ export function renderHomePage(lang: SupportedLang = "ja"): string {
 		modeLabel: "NORMAL",
 		bufferName: "kyosuke.dev",
 		bodyHtml,
+		extraScripts: renderHeroSpotlightScript(),
 	});
 }
