@@ -6,12 +6,16 @@ import {
 import { escapeHtml } from "../../lib/markdown";
 import { STYLES_HREF } from "./assets";
 
+export type ActiveNavSection = "home" | "about" | "products" | "work" | "docs";
+
 export interface PageLayoutOptions {
 	title: string;
 	description: string;
 	lang: SupportedLang;
 	bodyHtml: string;
-	/** Neovim statusline mode badge (e.g. NORMAL, DOCS) */
+	/** Active primary navigation item */
+	activeNav?: ActiveNavSection;
+	/** Neovim statusline mode badge (e.g. NORMAL, WORKS, WORK, ABOUT, DOCS) */
 	modeLabel?: string;
 	/** Active buffer filename displayed in the top statusline */
 	bufferName?: string;
@@ -22,8 +26,254 @@ export interface PageLayoutOptions {
 	};
 }
 
+interface NavItem {
+	id: Exclude<ActiveNavSection, "home">;
+	href: string;
+	label: string;
+	accent?: boolean;
+}
+
+const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
+	{ id: "about", href: "/about", label: "about" },
+	{ id: "products", href: "/products", label: "products" },
+	{ id: "work", href: "/work", label: "work", accent: true },
+	{ id: "docs", href: "/docs", label: "docs" },
+] as const;
+
 export function renderBilingual(text: LocalizedText, tag = "span"): string {
 	return `<${tag} data-i18n="ja">${escapeHtml(text.ja)}</${tag}><${tag} data-i18n="en">${escapeHtml(text.en)}</${tag}>`;
+}
+
+function renderNavLinks(
+	activeNav: ActiveNavSection,
+	variant: "desktop" | "mobile",
+): string {
+	return PRIMARY_NAV_ITEMS.map((item) => {
+		const classes = [
+			activeNav === item.id ? "is-active" : "",
+			item.accent ? "nav-work" : "",
+		]
+			.filter(Boolean)
+			.join(" ");
+		const classAttr = classes ? ` class="${classes}"` : "";
+		const currentAttr = activeNav === item.id ? ' aria-current="page"' : "";
+		const idAttr = variant === "desktop" ? ` id="nav-${item.id}"` : "";
+		return `<li><a href="${item.href}"${idAttr}${classAttr}${currentAttr}>${item.label}</a></li>`;
+	}).join("\n");
+}
+
+function renderLayoutScript(): string {
+	return `<script>
+		(function () {
+			var prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+			var shortcutRoutes = { "0": "/", "1": "/about", "2": "/products", "3": "/work", "4": "/docs" };
+
+			function applyLangState(lang) {
+				document.documentElement.setAttribute("data-lang", lang);
+				document.documentElement.setAttribute("lang", lang);
+				try {
+					localStorage.setItem("kyosuke-lang", lang);
+				} catch (_) {}
+
+				var jaBtn = document.getElementById("lang-ja");
+				var enBtn = document.getElementById("lang-en");
+				if (jaBtn) jaBtn.setAttribute("aria-pressed", String(lang === "ja"));
+				if (enBtn) enBtn.setAttribute("aria-pressed", String(lang === "en"));
+
+				document.querySelectorAll("[data-doc-slug]").forEach(function (el) {
+					var slug = el.getAttribute("data-doc-slug");
+					if (slug) {
+						el.setAttribute("href", "/docs/" + lang + "/" + slug);
+					}
+				});
+			}
+
+			function toggleTheme() {
+				var current = document.documentElement.getAttribute("data-theme") || "dark";
+				var next = current === "dark" ? "light" : "dark";
+				document.documentElement.setAttribute("data-theme", next);
+				try {
+					localStorage.setItem("kyosuke-theme", next);
+				} catch (_) {}
+			}
+
+			var initialLang = document.documentElement.getAttribute("data-lang") || "ja";
+			applyLangState(initialLang);
+
+			document.querySelectorAll("[data-set-lang]").forEach(function (btn) {
+				btn.addEventListener("click", function () {
+					var nextLang = btn.getAttribute("data-set-lang") || "ja";
+					var targetHref = btn.getAttribute("data-lang-href");
+					try {
+						localStorage.setItem("kyosuke-lang", nextLang);
+					} catch (_) {}
+					if (targetHref) {
+						window.location.href = targetHref;
+						return;
+					}
+					applyLangState(nextLang);
+				});
+			});
+
+			var themeToggle = document.getElementById("theme-toggle");
+			if (themeToggle) {
+				themeToggle.addEventListener("click", toggleTheme);
+			}
+
+			// Mobile menu drawer toggle
+			var mobileBtn = document.getElementById("mobile-nav-toggle");
+			var mobilePanel = document.getElementById("mobile-nav-panel");
+			if (mobileBtn && mobilePanel) {
+				mobileBtn.addEventListener("click", function () {
+					var expanded = mobileBtn.getAttribute("aria-expanded") === "true";
+					mobileBtn.setAttribute("aria-expanded", String(!expanded));
+					if (expanded) {
+						mobilePanel.setAttribute("hidden", "");
+					} else {
+						mobilePanel.removeAttribute("hidden");
+					}
+				});
+			}
+
+			// Hero terminal typing animation
+			var typedTarget = document.getElementById("hero-typed-cmd");
+			if (typedTarget) {
+				var fullCommand = typedTarget.getAttribute("data-command") || "whoami --verbose";
+				if (!prefersReducedMotion) {
+					typedTarget.textContent = "";
+					var charIndex = 0;
+					var typeInterval = setInterval(function () {
+						charIndex += 1;
+						typedTarget.textContent = fullCommand.slice(0, charIndex);
+						if (charIndex >= fullCommand.length) {
+							clearInterval(typeInterval);
+						}
+					}, 38);
+				}
+			}
+
+			// Accessible tab switcher (used for Hero terminal buffers)
+			document.querySelectorAll("[data-tabs]").forEach(function (container) {
+				var tabs = container.querySelectorAll('[role="tab"]');
+				tabs.forEach(function (tab) {
+					tab.addEventListener("click", function () {
+						var panelId = tab.getAttribute("aria-controls");
+						var cmdHint = tab.getAttribute("data-buffer-cmd");
+						tabs.forEach(function (t) {
+							t.setAttribute("aria-selected", String(t === tab));
+						});
+						container.querySelectorAll('[role="tabpanel"]').forEach(function (panel) {
+							if (panel.id === panelId) {
+								panel.removeAttribute("hidden");
+								panel.classList.remove("buffer-animate");
+								void panel.offsetWidth;
+								panel.classList.add("buffer-animate");
+							} else {
+								panel.setAttribute("hidden", "");
+							}
+						});
+						if (cmdHint && typedTarget) {
+							typedTarget.textContent = cmdHint;
+						}
+					});
+				});
+			});
+
+			// Product category filter on /products
+			document.querySelectorAll("[data-filter-group]").forEach(function (group) {
+				var buttons = group.querySelectorAll("[data-filter]");
+				var items = document.querySelectorAll("[data-category]");
+				buttons.forEach(function (btn) {
+					btn.addEventListener("click", function () {
+						var selected = btn.getAttribute("data-filter") || "all";
+						buttons.forEach(function (b) {
+							b.setAttribute("aria-pressed", String(b === btn));
+						});
+						items.forEach(function (item) {
+							var cat = item.getAttribute("data-category");
+							if (selected === "all" || cat === selected) {
+								item.removeAttribute("hidden");
+							} else {
+								item.setAttribute("hidden", "");
+							}
+						});
+					});
+				});
+			});
+
+			// Copy buttons (email, snippets)
+			document.querySelectorAll("[data-copy-text]").forEach(function (btn) {
+				btn.addEventListener("click", function () {
+					var text = btn.getAttribute("data-copy-text") || "";
+					if (!text || !navigator.clipboard) return;
+					var original = btn.textContent || "copy";
+					navigator.clipboard.writeText(text).then(function () {
+						btn.textContent = "✓ copied";
+						btn.classList.add("is-copied");
+						setTimeout(function () {
+							btn.textContent = original;
+							btn.classList.remove("is-copied");
+						}, 1600);
+					}).catch(function () {});
+				});
+			});
+
+			// Scroll reveal
+			var revealNodes = document.querySelectorAll(".reveal");
+			if ("IntersectionObserver" in window && !prefersReducedMotion) {
+				var revealObserver = new IntersectionObserver(function (entries) {
+					entries.forEach(function (entry) {
+						if (entry.isIntersecting) {
+							entry.target.classList.add("is-visible");
+							revealObserver.unobserve(entry.target);
+						}
+					});
+				}, { threshold: 0.04, rootMargin: "0px 0px -24px 0px" });
+				revealNodes.forEach(function (node) {
+					revealObserver.observe(node);
+				});
+			} else {
+				revealNodes.forEach(function (node) {
+					node.classList.add("is-visible");
+				});
+			}
+
+			// Scroll statusline percentage
+			var scrollPctEl = document.getElementById("scroll-percent");
+			function updateScrollStatus() {
+				var scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+				var maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+				if (scrollPctEl) {
+					if (scrollTop <= 8) {
+						scrollPctEl.textContent = "Top";
+					} else if (maxScroll > 0 && scrollTop >= maxScroll - 8) {
+						scrollPctEl.textContent = "Bot";
+					} else if (maxScroll > 0) {
+						scrollPctEl.textContent = Math.round((scrollTop / maxScroll) * 100) + "%";
+					}
+				}
+			}
+			window.addEventListener("scroll", updateScrollStatus, { passive: true });
+			updateScrollStatus();
+
+			// Subtle Neovim-style keyboard shortcuts (ignored while typing in inputs)
+			document.addEventListener("keydown", function (e) {
+				if (e.metaKey || e.ctrlKey || e.altKey) return;
+				var tag = (e.target && e.target.tagName) || "";
+				if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+				if (e.key === "t") {
+					toggleTheme();
+				} else if (e.key === "l") {
+					var cur = document.documentElement.getAttribute("data-lang") || "ja";
+					var nextBtn = document.getElementById(cur === "ja" ? "lang-en" : "lang-ja");
+					if (nextBtn) nextBtn.click();
+				} else if (shortcutRoutes[e.key]) {
+					window.location.href = shortcutRoutes[e.key];
+				}
+			});
+		})();
+	</script>`;
 }
 
 export function renderLayout(options: PageLayoutOptions): string {
@@ -32,6 +282,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 		description,
 		lang,
 		bodyHtml,
+		activeNav = "home",
 		modeLabel = "NORMAL",
 		bufferName = "kyosuke.dev",
 		langUrls,
@@ -91,10 +342,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 
 			<nav aria-label="Primary">
 				<ul class="nav-links">
-					<li><a href="/#about" id="nav-about" data-section-link="about">about</a></li>
-					<li><a href="/#services" id="nav-services" data-section-link="services">services</a></li>
-					<li><a href="/#mcp" id="nav-mcp" data-section-link="mcp">mcp</a></li>
-					<li><a href="/#docs" id="nav-docs" data-section-link="docs">docs</a></li>
+					${renderNavLinks(activeNav, "desktop")}
 				</ul>
 			</nav>
 
@@ -125,8 +373,26 @@ export function renderLayout(options: PageLayoutOptions): string {
 					aria-label="Toggle color theme"
 					title="Toggle dark / light theme (shortcut: t)"
 				>◐</button>
+
+				<button
+					type="button"
+					class="mobile-nav-btn"
+					id="mobile-nav-toggle"
+					aria-label="Toggle navigation menu"
+					aria-controls="mobile-nav-panel"
+					aria-expanded="false"
+				>≡</button>
 			</div>
 		</div>
+
+		<nav id="mobile-nav-panel" class="mobile-nav-panel" aria-label="Mobile navigation" hidden>
+			<div class="container">
+				<ul class="mobile-nav-links">
+					<li><a href="/"${activeNav === "home" ? ' class="is-active" aria-current="page"' : ""}>home</a></li>
+					${renderNavLinks(activeNav, "mobile")}
+				</ul>
+			</div>
+		</nav>
 	</header>
 
 	<main id="main-content">
@@ -139,219 +405,19 @@ export function renderLayout(options: PageLayoutOptions): string {
 			<div class="footer-hints" aria-hidden="true">
 				<span><span class="kbd">t</span> theme</span>
 				<span><span class="kbd">l</span> lang</span>
-				<span><span class="kbd">1</span>-<span class="kbd">4</span> jump</span>
+				<span><span class="kbd">0</span>-<span class="kbd">4</span> pages</span>
 			</div>
 			<div class="footer-links">
+				<a href="/work">work</a>
+				<a href="/products">products</a>
+				<a href="/docs">docs</a>
 				<a href="${escapeHtml(PROFILE.links.github)}" target="_blank" rel="noopener noreferrer">github</a>
-				<a href="${escapeHtml(PROFILE.links.repo)}" target="_blank" rel="noopener noreferrer">repo</a>
-				<a href="${escapeHtml(PROFILE.links.home)}">kyosuke.dev</a>
 				<a href="${escapeHtml(PROFILE.links.mcp)}" target="_blank" rel="noopener noreferrer">mcp.kyosuke.dev</a>
 			</div>
 		</div>
 	</footer>
 
-	<script>
-		(function () {
-			var prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-			function applyLangState(lang) {
-				document.documentElement.setAttribute("data-lang", lang);
-				document.documentElement.setAttribute("lang", lang);
-				try {
-					localStorage.setItem("kyosuke-lang", lang);
-				} catch (_) {}
-
-				var jaBtn = document.getElementById("lang-ja");
-				var enBtn = document.getElementById("lang-en");
-				if (jaBtn) jaBtn.setAttribute("aria-pressed", String(lang === "ja"));
-				if (enBtn) enBtn.setAttribute("aria-pressed", String(lang === "en"));
-
-				document.querySelectorAll("[data-doc-slug]").forEach(function (el) {
-					var slug = el.getAttribute("data-doc-slug");
-					if (slug) {
-						el.setAttribute("href", "/docs/" + lang + "/" + slug);
-					}
-				});
-			}
-
-			function toggleTheme() {
-				var current = document.documentElement.getAttribute("data-theme") || "dark";
-				var next = current === "dark" ? "light" : "dark";
-				document.documentElement.setAttribute("data-theme", next);
-				try {
-					localStorage.setItem("kyosuke-theme", next);
-				} catch (_) {}
-			}
-
-			var initialLang = document.documentElement.getAttribute("data-lang") || "ja";
-			applyLangState(initialLang);
-
-			document.querySelectorAll("[data-set-lang]").forEach(function (btn) {
-				btn.addEventListener("click", function () {
-					var nextLang = btn.getAttribute("data-set-lang") || "ja";
-					var targetHref = btn.getAttribute("data-lang-href");
-					try {
-						localStorage.setItem("kyosuke-lang", nextLang);
-					} catch (_) {}
-					if (targetHref) {
-						window.location.href = targetHref;
-						return;
-					}
-					applyLangState(nextLang);
-				});
-			});
-
-			var themeToggle = document.getElementById("theme-toggle");
-			if (themeToggle) {
-				themeToggle.addEventListener("click", toggleTheme);
-			}
-
-			// Hero terminal typing animation
-			var typedTarget = document.getElementById("hero-typed-cmd");
-			if (typedTarget) {
-				var fullCommand = typedTarget.getAttribute("data-command") || "whoami --verbose";
-				if (!prefersReducedMotion) {
-					typedTarget.textContent = "";
-					var charIndex = 0;
-					var typeInterval = setInterval(function () {
-						charIndex += 1;
-						typedTarget.textContent = fullCommand.slice(0, charIndex);
-						if (charIndex >= fullCommand.length) {
-							clearInterval(typeInterval);
-						}
-					}, 38);
-				}
-			}
-
-			// Accessible tab switcher (used for Hero terminal buffers, MCP setup, and MCP catalog)
-			document.querySelectorAll("[data-tabs]").forEach(function (container) {
-				var tabs = container.querySelectorAll('[role="tab"]');
-				tabs.forEach(function (tab) {
-					tab.addEventListener("click", function () {
-						var panelId = tab.getAttribute("aria-controls");
-						var cmdHint = tab.getAttribute("data-buffer-cmd");
-						tabs.forEach(function (t) {
-							t.setAttribute("aria-selected", String(t === tab));
-						});
-						container.querySelectorAll('[role="tabpanel"]').forEach(function (panel) {
-							if (panel.id === panelId) {
-								panel.removeAttribute("hidden");
-								panel.classList.remove("buffer-animate");
-								void panel.offsetWidth;
-								panel.classList.add("buffer-animate");
-							} else {
-								panel.setAttribute("hidden", "");
-							}
-						});
-						if (cmdHint && typedTarget) {
-							typedTarget.textContent = cmdHint;
-						}
-					});
-				});
-			});
-
-			// Copy active MCP snippet button
-			var copyBtn = document.getElementById("copy-mcp-snippet");
-			if (copyBtn) {
-				copyBtn.addEventListener("click", function () {
-					var workbench = copyBtn.closest("[data-tabs]");
-					if (!workbench) return;
-					var visiblePanel = workbench.querySelector('[role="tabpanel"]:not([hidden]) code');
-					if (!visiblePanel) return;
-					var text = visiblePanel.textContent || "";
-					if (!navigator.clipboard) return;
-					navigator.clipboard.writeText(text).then(function () {
-						copyBtn.textContent = "✓ copied";
-						copyBtn.classList.add("is-copied");
-						setTimeout(function () {
-							copyBtn.textContent = "copy";
-							copyBtn.classList.remove("is-copied");
-						}, 1600);
-					}).catch(function () {});
-				});
-			}
-
-			// Scroll reveal + active section statusline spy
-			var revealNodes = document.querySelectorAll(".reveal");
-			if ("IntersectionObserver" in window && !prefersReducedMotion) {
-				var revealObserver = new IntersectionObserver(function (entries) {
-					entries.forEach(function (entry) {
-						if (entry.isIntersecting) {
-							entry.target.classList.add("is-visible");
-							revealObserver.unobserve(entry.target);
-						}
-					});
-				}, { threshold: 0.08, rootMargin: "0px 0px -32px 0px" });
-				revealNodes.forEach(function (node) {
-					revealObserver.observe(node);
-				});
-			} else {
-				revealNodes.forEach(function (node) {
-					node.classList.add("is-visible");
-				});
-			}
-
-			var scrollPctEl = document.getElementById("scroll-percent");
-			var navSectionLinks = document.querySelectorAll("[data-section-link]");
-			var sectionIds = ["about", "services", "mcp", "docs"];
-
-			function updateScrollStatus() {
-				var scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-				var maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-				if (scrollPctEl) {
-					if (scrollTop <= 8) {
-						scrollPctEl.textContent = "Top";
-					} else if (maxScroll > 0 && scrollTop >= maxScroll - 8) {
-						scrollPctEl.textContent = "Bot";
-					} else if (maxScroll > 0) {
-						scrollPctEl.textContent = Math.round((scrollTop / maxScroll) * 100) + "%";
-					}
-				}
-
-				if (navSectionLinks.length > 0) {
-					var activeId = "";
-					for (var i = 0; i < sectionIds.length; i++) {
-						var sec = document.getElementById(sectionIds[i]);
-						if (sec && sec.getBoundingClientRect().top <= 160) {
-							activeId = sectionIds[i];
-						}
-					}
-					navSectionLinks.forEach(function (link) {
-						var target = link.getAttribute("data-section-link");
-						if (target === activeId) {
-							link.classList.add("is-active");
-						} else {
-							link.classList.remove("is-active");
-						}
-					});
-				}
-			}
-
-			window.addEventListener("scroll", updateScrollStatus, { passive: true });
-			updateScrollStatus();
-
-			// Subtle Neovim-style keyboard shortcuts (ignored while typing in inputs)
-			document.addEventListener("keydown", function (e) {
-				if (e.metaKey || e.ctrlKey || e.altKey) return;
-				var tag = (e.target && e.target.tagName) || "";
-				if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-
-				if (e.key === "t") {
-					toggleTheme();
-				} else if (e.key === "l") {
-					var cur = document.documentElement.getAttribute("data-lang") || "ja";
-					var nextBtn = document.getElementById(cur === "ja" ? "lang-en" : "lang-ja");
-					if (nextBtn) nextBtn.click();
-				} else if (e.key >= "1" && e.key <= "4") {
-					var targetId = sectionIds[Number(e.key) - 1];
-					var section = targetId ? document.getElementById(targetId) : null;
-					if (section) {
-						section.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
-					}
-				}
-			});
-		})();
-	</script>
+	${renderLayoutScript()}
 </body>
 </html>`;
 }

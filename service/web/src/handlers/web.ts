@@ -1,13 +1,21 @@
 import { Hono } from "hono";
 import type { WebAppBindings } from "../../index";
 import { findGuidelineDoc, findSetupDoc } from "../data/docs";
+import { findProductBySlug } from "../data/products";
 import type { SupportedLang } from "../data/profile";
+import { renderAboutPage } from "../views/web/about";
 import { STYLES_CSS, STYLES_VERSION } from "../views/web/assets";
 import {
+	renderDocsIndexPage,
 	renderGuidelineReaderPage,
 	renderSetupReaderPage,
 } from "../views/web/doc-reader";
 import { renderHomePage } from "../views/web/home";
+import {
+	renderProductDetailPage,
+	renderProductsPage,
+} from "../views/web/products";
+import { renderWorkPage } from "../views/web/work";
 
 function resolveQueryLang(raw?: string): SupportedLang {
 	return raw === "en" ? "en" : "ja";
@@ -17,11 +25,39 @@ function isSupportedLang(raw: string): raw is SupportedLang {
 	return raw === "ja" || raw === "en";
 }
 
+function normalizeLegacyDocSlug(rawSlug: string): string {
+	return rawSlug.replace(/\.(html|md)$/i, "");
+}
+
 export const webApp = new Hono<{ Bindings: WebAppBindings }>();
 
 webApp.get("/", (c) => {
 	const lang = resolveQueryLang(c.req.query("lang"));
 	return c.html(renderHomePage(lang));
+});
+
+webApp.get("/about", (c) => {
+	const lang = resolveQueryLang(c.req.query("lang"));
+	return c.html(renderAboutPage(lang));
+});
+
+webApp.get("/products", (c) => {
+	const lang = resolveQueryLang(c.req.query("lang"));
+	return c.html(renderProductsPage(lang));
+});
+
+webApp.get("/products/:slug", (c) => {
+	const product = findProductBySlug(c.req.param("slug"));
+	if (!product) {
+		return c.notFound();
+	}
+	const lang = resolveQueryLang(c.req.query("lang"));
+	return c.html(renderProductDetailPage(product, lang));
+});
+
+webApp.get("/work", (c) => {
+	const lang = resolveQueryLang(c.req.query("lang"));
+	return c.html(renderWorkPage(lang));
 });
 
 webApp.get("/styles.css", (c) => {
@@ -46,7 +82,16 @@ webApp.get("/favicon.ico", (c) => {
 
 webApp.get("/docs", (c) => {
 	const lang = resolveQueryLang(c.req.query("lang"));
-	return c.redirect(`/docs/${lang}/commit`, 302);
+	return c.html(renderDocsIndexPage(lang));
+});
+
+webApp.get("/docs/setup/:slug", (c) => {
+	const setup = findSetupDoc(c.req.param("slug"));
+	if (!setup) {
+		return c.notFound();
+	}
+	const lang = resolveQueryLang(c.req.query("lang"));
+	return c.html(renderSetupReaderPage(setup, lang));
 });
 
 webApp.get("/docs/:lang/:slug", (c) => {
@@ -61,13 +106,15 @@ webApp.get("/docs/:lang/:slug", (c) => {
 	return c.html(renderGuidelineReaderPage(doc, rawLang));
 });
 
+// Legacy setup route redirect (/setup/:slug -> /docs/setup/:slug)
 webApp.get("/setup/:slug", (c) => {
 	const setup = findSetupDoc(c.req.param("slug"));
 	if (!setup) {
 		return c.notFound();
 	}
-	const lang = resolveQueryLang(c.req.query("lang"));
-	return c.html(renderSetupReaderPage(setup, lang));
+	const rawLang = c.req.query("lang");
+	const query = rawLang === "en" || rawLang === "ja" ? `?lang=${rawLang}` : "";
+	return c.redirect(`/docs/setup/${setup.slug}${query}`, 301);
 });
 
 // Backwards-compatible redirects for legacy GitHub Pages URLs on kyosuke.dev
@@ -76,7 +123,7 @@ webApp.get("/:lang", (c) => {
 	if (!isSupportedLang(rawLang)) {
 		return c.notFound();
 	}
-	return c.redirect(`/?lang=${rawLang}#docs`, 301);
+	return c.redirect(`/docs?lang=${rawLang}`, 301);
 });
 
 webApp.get("/:lang/", (c) => {
@@ -84,7 +131,7 @@ webApp.get("/:lang/", (c) => {
 	if (!isSupportedLang(rawLang)) {
 		return c.notFound();
 	}
-	return c.redirect(`/?lang=${rawLang}#docs`, 301);
+	return c.redirect(`/docs?lang=${rawLang}`, 301);
 });
 
 webApp.get("/:lang/index.html", (c) => {
@@ -92,7 +139,7 @@ webApp.get("/:lang/index.html", (c) => {
 	if (!isSupportedLang(rawLang)) {
 		return c.notFound();
 	}
-	return c.redirect(`/?lang=${rawLang}#docs`, 301);
+	return c.redirect(`/docs?lang=${rawLang}`, 301);
 });
 
 webApp.get("/:lang/code/:slug", (c) => {
@@ -100,8 +147,7 @@ webApp.get("/:lang/code/:slug", (c) => {
 	if (!isSupportedLang(rawLang)) {
 		return c.notFound();
 	}
-	const cleanSlug = c.req.param("slug").replace(/\.(html|md)$/i, "");
-	const doc = findGuidelineDoc(cleanSlug);
+	const doc = findGuidelineDoc(normalizeLegacyDocSlug(c.req.param("slug")));
 	if (!doc) {
 		return c.notFound();
 	}
@@ -113,8 +159,7 @@ webApp.get("/:lang/rules/:slug", (c) => {
 	if (!isSupportedLang(rawLang)) {
 		return c.notFound();
 	}
-	const cleanSlug = c.req.param("slug").replace(/\.(html|md)$/i, "");
-	const doc = findGuidelineDoc(cleanSlug);
+	const doc = findGuidelineDoc(normalizeLegacyDocSlug(c.req.param("slug")));
 	if (!doc) {
 		return c.notFound();
 	}

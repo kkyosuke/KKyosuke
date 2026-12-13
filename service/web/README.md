@@ -5,13 +5,17 @@ GitHub Pages から Cloudflare Workers へ移行し、Personal Remote MCP（`ser
 
 ## ルート一覧
 
-- `/` — バイリンガル（JA / EN）ホームページ（自己紹介・サービス・リポジトリ・Personal MCP ガイド・ドキュメント一覧）
-- `/docs/:lang/:slug` — 開発規約リーダー（`ja` / `en` × `commit` / `issue` / `pull-request` / `review`）
-- `/setup/:slug` — 環境構築メモリーダー（`mac` / `neovim` / `nvm` / `firebase`）
+- `/` — バイリンガル（JA / EN）トップハブ（プロフィール・6サービス一覧プレビュー・お仕事メニュー・開発規約）
+- `/about` — 自己紹介・経歴タイムライン・スキル（`skills.toml`）・開発原則・連絡先
+- `/products` & `/products/:slug` — サービス・制作物一覧＆詳細（`ai pal`・`ADeT X`・`Usagi`・`Tora`・`Gutara games`・`TenPla`）＋ Personal MCP / その他 OSS
+- `/work` — お仕事のご相談（開発・IT顧問・Claude Code などの AI 勉強会）＋連絡先
+- `/docs` — Engineering Handbook インデックス
+- `/docs/:lang/:slug` — 開発規約リーダー（`ja` / `en` × `commit` / `issue` / `pull-request` / `review` / `implementation` / `documentation`）
+- `/docs/setup/:slug` — 環境構築メモリーダー（`mac` / `neovim` / `nvm` / `firebase`）
 - `/health` — ヘルスチェック
-- `/:lang`, `/:lang/`, `/:lang/code/:slug(.html)` — 旧 GitHub Pages URL からの 301 互換リダイレクト
+- `/:lang`, `/:lang/`, `/:lang/code/:slug(.html)`, `/:lang/rules/:slug(.html)`, `/setup/:slug` — 旧 URL からの 301 互換リダイレクト
 
-プロフィール・経歴・サービス・リンクを更新する場合は `src/data/profile.ts` を編集してください。
+プロフィール・サービス・お仕事メニューを更新する場合は `src/data/profile.ts`・`src/data/products.ts`・`src/data/work.ts` を編集してください。
 
 ## ローカル開発
 
