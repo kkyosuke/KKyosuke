@@ -1,7 +1,7 @@
 # mcp-kyosuke (Personal Remote MCP Server & Hooks Installer)
 
 kyosuke の個人用リモート MCP（Model Context Protocol）サーバーです。
-Cloudflare Workers 上で **Streamable HTTP（Stateless）** として動作し、**Antigravity（Agy）・Claude Code・OpenAI Codex CLI** のいずれからもワンライナー 1 発で MCP 接続＋`SessionStart` Hook を導入し、kyosuke の開発規約・実装ルール・ドキュメント方針を取り込んだカスタマイズ LLM として振る舞わせることができます。
+Cloudflare Workers 上で **Streamable HTTP（Stateless）** として動作し、**Antigravity（Agy）・Claude Code・OpenAI Codex CLI** をはじめ、**Cursor・Windsurf・Claude Desktop など任意の MCP クライアント**から kyosuke の開発プレイブック・標準ディレクトリ構成ブループリント・各種開発規約を取得・自動適用できます。
 
 ## ワンライナーセットアップ（Agy / Claude Code / Codex 一括対応）
 
@@ -31,7 +31,24 @@ export KYOSUKE_MCP_TOKEN="<YOUR_MCP_AUTH_TOKEN>"
 | **OpenAI Codex CLI** | `~/.codex/config.toml` (`bearer_token_env_var`) | `~/.codex/hooks.json` |
 | 共通 Hook スクリプト | — | `~/.kyosuke/hooks/session-start.sh`（オフラインキャッシュ対応） |
 
-> 既存設定を壊さず kyosuke エントリのみを冪等にマージします。ルール更新時は `service/mcp` を再デプロイするだけで次回セッションから自動反映されます。
+### その他の MCP クライアント（Cursor / Windsurf / Claude Desktop 等）
+
+任意の Streamable HTTP 対応クライアントへ以下を登録するだけで、`initialize` 時の `instructions` と各種ツール・プロンプト・リソースがそのまま利用できます。
+
+```json
+{
+  "mcpServers": {
+    "kyosuke": {
+      "url": "https://mcp.kyosuke.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer ${KYOSUKE_MCP_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+> 既存設定を壊さず kyosuke エントリのみを冪等にマージします。プレイブックやルール更新時は `service/mcp` を再デプロイするだけで、すべての接続 AI クライアントの次回セッションから自動反映されます。
 
 ## 提供エンドポイント・機能
 
@@ -43,19 +60,27 @@ export KYOSUKE_MCP_TOKEN="<YOUR_MCP_AUTH_TOKEN>"
 - `GET /`・`GET /health`: サーバーメタデータおよびヘルスチェック
 
 ### MCP Prompts / Tools / Resources
-- **Prompts (6)**: `kyosuke-mode`, `commit-message`, `create-pr`, `code-review`, `create-issue`, `write-doc`
-- **Tools (6)**: `get_persona`, `list_guidelines`, `get_guideline`, `search_rules`, `get_hook_setup`, `get_setup_guide`
-- **Resources (17)**:
+- **Prompts (8)**: `kyosuke-mode`, `bootstrap-project`, `plan-feature`, `commit-message`, `create-pr`, `code-review`, `create-issue`, `write-doc`
+- **Tools (8)**:
+  - `get_persona`: ペルソナ・エンジニアリング DNA・技術スタック
+  - `get_development_playbook`: 開発プレイブック全体またはセクション別取得（`workflow` / `directory-structure` / `quality-and-testing` / `ci-cd-and-security`）
+  - `get_project_blueprint`: 種別別ディレクトリ構成・層 DAG・`doc/` 構成・`AGENTS.md` テンプレート・検証チェックリスト（`fullstack-monorepo` / `nextjs-saas` / `cloudflare-workers-service` / `rust-cli` / `ts-library`）
+  - `list_guidelines`, `get_guideline`, `search_rules`, `get_hook_setup`, `get_setup_guide`
+- **Resources (42)**:
   - `kyosuke://persona`
-  - `kyosuke://guidelines/{ja,en}/{commit,issue,pull-request,review,implementation,documentation}`
+  - `kyosuke://playbook/{ja,en}`
+  - `kyosuke://blueprints/{fullstack-monorepo,nextjs-saas,cloudflare-workers-service,rust-cli,ts-library}`（および `kyosuke://blueprints/{ja,en}/*`）
+  - `kyosuke://guidelines/{ja,en}/{workflow,directory-structure,quality-and-testing,ci-cd-and-security,implementation,documentation,commit,issue,pull-request,review}`
   - `kyosuke://setup/{mac,neovim,nvm,firebase}`
 
-> 規約・実装ルール・ドキュメント方針はリポジトリルートの `docs/`・`setup/`・`installation/` を直接参照（Single Source of Truth）しています。
+> 開発プレイブック・規約・実装ルール・ドキュメント方針はリポジトリルートの `docs/`・`setup/`・`installation/` を直接参照（Single Source of Truth）しており、`kyosuke.dev` と単一ソースで同期されています。
 
 ## カスタマイズ方法
 
-- ペルソナ・基本方針: `src/persona/persona.md`, `src/persona/instructions.md`
-- 実装ルール・ドキュメント規約: `../../docs/ja/rules/implementation.md`, `../../docs/ja/rules/documentation.md`
+- ペルソナ・自動参照指示: `src/persona/persona.md`, `src/persona/instructions.md`
+- 開発プレイブック: `../../docs/{ja,en}/playbook/{workflow,directory-structure,quality-and-testing,ci-cd-and-security}.md`
+- プロジェクトブループリント: `src/data/blueprints.ts`
+- 実装ルール・ドキュメント規約: `../../docs/{ja,en}/rules/{implementation,documentation}.md`
 
 編集して再デプロイするだけで、すべての接続クライアントの LLM 挙動に即時反映されます。
 

@@ -87,19 +87,43 @@ describe("mcp-kyosuke remote MCP server", () => {
 			name: string;
 			auth: string;
 			links: { home: string; docs: string };
+			capabilities: {
+				prompts: string[];
+				tools: string[];
+				playbookSections: string[];
+				blueprints: string[];
+			};
 		};
 		expect(json.name).toBe("mcp-kyosuke");
 		expect(json.auth).toBe("bearer");
 		expect(json.links.home).toBe("https://kyosuke.dev");
-		expect(json.links.docs).toBe("https://kyosuke.dev/#docs");
+		expect(json.links.docs).toBe("https://kyosuke.dev/docs");
+		expect(json.capabilities.playbookSections.length).toBe(4);
+		expect(json.capabilities.blueprints.length).toBe(5);
 		expect(JSON.stringify(json)).toContain(
 			"https://mcp.kyosuke.dev/install.sh",
 		);
 		expect(JSON.stringify(json)).not.toContain("super-secret-token");
 		expect(JSON.stringify(json)).not.toContain("ai.kyosuke.dev");
+
+		const toolsList = await sendMcpRequest<{
+			tools: Array<{ name: string }>;
+		}>("tools/list");
+		expect(toolsList.status).toBe(200);
+		expect(toolsList.body.result?.tools.map((t) => t.name)).toEqual(
+			json.capabilities.tools,
+		);
+
+		const promptsList = await sendMcpRequest<{
+			prompts: Array<{ name: string }>;
+		}>("prompts/list");
+		expect(promptsList.status).toBe(200);
+		expect(promptsList.body.result?.prompts.map((p) => p.name)).toEqual(
+			json.capabilities.prompts,
+		);
 	});
 
-	test("initialize returns personalized server instructions", async () => {
+	test("initialize returns personalized server instructions with playbook and blueprint triggers", async () => {
 		const { status, body } = await sendMcpRequest<{
 			serverInfo: { name: string };
 			instructions?: string;
@@ -112,11 +136,13 @@ describe("mcp-kyosuke remote MCP server", () => {
 		expect(status).toBe(200);
 		expect(body.result?.serverInfo.name).toBe("mcp-kyosuke");
 		expect(body.result?.instructions).toContain("kyosuke");
+		expect(body.result?.instructions).toContain("get_development_playbook");
+		expect(body.result?.instructions).toContain("get_project_blueprint");
 		expect(body.result?.instructions).toContain("search_rules");
 		expect(body.result?.instructions).toContain("get_hook_setup");
 	});
 
-	test("prompts/list exposes personal mode, dev guidelines, and write-doc prompt", async () => {
+	test("prompts/list exposes personal mode, bootstrap/plan prompts, dev guidelines, and write-doc prompt", async () => {
 		const { status, body } = await sendMcpRequest<{
 			prompts: Array<{ name: string }>;
 		}>("prompts/list");
@@ -125,6 +151,8 @@ describe("mcp-kyosuke remote MCP server", () => {
 		const names = body.result?.prompts.map((p) => p.name) ?? [];
 		expect(names).toEqual([
 			"kyosuke-mode",
+			"bootstrap-project",
+			"plan-feature",
 			"commit-message",
 			"create-pr",
 			"code-review",
@@ -133,7 +161,7 @@ describe("mcp-kyosuke remote MCP server", () => {
 		]);
 	});
 
-	test("prompts/get returns commit-message and write-doc backed by repository docs", async () => {
+	test("prompts/get returns commit-message, write-doc, bootstrap-project, and plan-feature backed by repository docs", async () => {
 		const commitRes = await sendMcpRequest<{
 			messages: Array<{
 				role: string;
@@ -171,6 +199,47 @@ describe("mcp-kyosuke remote MCP server", () => {
 		const docText = docRes.body.result?.messages[0]?.content.text ?? "";
 		expect(docText).toContain("# ドキュメントの書き方");
 		expect(docText).toContain("ADR");
+
+		const bootstrapRes = await sendMcpRequest<{
+			messages: Array<{
+				role: string;
+				content: { type: string; text: string };
+			}>;
+		}>("prompts/get", {
+			name: "bootstrap-project",
+			arguments: {
+				projectName: "new-saas",
+				projectType: "fullstack-monorepo",
+				summary: "AI workflow SaaS",
+				lang: "ja",
+			},
+		});
+		expect(bootstrapRes.status).toBe(200);
+		const bootstrapText =
+			bootstrapRes.body.result?.messages[0]?.content.text ?? "";
+		expect(bootstrapText).toContain("new-saas");
+		expect(bootstrapText).toContain("AGENTS.md");
+		expect(bootstrapText).toContain("apps/");
+		expect(bootstrapText).toContain("# 開発の進め方・AI 協働ワークフロー");
+
+		const planRes = await sendMcpRequest<{
+			messages: Array<{
+				role: string;
+				content: { type: string; text: string };
+			}>;
+		}>("prompts/get", {
+			name: "plan-feature",
+			arguments: {
+				feature: "Add tenant billing export",
+				projectType: "nextjs-saas",
+				lang: "en",
+			},
+		});
+		expect(planRes.status).toBe(200);
+		const planText = planRes.body.result?.messages[0]?.content.text ?? "";
+		expect(planText).toContain("Add tenant billing export");
+		expect(planText).toContain("# Development Workflow & AI Collaboration");
+		expect(planText).toContain("Authorization Matrix");
 	});
 
 	test("prompts/get supports English code-review prompt with must/want/Q guidance", async () => {
@@ -193,7 +262,7 @@ describe("mcp-kyosuke remote MCP server", () => {
 		expect(text).toContain("Omit trivial `nits`");
 	});
 
-	test("tools/call supports get_persona, get_guideline (rules), search_rules, and get_hook_setup", async () => {
+	test("tools/call supports persona, playbook, project blueprints, guidelines, search_rules, and hook setup", async () => {
 		const personaRes = await sendMcpRequest<{
 			content: Array<{ type: string; text: string }>;
 		}>("tools/call", {
@@ -204,6 +273,78 @@ describe("mcp-kyosuke remote MCP server", () => {
 		expect(personaRes.body.result?.content[0]?.text).toContain(
 			"kyosuke Personal LLM Customization Profile",
 		);
+
+		const playbookAllRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_development_playbook",
+			arguments: { section: "all", lang: "ja" },
+		});
+		expect(playbookAllRes.status).toBe(200);
+		const playbookAllText = playbookAllRes.body.result?.content[0]?.text ?? "";
+		expect(playbookAllText).toContain("# 開発の進め方・AI 協働ワークフロー");
+		expect(playbookAllText).toContain("# 標準ディレクトリ構成・レイヤー設計");
+		expect(playbookAllText).toContain("# 品質保証・テスト・機械強制ルール");
+		expect(playbookAllText).toContain("# CI/CD・インフラ・セキュリティ運用");
+
+		const playbookSectionRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_development_playbook",
+			arguments: { section: "directory-structure", lang: "en" },
+		});
+		expect(playbookSectionRes.status).toBe(200);
+		expect(playbookSectionRes.body.result?.content[0]?.text).toContain(
+			"# Standard Directory Structure & Layer Architecture",
+		);
+
+		for (const projectType of [
+			"fullstack-monorepo",
+			"nextjs-saas",
+			"cloudflare-workers-service",
+			"rust-cli",
+			"ts-library",
+		] as const) {
+			const bpJaRes = await sendMcpRequest<{
+				content: Array<{ type: string; text: string }>;
+			}>("tools/call", {
+				name: "get_project_blueprint",
+				arguments: { projectType, lang: "ja" },
+			});
+			expect(bpJaRes.status).toBe(200);
+			const bpJaText = bpJaRes.body.result?.content[0]?.text ?? "";
+			expect(bpJaText).toContain("## 標準ディレクトリ構成");
+			expect(bpJaText).toContain("## そのまま使える `AGENTS.md`");
+
+			const bpEnRes = await sendMcpRequest<{
+				content: Array<{ type: string; text: string }>;
+			}>("tools/call", {
+				name: "get_project_blueprint",
+				arguments: { projectType, lang: "en" },
+			});
+			expect(bpEnRes.status).toBe(200);
+			const bpEnText = bpEnRes.body.result?.content[0]?.text ?? "";
+			expect(bpEnText).toContain("## Standard Directory Structure");
+			expect(bpEnText).not.toMatch(/[\u3040-\u30ff\u4e00-\u9faf]/);
+		}
+
+		const listRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "list_guidelines",
+			arguments: {},
+		});
+		expect(listRes.status).toBe(200);
+		const parsedList = JSON.parse(
+			listRes.body.result?.content[0]?.text ?? "{}",
+		) as {
+			playbook: { sections: string[] };
+			blueprints: Array<{ type: string }>;
+			guidelines: Array<{ topic: string; category: string }>;
+		};
+		expect(parsedList.playbook.sections.length).toBe(4);
+		expect(parsedList.blueprints.length).toBe(5);
+		expect(parsedList.guidelines.length).toBe(10);
 
 		const implRes = await sendMcpRequest<{
 			content: Array<{ type: string; text: string }>;
@@ -231,6 +372,55 @@ describe("mcp-kyosuke remote MCP server", () => {
 			true,
 		);
 
+		const playbookSearchRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "search_rules",
+			arguments: { query: "Tarjan", category: "playbook", lang: "ja" },
+		});
+		expect(playbookSearchRes.status).toBe(200);
+		const parsedPlaybookSearch = JSON.parse(
+			playbookSearchRes.body.result?.content[0]?.text ?? "{}",
+		) as { count: number; hits: Array<{ topic: string }> };
+		expect(parsedPlaybookSearch.count).toBeGreaterThanOrEqual(1);
+		expect(
+			parsedPlaybookSearch.hits.some((h) => h.topic === "quality-and-testing"),
+		).toBe(true);
+
+		const blueprintSearchRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "search_rules",
+			arguments: {
+				query: "fullstack-monorepo",
+				category: "blueprint",
+				lang: "en",
+			},
+		});
+		expect(blueprintSearchRes.status).toBe(200);
+		const parsedBlueprintSearch = JSON.parse(
+			blueprintSearchRes.body.result?.content[0]?.text ?? "{}",
+		) as {
+			count: number;
+			hits: Array<{ kind: string; topic: string; uri: string }>;
+		};
+		expect(parsedBlueprintSearch.count).toBe(1);
+		expect(parsedBlueprintSearch.hits[0]?.kind).toBe("blueprint");
+		expect(parsedBlueprintSearch.hits[0]?.uri).toBe(
+			"kyosuke://blueprints/en/fullstack-monorepo",
+		);
+
+		const invalidToolArg = await sendMcpRequest<{
+			isError?: boolean;
+		}>("tools/call", {
+			name: "get_project_blueprint",
+			arguments: { projectType: "unknown-type" },
+		});
+		expect(
+			invalidToolArg.body.error !== undefined ||
+				invalidToolArg.body.result?.isError === true,
+		).toBe(true);
+
 		const hookSetupRes = await sendMcpRequest<{
 			content: Array<{ type: string; text: string }>;
 		}>("tools/call", {
@@ -242,9 +432,12 @@ describe("mcp-kyosuke remote MCP server", () => {
 			hookSetupRes.body.result?.content[0]?.text ?? "{}",
 		) as {
 			oneLiner: string;
+			genericMcpClient: { transport: string; url: string };
 			filesManaged: { agy: string[]; claude: string[]; codex: string[] };
 		};
 		expect(parsedHookSetup.oneLiner).toContain("/install.sh");
+		expect(parsedHookSetup.genericMcpClient.transport).toBe("streamable-http");
+		expect(parsedHookSetup.genericMcpClient.url).toContain("/mcp");
 		expect(parsedHookSetup.filesManaged.agy).toContain(
 			"~/.gemini/config/hooks.json",
 		);
@@ -256,13 +449,20 @@ describe("mcp-kyosuke remote MCP server", () => {
 		);
 	});
 
-	test("resources/list and resources/read serve persona, code/rules guidelines, and setup guides", async () => {
+	test("resources/list and resources/read serve persona, playbooks, blueprints, guidelines, and setup guides", async () => {
 		const listRes = await sendMcpRequest<{
 			resources: Array<{ uri: string }>;
 		}>("resources/list");
 		expect(listRes.status).toBe(200);
 		const uris = listRes.body.result?.resources.map((r) => r.uri) ?? [];
 		expect(uris).toContain("kyosuke://persona");
+		expect(uris).toContain("kyosuke://playbook/ja");
+		expect(uris).toContain("kyosuke://playbook/en");
+		expect(uris).toContain("kyosuke://blueprints/fullstack-monorepo");
+		expect(uris).toContain("kyosuke://blueprints/en/fullstack-monorepo");
+		expect(uris).toContain("kyosuke://blueprints/rust-cli");
+		expect(uris).toContain("kyosuke://guidelines/ja/workflow");
+		expect(uris).toContain("kyosuke://guidelines/en/directory-structure");
 		expect(uris).toContain("kyosuke://guidelines/ja/implementation");
 		expect(uris).toContain("kyosuke://guidelines/en/documentation");
 		expect(uris).toContain("kyosuke://setup/mac");
@@ -276,6 +476,31 @@ describe("mcp-kyosuke remote MCP server", () => {
 		expect(readRes.body.result?.contents[0]?.text).toContain(
 			"# Documentation Guidelines",
 		);
+
+		const readPlaybookRes = await sendMcpRequest<{
+			contents: Array<{ uri: string; text: string }>;
+		}>("resources/read", {
+			uri: "kyosuke://playbook/ja",
+		});
+		expect(readPlaybookRes.status).toBe(200);
+		expect(readPlaybookRes.body.result?.contents[0]?.text).toContain(
+			"# 標準ディレクトリ構成・レイヤー設計",
+		);
+
+		const readBlueprintRes = await sendMcpRequest<{
+			contents: Array<{ uri: string; text: string }>;
+		}>("resources/read", {
+			uri: "kyosuke://blueprints/en/rust-cli",
+		});
+		expect(readBlueprintRes.status).toBe(200);
+		const enRustText = readBlueprintRes.body.result?.contents[0]?.text ?? "";
+		expect(enRustText).toContain("crates/");
+		expect(enRustText).not.toMatch(/[\u3040-\u30ff\u4e00-\u9faf]/);
+
+		const unknownResource = await sendMcpRequest("resources/read", {
+			uri: "kyosuke://unknown/resource",
+		});
+		expect(unknownResource.body.error).toBeDefined();
 	});
 
 	test("Bearer token auth protects both /mcp and /bundle when MCP_AUTH_TOKEN is configured", async () => {
@@ -305,6 +530,9 @@ describe("mcp-kyosuke remote MCP server", () => {
 		expect(bundleAuth.status).toBe(200);
 		const bundleText = await bundleAuth.text();
 		expect(bundleText).toContain("kyosuke Personal LLM Customization Profile");
+		expect(bundleText).toContain("get_project_blueprint");
+		expect(bundleText).toContain("get_development_playbook");
+		expect(bundleText).toContain("workflow");
 		expect(bundleText).toContain("implementation");
 		expect(bundleText).toContain("documentation");
 
@@ -317,10 +545,14 @@ describe("mcp-kyosuke remote MCP server", () => {
 		expect(bundleJson.status).toBe(200);
 		const parsed = (await bundleJson.json()) as {
 			lang: string;
+			playbookSections: string[];
+			blueprints: string[];
 			guidelines: Array<{ topic: string }>;
 		};
 		expect(parsed.lang).toBe("en");
-		expect(parsed.guidelines.length).toBe(6);
+		expect(parsed.playbookSections.length).toBe(4);
+		expect(parsed.blueprints.length).toBe(5);
+		expect(parsed.guidelines.length).toBe(10);
 
 		const validMcp = await sendMcpRequest(
 			"prompts/list",

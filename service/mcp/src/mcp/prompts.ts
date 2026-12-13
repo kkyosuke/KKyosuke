@@ -1,18 +1,47 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
+	PROJECT_BLUEPRINT_TYPES,
+	type ProjectBlueprintType,
+	renderProjectBlueprintMarkdown,
+} from "../data/blueprints";
+import {
 	getGuidelineContent,
 	PERSONA_CONTENT,
 	type SupportedLang,
 } from "../data/documents";
+
+export const PROMPT_NAMES = [
+	"kyosuke-mode",
+	"bootstrap-project",
+	"plan-feature",
+	"commit-message",
+	"create-pr",
+	"code-review",
+	"create-issue",
+	"write-doc",
+] as const;
 
 const langSchema = z
 	.enum(["ja", "en"])
 	.optional()
 	.describe("出力・参照規約の言語（ja または en、デフォルト: ja）");
 
-function resolveLang(lang?: string): SupportedLang {
-	return lang === "en" ? "en" : "ja";
+const projectTypeSchema = z
+	.enum(PROJECT_BLUEPRINT_TYPES)
+	.optional()
+	.describe(
+		"プロジェクト種別（fullstack-monorepo / nextjs-saas / cloudflare-workers-service / rust-cli / ts-library、デフォルト: fullstack-monorepo）",
+	);
+
+function resolveLang(lang?: SupportedLang): SupportedLang {
+	return lang ?? "ja";
+}
+
+function resolveProjectType(
+	projectType?: ProjectBlueprintType,
+): ProjectBlueprintType {
+	return projectType ?? "fullstack-monorepo";
 }
 
 export function registerPrompts(server: McpServer): void {
@@ -21,13 +50,13 @@ export function registerPrompts(server: McpServer): void {
 		{
 			title: "kyosuke Personal LLM Mode",
 			description:
-				"Apply kyosuke's personal LLM customization profile (communication style, tech stack, engineering principles, and coding standards) to this session.",
+				"Apply kyosuke's personal LLM customization profile, 7-step workflow, standard directory layouts, and engineering principles to this session.",
 			argsSchema: {
 				focus: z
 					.string()
 					.optional()
 					.describe(
-						"現在の作業テーマやフォーカス領域（例: Cloudflare Workers実装、Rust CLI設計、コードレビュー）",
+						"現在の作業テーマやフォーカス領域（例: 新規 SaaS 立ち上げ、Cloudflare Workers 実装、Rust CLI 設計、コードレビュー）",
 					),
 				lang: langSchema,
 			},
@@ -42,18 +71,153 @@ export function registerPrompts(server: McpServer): void {
 
 			const preamble =
 				targetLang === "en"
-					? "Adopt the following personal customization profile for kyosuke throughout this conversation. When drafting commits, issues, PRs, or code reviews, proactively consult the guidelines exposed by this MCP server."
-					: "この会話全体を通じて、以下の kyosuke 個人用 LLM カスタマイズプロファイルに従って振る舞ってください。コミット・Issue・PR 作成やコードレビューの際は、この MCP サーバーが提供する開発規約を優先して適用してください。";
+					? "Adopt the following personal engineering profile for kyosuke throughout this conversation. Proactively call `get_project_blueprint` before scaffolding directories and `get_development_playbook` / `get_guideline` during design, testing, review, CI/CD, commits, issues, and PRs."
+					: "この会話全体を通じて、以下の kyosuke 個人用エンジニアリングプロファイルに従って振る舞ってください。ディレクトリ設計・新規立ち上げ時は `get_project_blueprint` を、設計・実装・テスト・レビュー・CI/CD・コミット・PR 作成時は `get_development_playbook` および `get_guideline` を必ず参照して同じ進め方と構成を適用してください。";
 
 			return {
 				description:
-					"Activate kyosuke's customized LLM persona and engineering principles.",
+					"Activate kyosuke's customized LLM persona, development workflow, and directory standards.",
 				messages: [
 					{
 						role: "user",
 						content: {
 							type: "text",
 							text: `${preamble}\n\n${PERSONA_CONTENT}${focusLine}`,
+						},
+					},
+				],
+			};
+		},
+	);
+
+	server.registerPrompt(
+		"bootstrap-project",
+		{
+			title: "Bootstrap Project (kyosuke Standard Structure)",
+			description:
+				"Scaffold a new repository or service strictly following kyosuke's standard directory structure, thin AGENTS.md, doc/ layout, architecture guard tests, and CI/CD baseline.",
+			argsSchema: {
+				projectName: z.string().describe("作成するプロジェクト / リポジトリ名"),
+				projectType: projectTypeSchema,
+				summary: z
+					.string()
+					.optional()
+					.describe("作りたいプロダクト・サービスの簡潔な概要（任意）"),
+				lang: langSchema,
+			},
+		},
+		({ projectName, projectType, summary, lang }) => {
+			const targetLang = resolveLang(lang);
+			const resolvedType = resolveProjectType(projectType);
+			const blueprint = renderProjectBlueprintMarkdown(
+				resolvedType,
+				targetLang,
+			);
+			const workflow = getGuidelineContent("workflow", targetLang);
+
+			const summarySection = summary
+				? targetLang === "en"
+					? `\n## Project Summary\n${summary}`
+					: `\n## プロジェクト概要\n${summary}`
+				: "";
+
+			const instruction =
+				targetLang === "en"
+					? [
+							`Bootstrap the new project \`${projectName}\` strictly following kyosuke's \`${resolvedType}\` blueprint and development workflow below.`,
+							"- Create the exact directory layout, thin `AGENTS.md`, `doc/README.md` + lifecycle doc folders, pinned toolchain configs, and an initial architecture boundary guard test.",
+							"- Never introduce `Util`/`Utils` directories or premature shared abstractions.",
+							"- Present the proposed file tree and initial verification commands before/while scaffolding.",
+							summarySection,
+							"\n## Project Blueprint (Primary Reference)",
+							blueprint,
+							"\n## Development Workflow (Primary Reference)",
+							workflow,
+						].join("\n")
+					: [
+							`以下の kyosuke 標準ブループリント（\`${resolvedType}\`）と開発ワークフローに厳密に従って、新規プロジェクト \`${projectName}\` を立ち上げてください。`,
+							"- 標準ディレクトリ構成・薄い `AGENTS.md`・`doc/README.md` と目的別ディレクトリ・ツールチェーン固定設定・初期のアーキテクチャ依存境界テストまで揃えてください。",
+							"- `Util`/`Utils` 命名や、利用先が 1 つしかない早すぎる共通化は避けてください。",
+							"- 作成するファイルツリーと初回検証コマンドを明示してください。",
+							summarySection,
+							"\n## プロジェクトブループリント（参照元）",
+							blueprint,
+							"\n## 開発の進め方（参照元）",
+							workflow,
+						].join("\n");
+
+			return {
+				description:
+					"Bootstrap a new project using kyosuke's standard directory layout and workflow.",
+				messages: [
+					{
+						role: "user",
+						content: {
+							type: "text",
+							text: instruction,
+						},
+					},
+				],
+			};
+		},
+	);
+
+	server.registerPrompt(
+		"plan-feature",
+		{
+			title: "Plan Feature Delivery (kyosuke 7-Step Workflow)",
+			description:
+				"Plan a feature or refactor using kyosuke's 7-step workflow: DoD & non-goals, authorization matrix, DAG layer placement, Stacked PR split, verification & targeted mutation plan, and independent AI review.",
+			argsSchema: {
+				feature: z.string().describe("実装・改修したい機能や課題の概要"),
+				projectType: projectTypeSchema,
+				lang: langSchema,
+			},
+		},
+		({ feature, projectType, lang }) => {
+			const targetLang = resolveLang(lang);
+			const resolvedType = resolveProjectType(projectType);
+			const workflow = getGuidelineContent("workflow", targetLang);
+			const quality = getGuidelineContent("quality-and-testing", targetLang);
+			const blueprint = renderProjectBlueprintMarkdown(
+				resolvedType,
+				targetLang,
+			);
+
+			const instruction =
+				targetLang === "en"
+					? [
+							"Create an actionable implementation plan strictly following kyosuke's 7-step workflow, layer boundaries, and mechanical quality standards below.",
+							"- Explicitly cover: (1) Goals, Non-Goals & DoD, (2) 4-case Authorization Matrix (if applicable), (3) Exact file placement preserving one-way DAG, (4) Stacked PR split if large, (5) Verification & targeted mutation test targets, and (6) Independent AI diff review criteria.",
+							`\n## Feature / Change Request\n${feature}`,
+							"\n## Target Architecture Blueprint",
+							blueprint,
+							"\n## Development Workflow",
+							workflow,
+							"\n## Quality & Testing Standards",
+							quality,
+						].join("\n")
+					: [
+							"以下の kyosuke 標準の 7 ステップ開発ワークフロー・レイヤー構成・機械強制品質基準に従って、実装計画を作成してください。",
+							"- 必ず含める項目: (1) ゴール・非目標・受け入れ条件（DoD）、(2) 権限・認可マトリクス 4 ケース（該当時）、(3) 一方向 DAG を守る具体的なファイル配置、(4) 大きい場合の Stacked PR 分割案、(5) テストおよび標的ミューテーション検証対象、(6) 独立 AI 差分レビューの重点観点。",
+							`\n## 対象の機能・変更内容\n${feature}`,
+							"\n## 対象アーキテクチャブループリント",
+							blueprint,
+							"\n## 開発の進め方",
+							workflow,
+							"\n## 品質保証・テスト基準",
+							quality,
+						].join("\n");
+
+			return {
+				description:
+					"Plan a feature or refactor using kyosuke's 7-step workflow and QA standards.",
+				messages: [
+					{
+						role: "user",
+						content: {
+							type: "text",
+							text: instruction,
 						},
 					},
 				],
@@ -166,7 +330,7 @@ export function registerPrompts(server: McpServer): void {
 				targetLang === "en"
 					? [
 							"Draft a Pull Request (title + Markdown body) strictly following kyosuke's Pull Request Creation Policy below.",
-							"- Include: Changes/Purpose, Key Changes, Scope of Impact, Related Links (Primary Sources), and Testing & Evidence.",
+							"- Include: Changes/Purpose, Key Changes, Scope of Impact, Related Links (Primary Sources), Testing & Evidence (including mutation counts & unverified gates if any), and Independent AI Review summary.",
 							"- Add a short Self-Review & Reviewer Guidance note if any part of the diff is complex or exceeds ~200–400 lines.",
 							"",
 							...contextParts,
@@ -175,7 +339,7 @@ export function registerPrompts(server: McpServer): void {
 						].join("\n")
 					: [
 							"以下の kyosuke の Pull Request 作成方針に従って、PR のタイトルと Markdown 本文を作成してください。",
-							"- 「対応内容 / 目的」「主な変更点」「影響範囲」「関連リンク（一次ソース）」「テストとエビデンス」を漏れなく構成してください。",
+							"- 「対応内容 / 目的」「主な変更点」「影響範囲」「関連リンク（一次ソース）」「テストとエビデンス（検証コマンド・件数・ミューテーション結果・未検証項目）」「独立レビュー結果」を漏れなく構成してください。",
 							"- レビュアーへの要点明示やセルフコメントすべき箇所、PR 分割の検討が必要かも合わせて簡潔に提案してください。",
 							"",
 							...contextParts,
@@ -247,6 +411,7 @@ export function registerPrompts(server: McpServer): void {
 							"Perform a constructive, high-signal code review strictly following kyosuke's Code Review Perspectives below.",
 							`- ${nitsRule}`,
 							"- Prioritize findings by severity (`must` > `want` > `Q`), include file/symbol references and concrete improvement suggestions.",
+							"- Also check layer boundaries (one-way DAG), closed boundary validation, authorization matrix coverage (including zero side effects on denial), and SSoT drift.",
 							"- Critique the code objectively, never the author.",
 							contextSection,
 							"\n## Target Code / Diff",
@@ -258,6 +423,7 @@ export function registerPrompts(server: McpServer): void {
 							"以下の kyosuke のコードレビュー観点に従って、建設的で実用性の高いコードレビューを実施してください。",
 							`- ${nitsRule}`,
 							"- 重要度順（`must` > `want` > `Q`）に整理し、該当箇所と具体的な改善案を簡潔に提示してください。",
+							"- レイヤー依存境界（一方向 DAG）・閉じた入力検証・権限マトリクス（拒否時副作用ゼロ含む）・SSoT 乖離の有無も必ず確認してください。",
 							"- 良かった点・全体総評も短く添え、常に「コード」に対して客観的かつ建設的にフィードバックしてください。",
 							contextSection,
 							"\n## レビュー対象コード / Diff",

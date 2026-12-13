@@ -36,6 +36,8 @@ This document outlines how to write clear, maintainable READMEs, design docs, AD
 ## Markdown Style
 
 - Use a single `#` (H1) per document and keep heading levels sequential (`##` → `###`).
+- Use self-contained editable `.drawio.svg` as the single source of truth for system, ER, and navigation diagrams; use ASCII or Mermaid for lightweight text flows.
+- Keep canonical specs strictly present-tense for shipped behavior; separate unshipped plans or history into `planning/` or `decisions/` / `proposals/`.
 - Wrap commands, file paths, identifiers, and environment variables in backticks.
 - Use tables for side-by-side comparisons, numbered lists for ordered steps, and bullet lists for checklists/constraints.
 - Never commit secrets, real tokens, or sensitive internal credentials.
@@ -43,6 +45,8 @@ This document outlines how to write clear, maintainable READMEs, design docs, AD
 ---
 
 Related Documents:
+- [Development Workflow & AI Collaboration](../playbook/workflow.md)
+- [Standard Directory Structure & Layer Architecture](../playbook/directory-structure.md)
 - [Implementation Patterns & Rules](./implementation.md)
 - [Issue Creation Policy](../code/issue.md)
 - [Pull Request Creation Policy](../code/pull-request.md)

@@ -162,9 +162,11 @@ function renderWorkPreview(): string {
 }
 
 function renderDocsPreview(lang: SupportedLang): string {
-	const guidelinesHtml = GUIDELINE_DOCS.map(
-		(doc) => `
-			<a class="doc-card" href="/docs/${lang}/${escapeHtml(doc.slug)}" data-doc-slug="${escapeHtml(doc.slug)}">
+	const guidelinesHtml = GUIDELINE_DOCS.map((doc) => {
+		const cls =
+			doc.category === "playbook" ? "doc-card doc-card-featured" : "doc-card";
+		return `
+			<a class="${cls}" href="/docs/${lang}/${escapeHtml(doc.slug)}" data-doc-slug="${escapeHtml(doc.slug)}">
 				<span class="doc-card-path">
 					<span data-i18n="ja">${escapeHtml(doc.githubPath.ja)}</span>
 					<span data-i18n="en">${escapeHtml(doc.githubPath.en)}</span>
@@ -172,27 +174,27 @@ function renderDocsPreview(lang: SupportedLang): string {
 				<h3 class="doc-card-title">${renderBilingual(doc.title)}</h3>
 				<p class="doc-card-desc">${renderBilingual(doc.summary)}</p>
 				<span class="doc-card-cta">:open →</span>
-			</a>`,
-	).join("\n");
+			</a>`;
+	}).join("\n");
 
 	return `
 		<section class="section reveal" id="docs">
 			<div class="container">
 				<div class="section-header">
 					<div>
-						<p class="section-cmd"><span class="section-cmd-dim">$</span> cat ./docs/guidelines</p>
+						<p class="section-cmd"><span class="section-cmd-dim">$</span> cat ./docs/playbook ./docs/guidelines</p>
 						<h2 class="section-title">
-							<span data-i18n="ja">開発スタンス・ガイドライン</span>
-							<span data-i18n="en">Engineering Guidelines</span>
+							<span data-i18n="ja">開発プレイブック・ガイドライン</span>
+							<span data-i18n="en">Engineering Playbook &amp; Guidelines</span>
 						</h2>
 						<p class="section-desc">
-							<span data-i18n="ja">日々の開発・レビュー・技術顧問で実践している開発規約を公開しています。</span>
-							<span data-i18n="en">Public engineering conventions practiced across product delivery, code reviews, and advisory work.</span>
+							<span data-i18n="ja">実プロダクトから抽出した開発の進め方・標準ディレクトリ構成・品質保証と開発規約を公開しています。すべて Personal MCP（mcp.kyosuke.dev）経由で任意の AI へ自動適用できます。</span>
+							<span data-i18n="en">Production-tested development playbook, standard directory blueprints, QA/CI rules, and conventions — synced live to any AI client via Personal MCP (mcp.kyosuke.dev).</span>
 						</p>
 					</div>
 					<a href="/docs" class="btn btn-secondary">
-						<span data-i18n="ja">ドキュメント一覧 →</span>
-						<span data-i18n="en">Browse Docs →</span>
+						<span data-i18n="ja">ドキュメント・MCP 連携 →</span>
+						<span data-i18n="en">Handbook &amp; MCP Sync →</span>
 					</a>
 				</div>
 

@@ -106,6 +106,12 @@ webApp.get("/docs/:lang/:slug", (c) => {
 	return c.html(renderGuidelineReaderPage(doc, rawLang));
 });
 
+webApp.get("/playbook", (c) => {
+	const rawLang = c.req.query("lang");
+	const query = rawLang === "en" || rawLang === "ja" ? `?lang=${rawLang}` : "";
+	return c.redirect(`/docs${query}#playbook`, 301);
+});
+
 // Legacy setup route redirect (/setup/:slug -> /docs/setup/:slug)
 webApp.get("/setup/:slug", (c) => {
 	const setup = findSetupDoc(c.req.param("slug"));
@@ -142,25 +148,14 @@ webApp.get("/:lang/index.html", (c) => {
 	return c.redirect(`/docs?lang=${rawLang}`, 301);
 });
 
-webApp.get("/:lang/code/:slug", (c) => {
+webApp.get("/:lang/:category/:slug", (c) => {
 	const rawLang = c.req.param("lang");
 	if (!isSupportedLang(rawLang)) {
 		return c.notFound();
 	}
+	const category = c.req.param("category");
 	const doc = findGuidelineDoc(normalizeLegacyDocSlug(c.req.param("slug")));
-	if (!doc) {
-		return c.notFound();
-	}
-	return c.redirect(`/docs/${rawLang}/${doc.slug}`, 301);
-});
-
-webApp.get("/:lang/rules/:slug", (c) => {
-	const rawLang = c.req.param("lang");
-	if (!isSupportedLang(rawLang)) {
-		return c.notFound();
-	}
-	const doc = findGuidelineDoc(normalizeLegacyDocSlug(c.req.param("slug")));
-	if (!doc) {
+	if (!doc || doc.category !== category) {
 		return c.notFound();
 	}
 	return c.redirect(`/docs/${rawLang}/${doc.slug}`, 301);

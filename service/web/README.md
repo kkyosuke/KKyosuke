@@ -9,11 +9,12 @@ GitHub Pages から Cloudflare Workers へ移行し、Personal Remote MCP（`ser
 - `/about` — 自己紹介・経歴タイムライン・スキル（`skills.toml`）・開発原則・連絡先
 - `/products` & `/products/:slug` — サービス・制作物一覧＆詳細（`ai pal`・`ADeT X`・`Usagi`・`Tora`・`Gutara games`・`TenPla`）＋ Personal MCP / その他 OSS
 - `/work` — お仕事のご相談（開発・IT顧問・Claude Code などの AI 勉強会）＋連絡先
-- `/docs` — Engineering Handbook インデックス
-- `/docs/:lang/:slug` — 開発規約リーダー（`ja` / `en` × `commit` / `issue` / `pull-request` / `review` / `implementation` / `documentation`）
+- `/docs` — Engineering Handbook & Playbook インデックス（Personal MCP 連携ガイド付き）
+- `/playbook` — `/docs#playbook` へのショートカットリダイレクト
+- `/docs/:lang/:slug` — 開発プレイブック・規約リーダー（`ja` / `en` × `workflow` / `directory-structure` / `quality-and-testing` / `ci-cd-and-security` / `implementation` / `documentation` / `commit` / `issue` / `pull-request` / `review`）
 - `/docs/setup/:slug` — 環境構築メモリーダー（`mac` / `neovim` / `nvm` / `firebase`）
 - `/health` — ヘルスチェック
-- `/:lang`, `/:lang/`, `/:lang/code/:slug(.html)`, `/:lang/rules/:slug(.html)`, `/setup/:slug` — 旧 URL からの 301 互換リダイレクト
+- `/:lang`, `/:lang/`, `/:lang/playbook/:slug(.html)`, `/:lang/code/:slug(.html)`, `/:lang/rules/:slug(.html)`, `/setup/:slug` — 旧 URL からの 301 互換リダイレクト
 
 プロフィール・サービス・お仕事メニューを更新する場合は `src/data/profile.ts`・`src/data/products.ts`・`src/data/work.ts` を編集してください。
 
