@@ -1,5 +1,9 @@
 import { GUIDELINE_DOCS } from "../../data/docs";
-import { PRODUCTS } from "../../data/products";
+import {
+	getProductsByGroup,
+	PRODUCT_GROUPS,
+	type ProductEntry,
+} from "../../data/products";
 import { PROFILE, type SupportedLang } from "../../data/profile";
 import { WORK_DATA } from "../../data/work";
 import { escapeHtml } from "../../lib/markdown";
@@ -65,30 +69,45 @@ function renderHeroBuffers(): string {
 		</aside>`;
 }
 
+function renderProductPreviewCard(product: ProductEntry): string {
+	return `
+		<a class="product-card" href="/products/${escapeHtml(product.slug)}">
+			<div class="product-card-top">
+				<span class="product-category">${renderBilingual(product.categoryLabel)}</span>
+				<span class="product-status">${renderBilingual(product.status)}</span>
+			</div>
+			<h4 class="product-card-title">${escapeHtml(product.name)}</h4>
+			<p class="product-card-desc">${renderBilingual(product.tagline)}</p>
+			<div class="product-card-footer">
+				<div class="tag-row">
+					${product.stack
+						.slice(0, 3)
+						.map((tech) => `<span class="tag">${escapeHtml(tech)}</span>`)
+						.join("")}
+				</div>
+				<span class="product-card-cta">
+					<span data-i18n="ja">詳細 →</span>
+					<span data-i18n="en">Details →</span>
+				</span>
+			</div>
+		</a>`;
+}
+
 function renderProductsPreview(): string {
-	const cardsHtml = PRODUCTS.map(
-		(product) => `
-			<a class="product-card" href="/products/${escapeHtml(product.slug)}">
-				<div class="product-card-top">
-					<span class="product-category">${renderBilingual(product.categoryLabel)}</span>
-					<span class="product-status">${renderBilingual(product.status)}</span>
+	const groupsHtml = PRODUCT_GROUPS.map((group) => {
+		const groupProducts = getProductsByGroup(group.id);
+		const cardsHtml = groupProducts.map(renderProductPreviewCard).join("\n");
+		return `
+			<div class="product-group" data-product-group="${escapeHtml(group.id)}">
+				<div class="product-group-header">
+					<h3 class="product-group-title">${renderBilingual(group.label)}</h3>
+					<span class="product-group-count">${groupProducts.length}</span>
 				</div>
-				<h3 class="product-card-title">${escapeHtml(product.name)}</h3>
-				<p class="product-card-desc">${renderBilingual(product.tagline)}</p>
-				<div class="product-card-footer">
-					<div class="tag-row">
-						${product.stack
-							.slice(0, 3)
-							.map((tech) => `<span class="tag">${escapeHtml(tech)}</span>`)
-							.join("")}
-					</div>
-					<span class="product-card-cta">
-						<span data-i18n="ja">詳細 →</span>
-						<span data-i18n="en">Details →</span>
-					</span>
+				<div class="products-grid">
+					${cardsHtml}
 				</div>
-			</a>`,
-	).join("\n");
+			</div>`;
+	}).join("\n");
 
 	return `
 		<section class="section reveal" id="products">
@@ -101,8 +120,8 @@ function renderProductsPreview(): string {
 							<span data-i18n="en">Services &amp; Products</span>
 						</h2>
 						<p class="section-desc">
-							<span data-i18n="ja">自社 AI プロダクト、Rust 製開発者ツール、インディーゲームまで幅広く設計・開発しています。</span>
-							<span data-i18n="en">AI products, Rust developer tools, rapid dev services, and indie games built hands-on.</span>
+							<span data-i18n="ja">自社（株式会社AccelHack）で手がけるプロダクトと、個人開発の Rust 製ツール・インディーゲームを紹介しています。</span>
+							<span data-i18n="en">In-house products built at AccelHack Inc. alongside personal Rust developer tools and indie games.</span>
 						</p>
 					</div>
 					<a href="/products" class="btn btn-secondary">
@@ -111,8 +130,8 @@ function renderProductsPreview(): string {
 					</a>
 				</div>
 
-				<div class="products-grid">
-					${cardsHtml}
+				<div class="product-groups">
+					${groupsHtml}
 				</div>
 			</div>
 		</section>`;

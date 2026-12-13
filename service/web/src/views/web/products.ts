@@ -1,5 +1,7 @@
 import {
+	getProductsByGroup,
 	OTHER_REPOSITORIES,
+	PRODUCT_GROUPS,
 	PRODUCTS,
 	type ProductEntry,
 } from "../../data/products";
@@ -15,7 +17,7 @@ function renderProductCard(product: ProductEntry): string {
 				<span class="service-status">${renderBilingual(product.status)}</span>
 			</div>
 			<div class="service-body">
-				<h2 class="service-title">${escapeHtml(product.name)}</h2>
+				<h3 class="service-title">${escapeHtml(product.name)}</h3>
 				<p class="service-desc">${renderBilingual(product.tagline)}</p>
 				<ul class="service-highlights">
 					${product.highlights
@@ -40,7 +42,32 @@ function renderProductCard(product: ProductEntry): string {
 }
 
 export function renderProductsPage(lang: SupportedLang = "ja"): string {
-	const cardsHtml = PRODUCTS.map(renderProductCard).join("\n");
+	const filterButtonsHtml = PRODUCT_GROUPS.map((group) => {
+		const count = getProductsByGroup(group.id).length;
+		return `
+			<button type="button" class="filter-btn" data-filter="${escapeHtml(group.id)}" aria-pressed="false">
+				<span data-i18n="ja">${escapeHtml(group.shortLabel.ja)} (${count})</span>
+				<span data-i18n="en">${escapeHtml(group.shortLabel.en)} (${count})</span>
+			</button>`;
+	}).join("\n");
+
+	const groupsHtml = PRODUCT_GROUPS.map((group) => {
+		const groupProducts = getProductsByGroup(group.id);
+		const cardsHtml = groupProducts.map(renderProductCard).join("\n");
+		return `
+			<div class="product-group" data-product-group="${escapeHtml(group.id)}" data-filter-target="${escapeHtml(group.id)}">
+				<div class="product-group-header">
+					<div>
+						<h2 class="product-group-title">${renderBilingual(group.label)}</h2>
+						<p class="product-group-desc">${renderBilingual(group.description)}</p>
+					</div>
+					<span class="product-group-count">${groupProducts.length}</span>
+				</div>
+				<div class="services-grid services-grid-three">
+					${cardsHtml}
+				</div>
+			</div>`;
+	}).join("\n");
 
 	const reposHtml = OTHER_REPOSITORIES.map(
 		(repo) => `
@@ -61,35 +88,24 @@ export function renderProductsPage(lang: SupportedLang = "ja"): string {
 					<span data-i18n="en">Services &amp; Products</span>
 				</h1>
 				<p class="page-lead">
-					<span data-i18n="ja">AI プロダクト・高速システム開発・Rust 製開発者ツール・インディーゲームなど、手がけているサービスと制作物をまとめています。</span>
-					<span data-i18n="en">A catalog of AI products, rapid development services, Rust developer tools, indie games, and supporting open-source infrastructure.</span>
+					<span data-i18n="ja">自社（株式会社AccelHack）で手がけているプロダクトと、個人開発の Rust 製ツール・インディーゲームをまとめています。</span>
+					<span data-i18n="en">A catalog of in-house products built at AccelHack Inc. alongside personal Rust developer tools, indie games, and supporting open-source infrastructure.</span>
 				</p>
 
-				<div class="filter-bar" role="group" aria-label="Filter products by category" data-filter-group>
+				<div class="filter-bar" role="group" aria-label="Filter products by group" data-filter-group>
 					<button type="button" class="filter-btn" data-filter="all" aria-pressed="true">
 						<span data-i18n="ja">すべて (${PRODUCTS.length})</span>
 						<span data-i18n="en">All (${PRODUCTS.length})</span>
 					</button>
-					<button type="button" class="filter-btn" data-filter="product" aria-pressed="false">
-						<span data-i18n="ja">Products &amp; AI</span>
-						<span data-i18n="en">Products &amp; AI</span>
-					</button>
-					<button type="button" class="filter-btn" data-filter="devtools" aria-pressed="false">
-						<span data-i18n="ja">DevTools &amp; OSS</span>
-						<span data-i18n="en">DevTools &amp; OSS</span>
-					</button>
-					<button type="button" class="filter-btn" data-filter="games" aria-pressed="false">
-						<span data-i18n="ja">Games</span>
-						<span data-i18n="en">Games</span>
-					</button>
+					${filterButtonsHtml}
 				</div>
 			</div>
 		</section>
 
 		<section class="section">
 			<div class="container">
-				<div class="services-grid">
-					${cardsHtml}
+				<div class="product-groups product-groups-page">
+					${groupsHtml}
 				</div>
 
 				<h2 class="subsection-title">
@@ -110,8 +126,8 @@ export function renderProductsPage(lang: SupportedLang = "ja"): string {
 				: "サービス・制作物一覧 — kyosuke",
 		description:
 			lang === "en"
-				? "Services, AI products, Rust developer tools, and indie games by kyosuke."
-				: "ai pal・ADeT X・Usagi・Tora・Gutara games・TenPla など kyosuke のサービス・制作物一覧。",
+				? "AccelHack Inc. products (ADeT X, Tenpla, AI Pal) and personal projects (usagi, tora, gutara arcade) by kyosuke."
+				: "自社 AccelHack（ADeT X・Tenpla・AI Pal）と個人開発（usagi・tora・gutara arcade）など kyosuke のサービス・制作物一覧。",
 		lang,
 		activeNav: "products",
 		modeLabel: "WORKS",
