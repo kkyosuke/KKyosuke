@@ -24,6 +24,8 @@ export interface PageLayoutOptions {
 		ja: string;
 		en: string;
 	};
+	/** Optional page-specific inline scripts rendered after shared layout script */
+	extraScripts?: string;
 }
 
 interface NavItem {
@@ -286,6 +288,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 		modeLabel = "NORMAL",
 		bufferName = "kyosuke.dev",
 		langUrls,
+		extraScripts = "",
 	} = options;
 	const jaUrlAttr = langUrls
 		? ` data-lang-href="${escapeHtml(langUrls.ja)}"`
@@ -418,6 +421,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 	</footer>
 
 	${renderLayoutScript()}
+	${extraScripts}
 </body>
 </html>`;
 }
