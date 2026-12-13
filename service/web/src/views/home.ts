@@ -1,17 +1,25 @@
-import { GUIDELINE_DOCS } from "../../data/docs";
+import { DEFAULT_LANG, type SupportedLang } from "../../../shared/lang";
+import { joinUrlPath } from "../../../shared/url";
+import { type ResolvedWebEnv, resolveWebEnv } from "../config/env";
+import { GUIDELINE_CATALOG } from "../data/docs";
 import {
 	getProductsByGroup,
 	PRODUCT_GROUPS,
 	type ProductEntry,
-} from "../../data/products";
-import { PROFILE, type SupportedLang } from "../../data/profile";
-import { WORK_DATA } from "../../data/work";
-import { escapeHtml } from "../../lib/markdown";
+} from "../data/products";
+import { PROFILE } from "../data/profile";
+import { WORK_DATA } from "../data/work";
+import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
+import {
+	renderBilingual,
+	renderGuidelineCards,
+	renderTagRow,
+} from "./components";
 import {
 	renderHeroSpotlightScript,
 	renderHeroWordmark,
 } from "./hero-spotlight";
-import { renderBilingual, renderLayout } from "./layout";
+import { renderLayout } from "./layout";
 
 function renderNumberedLines(lines: readonly string[]): string {
 	return lines
@@ -22,12 +30,16 @@ function renderNumberedLines(lines: readonly string[]): string {
 		.join("\n");
 }
 
-function renderHeroBuffers(): string {
+function renderHeroBuffers(env: ResolvedWebEnv): string {
+	const productsUrl = joinUrlPath(env.SITE_URL, "/products");
+	const workUrl = joinUrlPath(env.SITE_URL, "/work");
+	const docsUrl = joinUrlPath(env.SITE_URL, "/docs");
+
 	const profileTomlHtml = renderNumberedLines([
 		'<span class="syn-sec">[identity]</span>',
 		`<span class="syn-key">handle</span>       = <span class="syn-str">"${escapeHtml(PROFILE.handle)}"</span>`,
 		`<span class="syn-key">role</span>         = <span class="syn-str">"${escapeHtml(PROFILE.role.en)}"</span>`,
-		`<span class="syn-key">company</span>      = <a class="syn-link" href="${escapeHtml(PROFILE.links.accelhack)}" target="_blank" rel="noopener noreferrer">"${renderBilingual(PROFILE.affiliation)}"</a>`,
+		`<span class="syn-key">company</span>      = <a class="syn-link" href="${escapeHtml(PROFILE.links.accelhack)}"${EXTERNAL_LINK_ATTRS}>"${renderBilingual(PROFILE.affiliation)}"</a>`,
 		`<span class="syn-key">location</span>     = <span class="syn-str">"${renderBilingual(PROFILE.location)}"</span>`,
 		`<span class="syn-key">availability</span> = <span class="syn-val">"${escapeHtml(PROFILE.availability.code)}"</span>`,
 		"",
@@ -39,12 +51,12 @@ function renderHeroBuffers(): string {
 
 	const linksJsonHtml = renderNumberedLines([
 		"{",
-		`  <span class="syn-key">"home"</span>:     <a class="syn-link" href="/">"${escapeHtml(PROFILE.links.home)}"</a>,`,
-		'  <span class="syn-key">"products"</span>: <a class="syn-link" href="/products">"https://kyosuke.dev/products"</a>,',
-		'  <span class="syn-key">"work"</span>:     <a class="syn-link" href="/work">"https://kyosuke.dev/work"</a>,',
-		`  <span class="syn-key">"docs"</span>:     <a class="syn-link" href="/docs">"${escapeHtml(PROFILE.links.docs)}"</a>,`,
-		`  <span class="syn-key">"mcp"</span>:      <a class="syn-link" href="${escapeHtml(PROFILE.links.mcp)}" target="_blank" rel="noopener noreferrer">"${escapeHtml(PROFILE.links.mcp)}"</a>,`,
-		`  <span class="syn-key">"github"</span>:   <a class="syn-link" href="${escapeHtml(PROFILE.links.github)}" target="_blank" rel="noopener noreferrer">"${escapeHtml(PROFILE.links.github)}"</a>`,
+		`  <span class="syn-key">"home"</span>:     <a class="syn-link" href="/">"${escapeHtml(env.SITE_URL)}"</a>,`,
+		`  <span class="syn-key">"products"</span>: <a class="syn-link" href="/products">"${escapeHtml(productsUrl)}"</a>,`,
+		`  <span class="syn-key">"work"</span>:     <a class="syn-link" href="/work">"${escapeHtml(workUrl)}"</a>,`,
+		`  <span class="syn-key">"docs"</span>:     <a class="syn-link" href="/docs">"${escapeHtml(docsUrl)}"</a>,`,
+		`  <span class="syn-key">"mcp"</span>:      <a class="syn-link" href="${escapeHtml(env.MCP_URL)}"${EXTERNAL_LINK_ATTRS}>"${escapeHtml(env.MCP_URL)}"</a>,`,
+		`  <span class="syn-key">"github"</span>:   <a class="syn-link" href="${escapeHtml(PROFILE.links.github)}"${EXTERNAL_LINK_ATTRS}>"${escapeHtml(PROFILE.links.github)}"</a>`,
 		"}",
 	]);
 
@@ -69,7 +81,7 @@ function renderHeroBuffers(): string {
 
 			<div class="term-footer-bar">
 				<span id="term-cursor-pos">utf-8 · unix</span>
-				<span>kyosuke.dev</span>
+				<span>${escapeHtml(PROFILE.domain)}</span>
 			</div>
 		</aside>`;
 }
@@ -84,12 +96,7 @@ function renderProductPreviewCard(product: ProductEntry): string {
 			<h4 class="product-card-title">${escapeHtml(product.name)}</h4>
 			<p class="product-card-desc">${renderBilingual(product.tagline)}</p>
 			<div class="product-card-footer">
-				<div class="tag-row">
-					${product.stack
-						.slice(0, 3)
-						.map((tech) => `<span class="tag">${escapeHtml(tech)}</span>`)
-						.join("")}
-				</div>
+				${renderTagRow(product.stack.slice(0, 3))}
 				<span class="product-card-cta">
 					<span data-i18n="ja">詳細 →</span>
 					<span data-i18n="en">Details →</span>
@@ -150,12 +157,7 @@ function renderWorkPreview(): string {
 				<div class="pillar-num">${escapeHtml(item.num)}</div>
 				<h3 class="pillar-title">${renderBilingual(item.title)}</h3>
 				<p class="pillar-desc">${renderBilingual(item.summary)}</p>
-				<div class="tag-row work-preview-tags">
-					${item.tags
-						.slice(0, 3)
-						.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`)
-						.join("")}
-				</div>
+				${renderTagRow(item.tags.slice(0, 3), "work-preview-tags")}
 			</article>`,
 		)
 		.join("\n");
@@ -178,7 +180,7 @@ function renderWorkPreview(): string {
 					</a>
 				</div>
 
-				<div class="mcp-pillars">
+				<div class="pillars-grid">
 					${offeringsHtml}
 				</div>
 			</div>
@@ -186,20 +188,7 @@ function renderWorkPreview(): string {
 }
 
 function renderDocsPreview(lang: SupportedLang): string {
-	const guidelinesHtml = GUIDELINE_DOCS.map((doc) => {
-		const cls =
-			doc.category === "playbook" ? "doc-card doc-card-featured" : "doc-card";
-		return `
-			<a class="${cls}" href="/docs/${lang}/${escapeHtml(doc.slug)}" data-doc-slug="${escapeHtml(doc.slug)}">
-				<span class="doc-card-path">
-					<span data-i18n="ja">${escapeHtml(doc.githubPath.ja)}</span>
-					<span data-i18n="en">${escapeHtml(doc.githubPath.en)}</span>
-				</span>
-				<h3 class="doc-card-title">${renderBilingual(doc.title)}</h3>
-				<p class="doc-card-desc">${renderBilingual(doc.summary)}</p>
-				<span class="doc-card-cta">:open →</span>
-			</a>`;
-	}).join("\n");
+	const guidelinesHtml = renderGuidelineCards(GUIDELINE_CATALOG, lang, "h3");
 
 	return `
 		<section class="section reveal" id="docs">
@@ -212,8 +201,8 @@ function renderDocsPreview(lang: SupportedLang): string {
 							<span data-i18n="en">Engineering Playbook &amp; Guidelines</span>
 						</h2>
 						<p class="section-desc">
-							<span data-i18n="ja">デリバリーの品質を支える土台として、実プロダクトから抽出した開発の進め方・標準ディレクトリ構成・品質保証と開発規約を公開しています。すべて Personal MCP（mcp.kyosuke.dev）経由で任意の AI へ自動適用できます。</span>
-							<span data-i18n="en">Production-tested development playbook, standard directory blueprints, QA/CI rules, and conventions practiced as the craft foundation behind every delivery — synced live to any AI client via Personal MCP (mcp.kyosuke.dev).</span>
+							<span data-i18n="ja">デリバリーの品質を支える土台として、実プロダクトから抽出した開発の進め方・標準ディレクトリ構成・品質保証と開発規約を公開しています。すべて Personal MCP（${escapeHtml(PROFILE.mcpDomain)}）経由で任意の AI へ自動適用できます。</span>
+							<span data-i18n="en">Production-tested development playbook, standard directory blueprints, QA/CI rules, and conventions practiced as the craft foundation behind every delivery — synced live to any AI client via Personal MCP (${escapeHtml(PROFILE.mcpDomain)}).</span>
 						</p>
 					</div>
 					<a href="/docs" class="btn btn-secondary">
@@ -229,7 +218,10 @@ function renderDocsPreview(lang: SupportedLang): string {
 		</section>`;
 }
 
-export function renderHomePage(lang: SupportedLang = "ja"): string {
+export function renderHomePage(
+	lang: SupportedLang = DEFAULT_LANG,
+	env: ResolvedWebEnv = resolveWebEnv(),
+): string {
 	const bodyHtml = `
 		<section class="hero hero-has-spotlight" id="hero-section">
 			<canvas class="hero-spotlight-bg" id="hero-spotlight-bg" aria-hidden="true"></canvas>
@@ -255,7 +247,7 @@ export function renderHomePage(lang: SupportedLang = "ja"): string {
 						</div>
 					</div>
 
-					${renderHeroBuffers()}
+					${renderHeroBuffers(env)}
 				</div>
 			</div>
 		</section>
@@ -274,7 +266,8 @@ export function renderHomePage(lang: SupportedLang = "ja"): string {
 		lang,
 		activeNav: "home",
 		modeLabel: "NORMAL",
-		bufferName: "kyosuke.dev",
+		bufferName: PROFILE.domain,
+		mcpUrl: env.MCP_URL,
 		bodyHtml,
 		extraScripts: renderHeroSpotlightScript(),
 	});

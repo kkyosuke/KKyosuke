@@ -1,12 +1,18 @@
+import { DEFAULT_LANG, type SupportedLang } from "../../../shared/lang";
+import { type ResolvedWebEnv, resolveWebEnv } from "../config/env";
 import {
 	type ActivityEntry,
 	type CapabilityLayer,
-	type CoreStance,
 	PROFILE,
-	type SupportedLang,
-} from "../../data/profile";
-import { escapeHtml } from "../../lib/markdown";
-import { renderBilingual, renderLayout } from "./layout";
+} from "../data/profile";
+import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
+import {
+	renderBilingual,
+	renderContactCards,
+	renderPrincipleCard,
+	renderTagRow,
+} from "./components";
+import { renderLayout } from "./layout";
 
 function renderHeroHeadlineLines(): string {
 	const jaHtml = PROFILE.heroHeadlineLines.ja
@@ -40,7 +46,7 @@ function renderIdentityCard(): string {
 					<div class="identity-card-name">${escapeHtml(PROFILE.name)}</div>
 					<div class="identity-card-handle">${escapeHtml(PROFILE.handle)} · ${renderBilingual(PROFILE.location)}</div>
 				</div>
-				<a class="identity-card-org" href="${escapeHtml(PROFILE.links.accelhack)}" target="_blank" rel="noopener noreferrer">${renderBilingual(PROFILE.affiliation)}</a>
+				<a class="identity-card-org" href="${escapeHtml(PROFILE.links.accelhack)}"${EXTERNAL_LINK_ATTRS}>${renderBilingual(PROFILE.affiliation)}</a>
 			</div>
 
 			<dl class="identity-dl">
@@ -69,15 +75,6 @@ function renderIdentityCard(): string {
 		</aside>`;
 }
 
-function renderStanceCard(stance: CoreStance): string {
-	return `
-		<article class="stance-card">
-			<div class="stance-code">${escapeHtml(stance.code)} / ${escapeHtml(stance.label)}</div>
-			<h3 class="stance-title">${renderBilingual(stance.title)}</h3>
-			<p class="stance-desc">${renderBilingual(stance.description)}</p>
-		</article>`;
-}
-
 function renderActivityEntry(activity: ActivityEntry): string {
 	const dotClass = activity.current
 		? "activity-dot activity-dot-current"
@@ -86,7 +83,7 @@ function renderActivityEntry(activity: ActivityEntry): string {
 		? "activity-period activity-period-current"
 		: "activity-period";
 	const orgHtml = activity.organizationUrl
-		? `<a class="career-org-link" href="${escapeHtml(activity.organizationUrl)}" target="_blank" rel="noopener noreferrer">${renderBilingual(activity.organization)}</a>`
+		? `<a class="career-org-link" href="${escapeHtml(activity.organizationUrl)}"${EXTERNAL_LINK_ATTRS}>${renderBilingual(activity.organization)}</a>`
 		: renderBilingual(activity.organization);
 	const cardsHtml = activity.highlights
 		.map(
@@ -128,9 +125,7 @@ function renderCapabilityLayer(layer: CapabilityLayer): string {
 	const detailHtml = layer.tags
 		? `
 			<div class="capability-craft-body">
-				<div class="tag-row">
-					${layer.tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}
-				</div>
+				${renderTagRow(layer.tags)}
 				${
 					layer.footnote && layer.footnoteHref
 						? `<p class="capability-footnote"><a href="${escapeHtml(layer.footnoteHref)}">${renderBilingual(layer.footnote)}</a></p>`
@@ -153,37 +148,12 @@ function renderCapabilityLayer(layer: CapabilityLayer): string {
 		</div>`;
 }
 
-export function renderAboutPage(lang: SupportedLang = "ja"): string {
-	const stancesHtml = PROFILE.stances.map(renderStanceCard).join("\n");
-	const activitiesHtml = PROFILE.activities.map(renderActivityEntry).join("\n");
-	const layersHtml = PROFILE.capabilityLayers
-		.map(renderCapabilityLayer)
+function renderAboutHeroAndPhilosophySections(): string {
+	const paragraphsHtml = PROFILE.aboutParagraphs
+		.map((paragraph) => `<p>${renderBilingual(paragraph)}</p>`)
 		.join("\n");
 
-	const emailChannel = PROFILE.contactChannels.find((ch) => ch.id === "email");
-
-	const contactHtml = PROFILE.contactChannels
-		.map((ch) => {
-			const extAttrs = ch.external
-				? ' target="_blank" rel="noopener noreferrer"'
-				: "";
-			const actionBtn = ch.copyable
-				? `<button type="button" class="copy-btn" data-copy-text="${escapeHtml(ch.value)}">copy</button>`
-				: `<a href="${escapeHtml(ch.href)}" class="service-link"${extAttrs}>open ↗</a>`;
-
-			return `
-				<div class="contact-card">
-					<div class="contact-card-head">
-						<span class="meta-label">${renderBilingual(ch.label)}</span>
-						${actionBtn}
-					</div>
-					<a href="${escapeHtml(ch.href)}" class="contact-value yank-target"${extAttrs}>${escapeHtml(ch.value)}</a>
-					<p class="contact-note">${renderBilingual(ch.note)}</p>
-				</div>`;
-		})
-		.join("\n");
-
-	const bodyHtml = `
+	return `
 		<section class="page-hero about-hero">
 			<div class="container">
 				<p class="eyebrow-label">ABOUT — KYOSUKE (${escapeHtml(PROFILE.handle)})</p>
@@ -209,15 +179,21 @@ export function renderAboutPage(lang: SupportedLang = "ja"): string {
 						<p class="eyebrow-label">01 / PHILOSOPHY</p>
 						<h2 class="section-title about-philosophy-title">${renderBilingual(PROFILE.philosophyHeading)}</h2>
 						<div class="about-copy">
-							${PROFILE.aboutParagraphs.map((p) => `<p>${renderBilingual(p)}</p>`).join("\n")}
+							${paragraphsHtml}
 						</div>
 					</div>
 
 					${renderIdentityCard()}
 				</div>
 			</div>
-		</section>
+		</section>`;
+}
 
+function renderAboutStanceAndActivitiesSections(): string {
+	const stancesHtml = PROFILE.stances.map(renderPrincipleCard).join("\n");
+	const activitiesHtml = PROFILE.activities.map(renderActivityEntry).join("\n");
+
+	return `
 		<section class="section reveal" id="stance">
 			<div class="container">
 				<div class="section-header">
@@ -260,8 +236,19 @@ export function renderAboutPage(lang: SupportedLang = "ja"): string {
 					${activitiesHtml}
 				</div>
 			</div>
-		</section>
+		</section>`;
+}
 
+function renderAboutCapabilitiesAndContactSections(): string {
+	const layersHtml = PROFILE.capabilityLayers
+		.map(renderCapabilityLayer)
+		.join("\n");
+	const emailChannel = PROFILE.contactChannels.find(
+		(channel) => channel.id === "email",
+	);
+	const contactHtml = renderContactCards(PROFILE.contactChannels);
+
+	return `
 		<section class="section reveal" id="capabilities">
 			<div class="container">
 				<div class="section-header">
@@ -318,7 +305,17 @@ export function renderAboutPage(lang: SupportedLang = "ja"): string {
 					</div>
 				</div>
 			</div>
-		</section>
+		</section>`;
+}
+
+export function renderAboutPage(
+	lang: SupportedLang = DEFAULT_LANG,
+	env: ResolvedWebEnv = resolveWebEnv(),
+): string {
+	const bodyHtml = `
+		${renderAboutHeroAndPhilosophySections()}
+		${renderAboutStanceAndActivitiesSections()}
+		${renderAboutCapabilitiesAndContactSections()}
 	`;
 
 	return renderLayout({
@@ -331,6 +328,7 @@ export function renderAboutPage(lang: SupportedLang = "ja"): string {
 		activeNav: "about",
 		modeLabel: "ABOUT",
 		bufferName: "kyosuke/about.md",
+		mcpUrl: env.MCP_URL,
 		bodyHtml,
 	});
 }

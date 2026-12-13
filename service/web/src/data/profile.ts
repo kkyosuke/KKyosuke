@@ -1,9 +1,12 @@
-export type SupportedLang = "ja" | "en";
-
-export interface LocalizedText {
-	ja: string;
-	en: string;
-}
+import type { LocalizedText } from "../../../shared/lang";
+import {
+	DEFAULT_MCP_DOMAIN,
+	DEFAULT_MCP_URL,
+	DEFAULT_SITE_DOMAIN,
+	GITHUB_PROFILE_URL,
+	GITHUB_REPO_URL,
+} from "../../../shared/url";
+import { ACCELHACK_URL } from "../config/constants";
 
 export interface ValueProposition {
 	title: LocalizedText;
@@ -61,7 +64,8 @@ export interface ContactChannel {
 export const PROFILE = {
 	name: "kyosuke",
 	handle: "@kkyosuke",
-	domain: "kyosuke.dev",
+	domain: DEFAULT_SITE_DOMAIN,
+	mcpDomain: DEFAULT_MCP_DOMAIN,
 	location: {
 		ja: "東京 / Japan",
 		en: "Tokyo, Japan",
@@ -187,7 +191,7 @@ export const PROFILE = {
 				ja: "株式会社AccelHack",
 				en: "AccelHack Inc.",
 			},
-			organizationUrl: "https://www.accelhack.com",
+			organizationUrl: ACCELHACK_URL,
 			subtitle: {
 				ja: "自社プロダクト企画・設計・開発 / 企業向け伴走支援",
 				en: "In-house Products & Client Delivery Partnership",
@@ -317,15 +321,10 @@ export const PROFILE = {
 		},
 	] as readonly CapabilityLayer[],
 	links: {
-		home: "https://kyosuke.dev",
-		docs: "https://kyosuke.dev/docs",
-		mcp: "https://mcp.kyosuke.dev",
-		mcpEndpoint: "https://mcp.kyosuke.dev/mcp",
-		github: "https://github.com/kkyosuke",
-		repo: "https://github.com/kkyosuke/KKyosuke",
-		accelhack: "https://www.accelhack.com",
-		// TODO: 必要に応じて X / Zenn などの公開 URL に差し替えてください
-		x: "",
+		mcp: DEFAULT_MCP_URL,
+		github: GITHUB_PROFILE_URL,
+		repo: GITHUB_REPO_URL,
+		accelhack: ACCELHACK_URL,
 	},
 	// TODO: メールアドレス・X・お問い合わせフォーム URL を確定したらここを更新してください
 	contactChannels: [
@@ -333,7 +332,7 @@ export const PROFILE = {
 			id: "github",
 			label: { ja: "GitHub", en: "GitHub" },
 			value: "github.com/kkyosuke",
-			href: "https://github.com/kkyosuke",
+			href: GITHUB_PROFILE_URL,
 			note: {
 				ja: "公開プロダクト・OSS・規約はこちら",
 				en: "Public products, OSS, and guidelines",
@@ -354,8 +353,8 @@ export const PROFILE = {
 		{
 			id: "mcp",
 			label: { ja: "Personal MCP", en: "Personal MCP" },
-			value: "mcp.kyosuke.dev",
-			href: "https://mcp.kyosuke.dev",
+			value: DEFAULT_MCP_DOMAIN,
+			href: DEFAULT_MCP_URL,
 			note: {
 				ja: "kyosuke の思考・開発規約を配信する個人用リモート MCP",
 				en: "Personal remote MCP sharing kyosuke's ethos and guidelines",

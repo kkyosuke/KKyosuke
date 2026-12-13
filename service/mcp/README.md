@@ -88,9 +88,14 @@ export KYOSUKE_MCP_TOKEN="<YOUR_MCP_AUTH_TOKEN>"
 
 ```bash
 bun install
-bun test
-bun run build
-bun run check
+bun test                   # 全テスト（shared / unit / architecture / scenario / e2e）
+bun run test:unit          # ユニットテスト
+bun run test:architecture  # 単方向レイヤー依存・循環ゼロ・関数長チェック
+bun run test:scenario      # MCP プロトコル・認証・全ツール/プロンプト シナリオテスト
+bun run test:e2e           # 実HTTP・インストーラ・Hook・オフライン・アンインストール E2E
+bun run test:mutation      # TypeScript AST ミューテーションテスト
+bun run build              # 型チェック（tsc --noEmit）
+bun run check              # Biome フォーマット & Lint
 bun run dev
 ```
 

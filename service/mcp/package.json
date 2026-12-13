@@ -9,10 +9,14 @@
 		"dev:wrangler": "wrangler dev",
 		"build": "tsc --noEmit",
 		"test": "bun test",
-		"check": "biome check --write .",
-		"check:ci": "biome ci .",
-		"format": "biome format --write .",
-		"lint": "biome lint --write .",
+		"test:unit": "bun test tests/shared.test.ts tests/unit.test.ts tests/architecture.test.ts",
+		"test:scenario": "bun test tests/scenario.test.ts",
+		"test:e2e": "bun test tests/e2e.test.ts",
+		"test:mutation": "bun run ../shared/scripts/mutation-test.ts --service mcp",
+		"check": "biome check --write . ../shared",
+		"check:ci": "biome ci . ../shared",
+		"format": "biome format --write . ../shared",
+		"lint": "biome lint --write . ../shared",
 		"deploy:prod": "wrangler deploy"
 	},
 	"devDependencies": {

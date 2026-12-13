@@ -1,0 +1,11 @@
+import { DEFAULT_MCP_URL, DEFAULT_SITE_URL } from "../../../shared/url";
+
+export const WEB_SERVICE_NAME = "kyosuke-dev";
+export const CSS_IMMUTABLE_CACHE_CONTROL =
+	"public, max-age=31536000, immutable";
+export const CSS_REVALIDATE_CACHE_CONTROL =
+	"public, max-age=300, must-revalidate";
+export const FAVICON_CACHE_CONTROL = "public, max-age=86400";
+export const ACCELHACK_URL = "https://www.accelhack.com";
+
+export { DEFAULT_MCP_URL, DEFAULT_SITE_URL };

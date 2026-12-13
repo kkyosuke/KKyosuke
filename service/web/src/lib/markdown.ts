@@ -1,23 +1,21 @@
-import { GUIDELINE_CATEGORIES, GUIDELINE_SLUGS } from "../data/docs";
-import type { SupportedLang } from "../data/profile";
+import {
+	GUIDELINE_CATEGORIES,
+	GUIDELINE_TOPICS,
+} from "../../../shared/catalog";
+import type { SupportedLang } from "../../../shared/lang";
+import { EXTERNAL_LINK_ATTRS, escapeHtml } from "./html";
 
 const HEADING_RE = /^(#{1,6})\s+(.+)$/;
 const HEADING_START_RE = /^#{1,6}\s+/;
 const RELATIVE_DOC_LINK_RE = new RegExp(
 	`^(?:\\./|\\.\\./(?:${GUIDELINE_CATEGORIES.join("|")})/)` +
-		`(${GUIDELINE_SLUGS.join("|")})\\.md(?:#([^\\s#]+))?$`,
+		`(${GUIDELINE_TOPICS.join("|")})\\.md(?:#([^\\s#]+))?$`,
 );
 
-export function escapeHtml(input: string): string {
-	return input
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;")
-		.replace(/'/g, "&#39;");
-}
+// Private Use Area sentinel avoids colliding with user Markdown content or Biome control-char rules
+const PLACEHOLDER_SENTINEL = "\uE000";
 
-function slugifyHeading(text: string): string {
+export function slugifyHeading(text: string): string {
 	return text
 		.trim()
 		.toLowerCase()
@@ -26,7 +24,7 @@ function slugifyHeading(text: string): string {
 		.replace(/\s+/g, "-");
 }
 
-function sanitizeHref(rawHref: string, docLang?: SupportedLang): string {
+export function sanitizeHref(rawHref: string, docLang?: SupportedLang): string {
 	const href = rawHref.trim();
 
 	// Rewrite relative doc links (e.g. `./commit.md`, `../playbook/workflow.md#step-1`) to in-site routes
@@ -52,18 +50,13 @@ function sanitizeHref(rawHref: string, docLang?: SupportedLang): string {
 
 function applyEmphasis(escapedText: string): string {
 	let result = escapedText;
-	// Bold **text**
 	result = result.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-	// Italic *text*
 	result = result.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>");
 	return result;
 }
 
-const SENTINEL = "\uE000";
-
 function renderInline(text: string, docLang?: SupportedLang): string {
-	// Strip Private Use Area sentinel so placeholder tokens can never collide with user content
-	const sanitized = text.replaceAll(SENTINEL, "");
+	const sanitized = text.replaceAll(PLACEHOLDER_SENTINEL, "");
 	const codeTokens: string[] = [];
 	const linkTokens: string[] = [];
 
@@ -71,7 +64,7 @@ function renderInline(text: string, docLang?: SupportedLang): string {
 	const withCodeTokens = sanitized.replace(
 		/`([^`]+)`/g,
 		(_match, code: string) => {
-			const token = `${SENTINEL}CODE_${codeTokens.length}${SENTINEL}`;
+			const token = `${PLACEHOLDER_SENTINEL}CODE_${codeTokens.length}${PLACEHOLDER_SENTINEL}`;
 			codeTokens.push(`<code>${escapeHtml(code)}</code>`);
 			return token;
 		},
@@ -84,11 +77,9 @@ function renderInline(text: string, docLang?: SupportedLang): string {
 			const safeUrl = sanitizeHref(rawUrl, docLang);
 			const isExternal =
 				safeUrl.startsWith("https://") || safeUrl.startsWith("http://");
-			const targetAttrs = isExternal
-				? ' target="_blank" rel="noopener noreferrer"'
-				: "";
+			const targetAttrs = isExternal ? EXTERNAL_LINK_ATTRS : "";
 			const renderedLabel = applyEmphasis(escapeHtml(rawLabel));
-			const token = `${SENTINEL}LINK_${linkTokens.length}${SENTINEL}`;
+			const token = `${PLACEHOLDER_SENTINEL}LINK_${linkTokens.length}${PLACEHOLDER_SENTINEL}`;
 			linkTokens.push(
 				`<a href="${escapeHtml(safeUrl)}"${targetAttrs}>${renderedLabel}</a>`,
 			);
@@ -115,7 +106,7 @@ function renderInline(text: string, docLang?: SupportedLang): string {
 /**
  * Splits a GFM pipe-table row respecting inline code spans (`a | b`) and escaped pipes (`\|`).
  */
-function parseTableCells(line: string): string[] {
+export function parseTableCells(line: string): string[] {
 	const trimmed = line.trim();
 	const cells: string[] = [];
 	let current = "";
@@ -188,32 +179,40 @@ function isTableStart(lines: readonly string[], index: number): boolean {
 	);
 }
 
-function renderCodeBlock(
+interface ParsedBlock {
+	html: string;
+	nextIndex: number;
+}
+
+function parseCodeBlock(
 	lines: readonly string[],
 	startIndex: number,
-): { html: string; nextIndex: number } {
+): ParsedBlock {
 	const lang = (lines[startIndex] ?? "").trim().slice(3).trim();
 	const codeLines: string[] = [];
-	let i = startIndex + 1;
-	while (i < lines.length && !(lines[i] ?? "").trim().startsWith("```")) {
-		codeLines.push(lines[i] ?? "");
-		i++;
+	let index = startIndex + 1;
+	while (
+		index < lines.length &&
+		!(lines[index] ?? "").trim().startsWith("```")
+	) {
+		codeLines.push(lines[index] ?? "");
+		index++;
 	}
-	if (i < lines.length) {
-		i++; // skip closing fence
+	if (index < lines.length) {
+		index++;
 	}
 	const langAttr = lang ? ` data-lang="${escapeHtml(lang)}"` : "";
 	return {
 		html: `<pre class="md-pre"${langAttr}><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`,
-		nextIndex: i,
+		nextIndex: index,
 	};
 }
 
-function renderTable(
+function parseTable(
 	lines: readonly string[],
 	startIndex: number,
 	docLang?: SupportedLang,
-): { html: string; nextIndex: number } {
+): ParsedBlock {
 	const headerCells = parseTableCells(lines[startIndex] ?? "");
 	const sepCells = parseTableCells(lines[startIndex + 1] ?? "");
 	const alignments = sepCells.map((cell) => {
@@ -221,21 +220,21 @@ function renderTable(
 		if (cell.endsWith(":")) return "right";
 		return "left";
 	});
-	let i = startIndex + 2;
+	let index = startIndex + 2;
 
 	const bodyRows: string[][] = [];
-	while (i < lines.length) {
-		const rowLine = (lines[i] ?? "").trim();
+	while (index < lines.length) {
+		const rowLine = (lines[index] ?? "").trim();
 		if (rowLine === "" || !rowLine.includes("|") || rowLine === "|") {
 			break;
 		}
 		bodyRows.push(parseTableCells(rowLine));
-		i++;
+		index++;
 	}
 
 	const theadHtml = headerCells
-		.map((cell, idx) => {
-			const align = alignments[idx] ?? "left";
+		.map((cell, colIndex) => {
+			const align = alignments[colIndex] ?? "left";
 			return `<th style="text-align:${align}">${renderInline(cell, docLang)}</th>`;
 		})
 		.join("");
@@ -243,9 +242,9 @@ function renderTable(
 	const tbodyHtml = bodyRows
 		.map((row) => {
 			const cellsHtml = headerCells
-				.map((_header, idx) => {
-					const align = alignments[idx] ?? "left";
-					return `<td style="text-align:${align}">${renderInline(row[idx] ?? "", docLang)}</td>`;
+				.map((_header, colIndex) => {
+					const align = alignments[colIndex] ?? "left";
+					return `<td style="text-align:${align}">${renderInline(row[colIndex] ?? "", docLang)}</td>`;
 				})
 				.join("");
 			return `<tr>${cellsHtml}</tr>`;
@@ -254,20 +253,20 @@ function renderTable(
 
 	return {
 		html: `<div class="md-table-wrap"><table class="md-table"><thead><tr>${theadHtml}</tr></thead><tbody>${tbodyHtml}</tbody></table></div>`,
-		nextIndex: i,
+		nextIndex: index,
 	};
 }
 
-function renderBlockquote(
+function parseBlockquote(
 	lines: readonly string[],
 	startIndex: number,
 	docLang?: SupportedLang,
-): { html: string; nextIndex: number } {
+): ParsedBlock {
 	const quoteLines: string[] = [];
-	let i = startIndex;
-	while (i < lines.length && (lines[i] ?? "").trim().startsWith(">")) {
-		quoteLines.push((lines[i] ?? "").trim().replace(/^>\s?/, ""));
-		i++;
+	let index = startIndex;
+	while (index < lines.length && (lines[index] ?? "").trim().startsWith(">")) {
+		quoteLines.push((lines[index] ?? "").trim().replace(/^>\s?/, ""));
+		index++;
 	}
 	const firstLine = quoteLines[0] ?? "";
 	const alertMatch = firstLine.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING)\]$/i);
@@ -275,17 +274,19 @@ function renderBlockquote(
 		const label = alertMatch[1].toUpperCase();
 		const body = quoteLines
 			.slice(1)
-			.map((l) => renderInline(l, docLang))
+			.map((line) => renderInline(line, docLang))
 			.join("<br />");
 		return {
 			html: `<aside class="md-callout"><span class="md-callout-label">${escapeHtml(label)}</span><p>${body}</p></aside>`,
-			nextIndex: i,
+			nextIndex: index,
 		};
 	}
-	const body = quoteLines.map((l) => renderInline(l, docLang)).join("<br />");
+	const body = quoteLines
+		.map((line) => renderInline(line, docLang))
+		.join("<br />");
 	return {
 		html: `<blockquote><p>${body}</p></blockquote>`,
-		nextIndex: i,
+		nextIndex: index,
 	};
 }
 
@@ -298,50 +299,52 @@ function renderListItemText(content: string, docLang?: SupportedLang): string {
 	return renderInline(content, docLang);
 }
 
-function renderUnorderedList(
+function parseUnorderedList(
 	lines: readonly string[],
 	startIndex: number,
 	docLang?: SupportedLang,
-): { html: string; nextIndex: number } {
+): ParsedBlock {
 	const listHtml: string[] = ["<ul>"];
-	let i = startIndex;
-	while (i < lines.length && /^\s*[-*]\s+/.test(lines[i] ?? "")) {
-		const currentLine = lines[i] ?? "";
+	let index = startIndex;
+	while (index < lines.length && /^\s*[-*]\s+/.test(lines[index] ?? "")) {
+		const currentLine = lines[index] ?? "";
 		const indent = currentLine.match(/^(\s*)/)?.[1]?.length ?? 0;
 		const content = currentLine.replace(/^\s*[-*]\s+/, "");
-		const cls = indent >= 2 ? ' class="md-li-nested"' : "";
-		listHtml.push(`<li${cls}>${renderListItemText(content, docLang)}</li>`);
-		i++;
+		const classAttr = indent >= 2 ? ' class="md-li-nested"' : "";
+		listHtml.push(
+			`<li${classAttr}>${renderListItemText(content, docLang)}</li>`,
+		);
+		index++;
 	}
 	listHtml.push("</ul>");
-	return { html: listHtml.join("\n"), nextIndex: i };
+	return { html: listHtml.join("\n"), nextIndex: index };
 }
 
-function renderOrderedList(
+function parseOrderedList(
 	lines: readonly string[],
 	startIndex: number,
 	docLang?: SupportedLang,
-): { html: string; nextIndex: number } {
+): ParsedBlock {
 	const firstNumMatch = (lines[startIndex] ?? "").match(/^\s*(\d+)\.\s+/);
 	const startNum = firstNumMatch?.[1] ? Number(firstNumMatch[1]) : 1;
 	const openTag = startNum !== 1 ? `<ol start="${startNum}">` : "<ol>";
 	const listHtml: string[] = [openTag];
-	let i = startIndex;
+	let index = startIndex;
 
-	while (i < lines.length) {
-		const currentLine = lines[i] ?? "";
+	while (index < lines.length) {
+		const currentLine = lines[index] ?? "";
 		if (!/^\s*\d+\.\s+/.test(currentLine)) {
 			break;
 		}
 		const content = currentLine.replace(/^\s*\d+\.\s+/, "");
-		i++;
+		index++;
 
 		// Attach indented sub-bullets directly inside the parent <li> so <ol> numbering stays continuous
 		const subBullets: string[] = [];
-		while (i < lines.length && /^\s+[-*]\s+/.test(lines[i] ?? "")) {
-			const subContent = (lines[i] ?? "").replace(/^\s+[-*]\s+/, "");
+		while (index < lines.length && /^\s+[-*]\s+/.test(lines[index] ?? "")) {
+			const subContent = (lines[index] ?? "").replace(/^\s+[-*]\s+/, "");
 			subBullets.push(`<li>${renderListItemText(subContent, docLang)}</li>`);
-			i++;
+			index++;
 		}
 
 		const nestedHtml =
@@ -352,7 +355,45 @@ function renderOrderedList(
 	}
 
 	listHtml.push("</ol>");
-	return { html: listHtml.join("\n"), nextIndex: i };
+	return { html: listHtml.join("\n"), nextIndex: index };
+}
+
+function isBlockBoundary(lines: readonly string[], index: number): boolean {
+	const current = lines[index] ?? "";
+	const trimmed = current.trim();
+	return (
+		trimmed === "" ||
+		HEADING_START_RE.test(trimmed) ||
+		trimmed.startsWith("```") ||
+		trimmed.startsWith(">") ||
+		isTableStart(lines, index) ||
+		/^---+$/.test(trimmed) ||
+		/^\*\*\*+$/.test(trimmed) ||
+		/^\s*[-*]\s+/.test(current) ||
+		/^\s*\d+\.\s+/.test(current)
+	);
+}
+
+function parseParagraph(
+	lines: readonly string[],
+	startIndex: number,
+	docLang?: SupportedLang,
+): ParsedBlock {
+	const paragraphLines: string[] = [];
+	let index = startIndex;
+	while (index < lines.length && !isBlockBoundary(lines, index)) {
+		paragraphLines.push((lines[index] ?? "").trim());
+		index++;
+	}
+	// Progress guard: if no block matcher consumed the line, render it as a plain paragraph line
+	if (paragraphLines.length === 0) {
+		paragraphLines.push((lines[index] ?? "").trim());
+		index++;
+	}
+	return {
+		html: `<p>${paragraphLines.map((line) => renderInline(line, docLang)).join("<br />")}</p>`,
+		nextIndex: index,
+	};
 }
 
 /**
@@ -365,37 +406,33 @@ export function renderMarkdown(
 	const lines = markdown.replace(/\r\n/g, "\n").split("\n");
 	const htmlParts: string[] = [];
 	const docLang = options?.docLang;
-	let i = 0;
+	let index = 0;
 
-	while (i < lines.length) {
-		const line = lines[i] ?? "";
+	while (index < lines.length) {
+		const line = lines[index] ?? "";
 		const trimmed = line.trim();
 
 		if (trimmed === "") {
-			i++;
+			index++;
 			continue;
 		}
-
 		if (trimmed.startsWith("```")) {
-			const block = renderCodeBlock(lines, i);
+			const block = parseCodeBlock(lines, index);
 			htmlParts.push(block.html);
-			i = block.nextIndex;
+			index = block.nextIndex;
 			continue;
 		}
-
-		if (isTableStart(lines, i)) {
-			const table = renderTable(lines, i, docLang);
+		if (isTableStart(lines, index)) {
+			const table = parseTable(lines, index, docLang);
 			htmlParts.push(table.html);
-			i = table.nextIndex;
+			index = table.nextIndex;
 			continue;
 		}
-
 		if (/^---+$/.test(trimmed) || /^\*\*\*+$/.test(trimmed)) {
 			htmlParts.push("<hr />");
-			i++;
+			index++;
 			continue;
 		}
-
 		const headingMatch = trimmed.match(HEADING_RE);
 		if (headingMatch?.[1] && headingMatch[2]) {
 			const level = headingMatch[1].length;
@@ -405,59 +442,31 @@ export function renderMarkdown(
 			htmlParts.push(
 				`<h${level}${idAttr}>${renderInline(rawHeading, docLang)}</h${level}>`,
 			);
-			i++;
+			index++;
 			continue;
 		}
-
 		if (trimmed.startsWith(">")) {
-			const quote = renderBlockquote(lines, i, docLang);
+			const quote = parseBlockquote(lines, index, docLang);
 			htmlParts.push(quote.html);
-			i = quote.nextIndex;
+			index = quote.nextIndex;
 			continue;
 		}
-
 		if (/^\s*[-*]\s+/.test(line)) {
-			const list = renderUnorderedList(lines, i, docLang);
+			const list = parseUnorderedList(lines, index, docLang);
 			htmlParts.push(list.html);
-			i = list.nextIndex;
+			index = list.nextIndex;
 			continue;
 		}
-
 		if (/^\s*\d+\.\s+/.test(line)) {
-			const list = renderOrderedList(lines, i, docLang);
+			const list = parseOrderedList(lines, index, docLang);
 			htmlParts.push(list.html);
-			i = list.nextIndex;
+			index = list.nextIndex;
 			continue;
 		}
 
-		const paraLines: string[] = [];
-		while (i < lines.length) {
-			const current = lines[i] ?? "";
-			const curTrim = current.trim();
-			if (
-				curTrim === "" ||
-				HEADING_START_RE.test(curTrim) ||
-				curTrim.startsWith("```") ||
-				curTrim.startsWith(">") ||
-				isTableStart(lines, i) ||
-				/^---+$/.test(curTrim) ||
-				/^\*\*\*+$/.test(curTrim) ||
-				/^\s*[-*]\s+/.test(current) ||
-				/^\s*\d+\.\s+/.test(current)
-			) {
-				break;
-			}
-			paraLines.push(curTrim);
-			i++;
-		}
-		// Progress guard: if no block matcher consumed the line, render it as a plain paragraph line
-		if (paraLines.length === 0) {
-			paraLines.push(trimmed);
-			i++;
-		}
-		htmlParts.push(
-			`<p>${paraLines.map((l) => renderInline(l, docLang)).join("<br />")}</p>`,
-		);
+		const paragraph = parseParagraph(lines, index, docLang);
+		htmlParts.push(paragraph.html);
+		index = paragraph.nextIndex;
 	}
 
 	return htmlParts.join("\n");

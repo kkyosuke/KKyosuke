@@ -1,21 +1,16 @@
-import { GUIDELINE_DOCS } from "../../data/docs";
-import { PROFILE, type SupportedLang } from "../../data/profile";
+import { DEFAULT_LANG, type SupportedLang } from "../../../shared/lang";
+import { type ResolvedWebEnv, resolveWebEnv } from "../config/env";
+import { GUIDELINE_CATALOG } from "../data/docs";
+import { PROFILE } from "../data/profile";
+import { WORK_DATA, type WorkOffering } from "../data/work";
+import { escapeHtml } from "../lib/html";
 import {
-	type DecisionAxis,
-	WORK_DATA,
-	type WorkOffering,
-} from "../../data/work";
-import { escapeHtml } from "../../lib/markdown";
-import { renderBilingual, renderLayout } from "./layout";
-
-function renderDecisionAxisCard(axis: DecisionAxis): string {
-	return `
-		<article class="stance-card">
-			<div class="stance-code">${escapeHtml(axis.code)} / ${escapeHtml(axis.label)}</div>
-			<h3 class="stance-title">${renderBilingual(axis.title)}</h3>
-			<p class="stance-desc">${renderBilingual(axis.description)}</p>
-		</article>`;
-}
+	renderBilingual,
+	renderContactCards,
+	renderPrincipleCard,
+	renderTagRow,
+} from "./components";
+import { renderLayout } from "./layout";
 
 function renderOfferingDetailCard(offering: WorkOffering): string {
 	return `
@@ -36,7 +31,7 @@ function renderOfferingDetailCard(offering: WorkOffering): string {
 					<span data-i18n="en">Recommended when</span>
 				</h3>
 				<ul class="service-highlights">
-					${offering.recommendedFor.map((r) => `<li>${renderBilingual(r)}</li>`).join("")}
+					${offering.recommendedFor.map((item) => `<li>${renderBilingual(item)}</li>`).join("")}
 				</ul>
 
 				<h3 class="work-subhead">
@@ -44,68 +39,22 @@ function renderOfferingDetailCard(offering: WorkOffering): string {
 					<span data-i18n="en">How we work together</span>
 				</h3>
 				<ul class="service-highlights">
-					${offering.deliverables.map((d) => `<li>${renderBilingual(d)}</li>`).join("")}
+					${offering.deliverables.map((item) => `<li>${renderBilingual(item)}</li>`).join("")}
 				</ul>
 
 				<div class="service-footer">
-					<div class="tag-row">
-						${offering.tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}
-					</div>
+					${renderTagRow(offering.tags)}
 				</div>
 			</div>
 		</article>`;
 }
 
-export function renderWorkPage(lang: SupportedLang = "ja"): string {
+function renderWorkHeroAndDecisionSections(): string {
 	const decisionAxesHtml = WORK_DATA.decisionAxes
-		.map(renderDecisionAxisCard)
+		.map(renderPrincipleCard)
 		.join("\n");
 
-	const offeringsHtml = WORK_DATA.offerings
-		.map(renderOfferingDetailCard)
-		.join("\n");
-
-	const stepsHtml = WORK_DATA.steps
-		.map(
-			(step) => `
-			<div class="pillar-card">
-				<div class="pillar-num">STEP ${escapeHtml(step.step)}</div>
-				<h3 class="pillar-title">${renderBilingual(step.title)}</h3>
-				<p class="pillar-desc">${renderBilingual(step.description)}</p>
-			</div>`,
-		)
-		.join("\n");
-
-	const contactHtml = PROFILE.contactChannels
-		.map((ch) => {
-			const extAttrs = ch.external
-				? ' target="_blank" rel="noopener noreferrer"'
-				: "";
-			const actionBtn = ch.copyable
-				? `<button type="button" class="copy-btn" data-copy-text="${escapeHtml(ch.value)}">copy</button>`
-				: `<a href="${escapeHtml(ch.href)}" class="service-link"${extAttrs}>open ↗</a>`;
-
-			return `
-				<div class="contact-card">
-					<div class="contact-card-head">
-						<span class="meta-label">${renderBilingual(ch.label)}</span>
-						${actionBtn}
-					</div>
-					<a href="${escapeHtml(ch.href)}" class="contact-value yank-target"${extAttrs}>${escapeHtml(ch.value)}</a>
-					<p class="contact-note">${renderBilingual(ch.note)}</p>
-				</div>`;
-		})
-		.join("\n");
-
-	const guidelinesRowHtml = GUIDELINE_DOCS.map(
-		(doc) => `
-			<a class="setup-card" href="/docs/${lang}/${escapeHtml(doc.slug)}" data-doc-slug="${escapeHtml(doc.slug)}">
-				<span class="setup-card-title">${renderBilingual(doc.title)}</span>
-				<p class="setup-card-desc">${renderBilingual(doc.summary)}</p>
-			</a>`,
-	).join("\n");
-
-	const bodyHtml = `
+	return `
 		<section class="page-hero">
 			<div class="container">
 				<p class="open-badge">
@@ -151,8 +100,34 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 					${decisionAxesHtml}
 				</div>
 			</div>
-		</section>
+		</section>`;
+}
 
+function renderWorkOfferingsAndProcessSections(lang: SupportedLang): string {
+	const offeringsHtml = WORK_DATA.offerings
+		.map(renderOfferingDetailCard)
+		.join("\n");
+
+	const stepsHtml = WORK_DATA.steps
+		.map(
+			(step) => `
+			<div class="pillar-card">
+				<div class="pillar-num">STEP ${escapeHtml(step.step)}</div>
+				<h3 class="pillar-title">${renderBilingual(step.title)}</h3>
+				<p class="pillar-desc">${renderBilingual(step.description)}</p>
+			</div>`,
+		)
+		.join("\n");
+
+	const guidelinesRowHtml = GUIDELINE_CATALOG.map(
+		(doc) => `
+			<a class="setup-card" href="/docs/${lang}/${escapeHtml(doc.topic)}" data-doc-slug="${escapeHtml(doc.topic)}">
+				<span class="setup-card-title">${renderBilingual(doc.title)}</span>
+				<p class="setup-card-desc">${renderBilingual(doc.description)}</p>
+			</a>`,
+	).join("\n");
+
+	return `
 		<section class="section reveal" id="offerings">
 			<div class="container">
 				<div class="section-header">
@@ -187,7 +162,7 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 					</div>
 				</div>
 
-				<div class="mcp-pillars">
+				<div class="pillars-grid">
 					${stepsHtml}
 				</div>
 
@@ -199,8 +174,11 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 					${guidelinesRowHtml}
 				</div>
 			</div>
-		</section>
+		</section>`;
+}
 
+function renderWorkContactSection(): string {
+	return `
 		<section class="section reveal" id="contact">
 			<div class="container">
 				<div class="section-header">
@@ -218,10 +196,20 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 				</div>
 
 				<div class="contact-grid">
-					${contactHtml}
+					${renderContactCards(PROFILE.contactChannels)}
 				</div>
 			</div>
-		</section>
+		</section>`;
+}
+
+export function renderWorkPage(
+	lang: SupportedLang = DEFAULT_LANG,
+	env: ResolvedWebEnv = resolveWebEnv(),
+): string {
+	const bodyHtml = `
+		${renderWorkHeroAndDecisionSections()}
+		${renderWorkOfferingsAndProcessSections(lang)}
+		${renderWorkContactSection()}
 	`;
 
 	return renderLayout({
@@ -234,6 +222,7 @@ export function renderWorkPage(lang: SupportedLang = "ja"): string {
 		activeNav: "work",
 		modeLabel: "WORK",
 		bufferName: "kyosuke/work.md",
+		mcpUrl: env.MCP_URL,
 		bodyHtml,
 	});
 }

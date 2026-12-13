@@ -27,10 +27,14 @@ bun run dev
 bun run dev:wrangler
 ```
 
-テスト・型チェック・Lint:
+テスト・型チェック・Lint・ミューテーションテスト:
 
 ```bash
 bun test
+bun run test:unit
+bun run test:scenario
+bun run test:e2e
+bun run test:mutation
 bun run build
 bun run check
 ```

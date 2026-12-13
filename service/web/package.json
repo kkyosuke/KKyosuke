@@ -9,10 +9,14 @@
 		"dev:wrangler": "wrangler dev",
 		"build": "tsc --noEmit",
 		"test": "bun test",
-		"check": "biome check --write .",
-		"check:ci": "biome ci .",
-		"format": "biome format --write .",
-		"lint": "biome lint --write .",
+		"test:unit": "bun test tests/shared.test.ts tests/unit.test.ts",
+		"test:scenario": "bun test tests/scenario.test.ts",
+		"test:e2e": "bun test tests/e2e.test.ts",
+		"test:mutation": "bun run ../shared/scripts/mutation-test.ts --service web",
+		"check": "biome check --write . ../shared",
+		"check:ci": "biome ci . ../shared",
+		"format": "biome format --write . ../shared",
+		"lint": "biome lint --write . ../shared",
 		"deploy:prod": "wrangler deploy"
 	},
 	"devDependencies": {
@@ -21,9 +25,6 @@
 		"@types/bun": "latest",
 		"typescript": "^6",
 		"wrangler": "^4.90.0"
-	},
-	"peerDependencies": {
-		"typescript": "^6"
 	},
 	"dependencies": {
 		"hono": "^4.12.18"
