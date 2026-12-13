@@ -26,6 +26,7 @@
 	--amber-ink: #171209;
 
 	--cyan: #7dbbc9;
+	--cyan-ink: #0c171a;
 
 	/* Code & Terminal Surface */
 	--term-bg: #0a0c0b;
@@ -76,6 +77,7 @@
 	--amber-ink: #ffffff;
 
 	--cyan: #216d7d;
+	--cyan-ink: #ffffff;
 
 	--term-bg: #141816;
 	--term-bar: #1d2220;
@@ -2662,5 +2664,905 @@ html.js-ready .spotlight-char.is-locked-flash {
 	.prose .md-table th,
 	.prose .md-table td {
 		min-width: 10.5rem;
+	}
+}
+
+/* =========================================================
+   Vim Motion Enhancements (01, 02, 05, 06, 07)
+   ========================================================= */
+
+/* Lualine mode badge transitions when entering COMMAND / SEARCH */
+.mode-badge {
+	transition:
+		background-color 0.2s var(--ease-out),
+		color 0.2s var(--ease-out);
+}
+
+.mode-badge[data-mode="command"] {
+	background: var(--amber);
+	color: var(--amber-ink);
+}
+
+.mode-badge[data-mode="search"] {
+	background: var(--cyan);
+	color: var(--cyan-ink);
+}
+
+/* 01: Smear Cursor Glide (Header nav, Hero buffer tabs, /products filter bar) */
+.nav-links.has-smear {
+	position: relative;
+}
+
+.nav-links.has-smear a {
+	border-bottom-color: transparent;
+}
+
+.nav-links.has-smear a:hover,
+.nav-links.has-smear a:focus-visible,
+.nav-links.has-smear a.is-active,
+.nav-links.has-smear a.nav-work.is-active,
+.nav-links.has-smear a.nav-work:hover {
+	border-bottom-color: transparent;
+}
+
+.smear-nav-indicator {
+	position: absolute;
+	left: 0;
+	bottom: -1px;
+	height: 2px;
+	border-radius: 2px;
+	background: var(--amber);
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		transform 0.25s var(--ease-out),
+		width 0.25s var(--ease-out),
+		opacity 0.16s var(--ease-out),
+		background-color 0.18s var(--ease-out);
+}
+
+.smear-nav-indicator[data-accent="green"] {
+	background: var(--green);
+}
+
+.smear-nav-indicator.is-ready {
+	opacity: 1;
+}
+
+.smear-nav-indicator.no-anim,
+.smear-pill.no-anim {
+	transition: none;
+}
+
+.smear-nav-indicator::after {
+	content: "";
+	position: absolute;
+	right: -2px;
+	top: -3px;
+	width: 5px;
+	height: 8px;
+	border-radius: 1px;
+	background: inherit;
+	transition: transform 0.14s var(--ease-out);
+}
+
+.smear-nav-indicator.is-smearing::after {
+	transform: scaleX(2.4);
+}
+
+.term-tabs.has-smear,
+.filter-bar.has-smear {
+	position: relative;
+}
+
+.term-tabs.has-smear .term-tab,
+.filter-bar.has-smear .filter-btn {
+	position: relative;
+	z-index: 1;
+}
+
+.term-tabs.has-smear .term-tab {
+	padding-right: 1.05rem;
+}
+
+.filter-bar.has-smear .filter-btn {
+	padding-right: 1.15rem;
+}
+
+.term-tabs.has-smear .term-tab[aria-selected="true"] {
+	background: transparent;
+	border-color: transparent;
+}
+
+.filter-bar.has-smear .filter-btn[aria-pressed="true"] {
+	background: transparent;
+	border-color: transparent;
+	color: var(--amber-ink);
+}
+
+.smear-pill {
+	position: absolute;
+	top: 0;
+	left: 0;
+	border-radius: 4px;
+	background: var(--surface);
+	border: 1px solid var(--border-strong);
+	box-shadow: inset 0 -2px 0 var(--amber);
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		transform 0.25s var(--ease-out),
+		width 0.25s var(--ease-out),
+		height 0.25s var(--ease-out),
+		opacity 0.16s var(--ease-out);
+}
+
+.smear-pill.is-ready {
+	opacity: 1;
+}
+
+.smear-pill::after {
+	content: "";
+	position: absolute;
+	right: 5px;
+	top: 50%;
+	width: 4px;
+	height: 10px;
+	border-radius: 1px;
+	background: var(--amber);
+	opacity: 0.78;
+	transform: translateY(-50%);
+	transition: transform 0.14s var(--ease-out);
+}
+
+.smear-pill.is-smearing::after {
+	transform: translateY(-50%) scaleX(2.3);
+}
+
+.smear-pill-amber {
+	border-radius: var(--radius-sm);
+	background: var(--amber);
+	border-color: var(--amber);
+	box-shadow: none;
+}
+
+.smear-pill-amber::after {
+	background: var(--amber-ink);
+	opacity: 0.45;
+}
+
+/* 02: Relative Line Number + Cursorline (Hero buffers & /products OSS list) */
+.buffer-body [role="tabpanel"].has-relnum {
+	position: relative;
+}
+
+.buffer-cursorline {
+	position: absolute;
+	top: 0;
+	left: -1.05rem;
+	right: -1.05rem;
+	background: rgba(87, 197, 150, 0.08);
+	border-left: 2px solid var(--amber);
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		transform 0.15s var(--ease-out),
+		height 0.15s var(--ease-out),
+		opacity 0.16s var(--ease-out);
+}
+
+.buffer-cursorline.is-ready {
+	opacity: 1;
+}
+
+.buffer-body [role="tabpanel"].has-relnum .buffer-line {
+	position: relative;
+	z-index: 1;
+	cursor: default;
+}
+
+.buffer-line .ln {
+	transition:
+		color 0.14s var(--ease-out),
+		transform 0.14s var(--ease-out);
+}
+
+.buffer-line.is-active-line .ln {
+	color: #e2a44d;
+	font-weight: 700;
+	transform: translateX(-1px);
+}
+
+.project-list.has-relnum {
+	position: relative;
+}
+
+.project-cursorline {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	background: var(--green-soft);
+	border-left: 2.5px solid var(--amber);
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		transform 0.16s var(--ease-out),
+		height 0.16s var(--ease-out),
+		opacity 0.16s var(--ease-out);
+}
+
+.project-cursorline.is-ready {
+	opacity: 1;
+}
+
+.project-row {
+	position: relative;
+	z-index: 1;
+	grid-template-columns: 2.5ch 160px 92px minmax(0, 1fr) 28px;
+}
+
+.project-list.has-relnum .project-row:hover {
+	background: transparent;
+}
+
+.project-ln {
+	font-family: var(--font-mono);
+	font-size: 0.74rem;
+	color: var(--ink-muted);
+	text-align: right;
+	user-select: none;
+	font-variant-numeric: tabular-nums;
+	transition: color 0.14s var(--ease-out);
+}
+
+.project-row.is-active-row .project-ln {
+	color: var(--amber);
+	font-weight: 700;
+}
+
+/* 05: Yank Highlight (vim.highlight.on_yank) & Vim Echo Toast */
+@keyframes yank-flash {
+	0% {
+		background: color-mix(in srgb, var(--amber) 48%, transparent);
+		color: var(--amber-ink);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 24%, transparent);
+	}
+	45% {
+		background: color-mix(in srgb, var(--amber) 28%, transparent);
+		color: inherit;
+	}
+	100% {
+		background: transparent;
+		box-shadow: 0 0 0 0 transparent;
+	}
+}
+
+.yank-target {
+	display: inline-block;
+	align-self: flex-start;
+	padding: 0.08rem 0.32rem;
+	margin-left: -0.32rem;
+	border-radius: 4px;
+}
+
+.yank-target.is-yanked {
+	animation: yank-flash 0.62s var(--ease-out) forwards;
+}
+
+.prose .md-pre {
+	position: relative;
+	padding-top: 1.25rem;
+}
+
+.prose .md-pre.is-yanked,
+.mcp-cmd-pre.is-yanked {
+	animation: yank-flash 0.62s var(--ease-out);
+	border-radius: 4px;
+}
+
+.md-pre-copy {
+	position: absolute;
+	top: 0.55rem;
+	right: 0.6rem;
+	padding: 0.18rem 0.52rem;
+	font-size: 0.68rem;
+	opacity: 0.72;
+}
+
+.prose .md-pre:hover .md-pre-copy,
+.md-pre-copy:focus-visible,
+.md-pre-copy.is-copied {
+	opacity: 1;
+}
+
+.vim-echo-toast {
+	position: fixed;
+	left: 1.25rem;
+	bottom: 1.25rem;
+	z-index: 90;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	max-width: min(460px, calc(100vw - 2.5rem));
+	padding: 0.45rem 0.78rem;
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	border: 1px solid var(--amber-border);
+	box-shadow: var(--shadow-md);
+	font-family: var(--font-mono);
+	font-size: 0.76rem;
+	color: var(--ink);
+	opacity: 0;
+	transform: translateY(8px);
+	transition:
+		opacity 0.18s var(--ease-out),
+		transform 0.18s var(--ease-out);
+}
+
+.vim-echo-toast[hidden] {
+	display: none;
+}
+
+.vim-echo-toast.is-visible {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+.vim-echo-toast.is-error {
+	border-color: var(--amber);
+	color: var(--amber);
+}
+
+.vim-echo-prefix {
+	color: var(--amber);
+	font-weight: 700;
+}
+
+/* 07: Gitsigns Signcolumn Bar + Corner Brackets on Cards */
+.product-card,
+.service-card,
+.doc-card,
+.setup-card,
+.pillar-card,
+.contact-card,
+.case-nav-link {
+	position: relative;
+	overflow: hidden;
+}
+
+.product-card::before,
+.service-card::before,
+.doc-card::before,
+.setup-card::before,
+.pillar-card::before,
+.contact-card::before,
+.case-nav-link::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 3px;
+	background: var(--green);
+	z-index: 2;
+	opacity: 0;
+	transform: scaleY(0.16);
+	transform-origin: center;
+	pointer-events: none;
+	transition:
+		transform 0.22s var(--ease-out),
+		opacity 0.18s var(--ease-out);
+}
+
+.setup-card::before,
+.contact-card::before {
+	background: var(--amber);
+}
+
+.product-card::after,
+.service-card::after,
+.doc-card::after,
+.setup-card::after,
+.pillar-card::after,
+.contact-card::after,
+.case-nav-link::after {
+	content: "";
+	position: absolute;
+	inset: 6px;
+	z-index: 2;
+	opacity: 0;
+	transform: translateX(-3px);
+	pointer-events: none;
+	background:
+		linear-gradient(var(--amber), var(--amber)) top right / 9px 1.5px no-repeat,
+		linear-gradient(var(--amber), var(--amber)) top right / 1.5px 9px no-repeat,
+		linear-gradient(var(--amber), var(--amber)) bottom right / 9px 1.5px
+		no-repeat,
+		linear-gradient(var(--amber), var(--amber)) bottom right / 1.5px 9px
+		no-repeat;
+	transition:
+		opacity 0.2s var(--ease-out),
+		transform 0.2s var(--ease-out);
+}
+
+.product-card:hover,
+.product-card:focus-visible,
+.service-card:hover,
+.service-card:focus-within,
+.doc-card:hover,
+.doc-card:focus-visible,
+.pillar-card:hover,
+.case-nav-link:hover,
+.case-nav-link:focus-visible {
+	transform: none;
+	border-color: var(--green-border);
+	background: var(--surface-hover);
+}
+
+.setup-card:hover,
+.setup-card:focus-visible,
+.contact-card:hover,
+.contact-card:focus-within {
+	border-color: var(--amber-border);
+	background: var(--surface-hover);
+}
+
+.product-card:hover::before,
+.product-card:focus-visible::before,
+.service-card:hover::before,
+.service-card:focus-within::before,
+.doc-card:hover::before,
+.doc-card:focus-visible::before,
+.setup-card:hover::before,
+.setup-card:focus-visible::before,
+.pillar-card:hover::before,
+.contact-card:hover::before,
+.contact-card:focus-within::before,
+.case-nav-link:hover::before,
+.case-nav-link:focus-visible::before {
+	opacity: 1;
+	transform: scaleY(1);
+}
+
+.product-card:hover::after,
+.product-card:focus-visible::after,
+.service-card:hover::after,
+.service-card:focus-within::after,
+.doc-card:hover::after,
+.doc-card:focus-visible::after,
+.setup-card:hover::after,
+.setup-card:focus-visible::after,
+.pillar-card:hover::after,
+.contact-card:hover::after,
+.contact-card:focus-within::after,
+.case-nav-link:hover::after,
+.case-nav-link:focus-visible::after {
+	opacity: 1;
+	transform: translateX(0);
+}
+
+/* 06: Hidden Noice ':' Command Bar & Telescope '/' Fuzzy Finder */
+.footer-hint-btn {
+	border: none;
+	background: transparent;
+	padding: 0;
+	color: inherit;
+	font-family: inherit;
+	font-size: inherit;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	transition: color 0.16s var(--ease-out);
+}
+
+.footer-hint-btn:hover,
+.footer-hint-btn:focus-visible {
+	color: var(--ink);
+}
+
+.footer-hint-btn:hover .kbd,
+.footer-hint-btn:focus-visible .kbd {
+	border-color: var(--amber);
+	color: var(--amber);
+}
+
+.vim-palette-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 120;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	padding: min(12vh, 96px) 1rem 1.5rem;
+	background: rgba(6, 8, 7, 0.62);
+	backdrop-filter: blur(5px);
+	-webkit-backdrop-filter: blur(5px);
+	opacity: 0;
+	transition: opacity 0.16s var(--ease-out);
+}
+
+.vim-palette-backdrop[hidden] {
+	display: none;
+}
+
+.vim-palette-backdrop.is-open {
+	opacity: 1;
+}
+
+.vim-palette-dialog {
+	width: 100%;
+	max-width: 600px;
+	background: var(--surface);
+	border: 1.5px solid var(--amber-border);
+	border-radius: var(--radius-md);
+	box-shadow: var(--shadow-md);
+	overflow: hidden;
+	font-family: var(--font-mono);
+	transform: translateY(-8px) scale(0.985);
+	transition:
+		transform 0.18s var(--ease-out),
+		max-width 0.18s var(--ease-out),
+		border-color 0.18s var(--ease-out);
+}
+
+.vim-palette-backdrop.is-open .vim-palette-dialog {
+	transform: translateY(0) scale(1);
+}
+
+.vim-palette-dialog[data-palette-mode="find"] {
+	max-width: 760px;
+	border-color: var(--green-border);
+}
+
+.vim-palette-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.7rem 0.9rem;
+	background: var(--surface-2);
+	border-bottom: 1px solid var(--border);
+}
+
+.vim-palette-input-wrap {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	flex: 1;
+	min-width: 0;
+}
+
+.vim-palette-sigil {
+	font-size: 0.95rem;
+	font-weight: 700;
+	color: var(--amber);
+	flex-shrink: 0;
+}
+
+.vim-palette-dialog[data-palette-mode="find"] .vim-palette-sigil {
+	color: var(--green);
+}
+
+.vim-palette-input {
+	width: 100%;
+	border: none;
+	outline: none;
+	background: transparent;
+	color: var(--ink);
+	font-family: var(--font-mono);
+	font-size: 0.86rem;
+}
+
+.vim-palette-input::placeholder {
+	color: var(--ink-muted);
+}
+
+.vim-palette-modes {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	flex-shrink: 0;
+}
+
+.vim-palette-mode-btn,
+.vim-palette-close {
+	border: 1px solid var(--border);
+	background: var(--surface);
+	color: var(--ink-muted);
+	font-family: var(--font-mono);
+	font-size: 0.7rem;
+	font-weight: 600;
+	padding: 0.2rem 0.48rem;
+	border-radius: 4px;
+	transition:
+		background-color 0.15s var(--ease-out),
+		border-color 0.15s var(--ease-out),
+		color 0.15s var(--ease-out);
+}
+
+.vim-palette-mode-btn[aria-selected="true"] {
+	background: var(--amber);
+	border-color: var(--amber);
+	color: var(--amber-ink);
+}
+
+.vim-palette-dialog[data-palette-mode="find"]
+	.vim-palette-mode-btn[aria-selected="true"] {
+	background: var(--green);
+	border-color: var(--green);
+	color: var(--green-ink);
+}
+
+.vim-palette-close:hover {
+	border-color: var(--border-strong);
+	color: var(--ink);
+}
+
+.vim-palette-cmd-body {
+	max-height: 320px;
+	overflow-y: auto;
+	padding: 0.35rem;
+}
+
+.vim-palette-cmd-body[hidden],
+.vim-palette-find-body[hidden] {
+	display: none;
+}
+
+.vim-palette-find-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+	height: min(340px, 52vh);
+	overflow: hidden;
+}
+
+.vim-find-pane {
+	min-height: 0;
+	height: 100%;
+	overflow-y: auto;
+	padding: 0.35rem;
+	border-right: 1px solid var(--border);
+}
+
+.vim-palette-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 0.15rem;
+}
+
+.vim-palette-item {
+	width: 100%;
+	border: none;
+	background: transparent;
+	color: var(--ink-secondary);
+	font-family: var(--font-mono);
+	font-size: 0.78rem;
+	padding: 0.48rem 0.62rem;
+	border-radius: 5px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	text-align: left;
+	transition:
+		background-color 0.12s var(--ease-out),
+		color 0.12s var(--ease-out);
+}
+
+.vim-palette-item.is-selected {
+	background: var(--green-soft);
+	color: var(--ink);
+}
+
+.vim-palette-dialog[data-palette-mode="command"] .vim-palette-item.is-selected {
+	background: var(--amber-soft);
+}
+
+.vim-item-main {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	min-width: 0;
+}
+
+.vim-item-caret {
+	width: 1ch;
+	color: var(--green);
+	flex-shrink: 0;
+}
+
+.vim-palette-dialog[data-palette-mode="command"] .vim-item-caret {
+	color: var(--amber);
+}
+
+.vim-item-cmd {
+	color: var(--amber);
+	font-weight: 600;
+}
+
+.vim-item-label {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.vim-item-meta {
+	font-family: var(--font-sans);
+	font-size: 0.76rem;
+	color: var(--ink-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.vim-item-badge {
+	font-size: 0.68rem;
+	padding: 0.1rem 0.4rem;
+	border-radius: 3px;
+	background: var(--surface-2);
+	border: 1px solid var(--border);
+	color: var(--ink-muted);
+	flex-shrink: 0;
+}
+
+.vim-palette-empty {
+	padding: 0.9rem 0.75rem;
+	font-size: 0.78rem;
+	color: var(--ink-muted);
+}
+
+.vim-preview-pane {
+	background: var(--term-bg);
+	color: #eae8e1;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	height: 100%;
+	overflow-y: auto;
+}
+
+.vim-preview-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0.5rem 0.85rem;
+	background: var(--term-bar);
+	border-bottom: 1px solid rgba(234, 232, 225, 0.08);
+	font-size: 0.7rem;
+}
+
+.vim-preview-path {
+	color: #69d1a3;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.vim-preview-badge {
+	color: #e6ac57;
+	flex-shrink: 0;
+}
+
+.vim-preview-content {
+	padding: 1rem 0.95rem;
+	display: grid;
+	gap: 0.55rem;
+}
+
+.vim-preview-title {
+	font-family: var(--font-sans);
+	font-size: 0.95rem;
+	font-weight: 700;
+	color: #eae8e1;
+}
+
+.vim-preview-summary {
+	font-family: var(--font-sans);
+	font-size: 0.82rem;
+	line-height: 1.65;
+	color: #a9b1a8;
+	margin: 0;
+}
+
+.vim-preview-meta {
+	font-size: 0.72rem;
+	color: #7c847d;
+	padding-top: 0.45rem;
+	border-top: 1px dashed rgba(234, 232, 225, 0.12);
+}
+
+.vim-palette-footer {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.45rem 0.85rem;
+	background: var(--bg-elevated);
+	border-top: 1px solid var(--border);
+	font-size: 0.7rem;
+	color: var(--ink-muted);
+}
+
+.vim-palette-keys {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+}
+
+.vim-palette-keys kbd {
+	padding: 0.06rem 0.3rem;
+	border-radius: 3px;
+	border: 1px solid var(--border-strong);
+	background: var(--surface);
+	color: var(--ink-secondary);
+	font-family: var(--font-mono);
+	font-size: 0.68rem;
+}
+
+@media (max-width: 680px) {
+	.project-row {
+		grid-template-columns: 1fr auto;
+	}
+
+	.project-ln {
+		display: none;
+	}
+
+	.vim-palette-find-body {
+		grid-template-columns: 1fr;
+	}
+
+	.vim-find-pane {
+		border-right: none;
+	}
+
+	.vim-preview-pane {
+		display: none;
+	}
+
+	.vim-palette-keys {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.smear-nav-indicator,
+	.smear-nav-indicator::after,
+	.smear-pill,
+	.smear-pill::after,
+	.buffer-cursorline,
+	.project-cursorline,
+	.vim-echo-toast,
+	.vim-palette-backdrop,
+	.vim-palette-dialog,
+	.product-card::before,
+	.product-card::after,
+	.service-card::before,
+	.service-card::after,
+	.doc-card::before,
+	.doc-card::after,
+	.setup-card::before,
+	.setup-card::after,
+	.pillar-card::before,
+	.pillar-card::after,
+	.contact-card::before,
+	.contact-card::after,
+	.case-nav-link::before,
+	.case-nav-link::after {
+		transition: none;
+	}
+
+	.yank-target.is-yanked,
+	.prose .md-pre.is-yanked,
+	.mcp-cmd-pre.is-yanked {
+		animation: none;
 	}
 }
