@@ -5,7 +5,6 @@ import {
 } from "../src/config/constants";
 import { resolveEnv } from "../src/config/env";
 import {
-	PERSONA_CONTENT,
 	renderInstallScript,
 	renderSessionStartScript,
 	SERVER_INSTRUCTIONS,
@@ -253,9 +252,10 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 		expect(noHits).toEqual([]);
 	});
 
-	test("buildSessionBundle renders persona, blueprint pointers, and guideline pointers in ja and en", () => {
+	test("buildSessionBundle renders engineering standards, blueprint pointers, and guideline pointers in ja and en without personal info", () => {
 		const jaBundle = buildSessionBundle("ja");
-		expect(jaBundle).toContain(PERSONA_CONTENT.trim());
+		expect(jaBundle).toContain("開発ワークフロー・エンジニアリング標準");
+		expect(jaBundle).toContain("標準 7 ステップ");
 		expect(jaBundle).toContain(
 			'get_project_blueprint(projectType: "fullstack-monorepo", lang: "ja")',
 		);
@@ -264,8 +264,12 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 		);
 		expect(jaBundle).toContain('get_guideline(topic: "workflow", lang: "ja")');
 		expect(jaBundle).toContain('get_guideline(topic: "review", lang: "ja")');
+		expect(jaBundle).not.toContain("AccelHack");
+		expect(jaBundle).not.toContain("@kkyosuke");
+		expect(jaBundle).not.toContain("get_persona");
 
 		const enBundle = buildSessionBundle("en");
+		expect(enBundle).toContain("Engineering Workflow & Standards");
 		expect(enBundle).toContain("Implementation Patterns & Rules");
 		expect(enBundle).toContain(
 			'get_project_blueprint(projectType: "rust-cli", lang: "en")',
@@ -273,8 +277,13 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 		expect(enBundle).toContain(
 			'get_guideline(topic: "documentation", lang: "en")',
 		);
+		expect(enBundle).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+		expect(enBundle).not.toContain("AccelHack");
+		expect(enBundle).not.toContain("@kkyosuke");
 		expect(SERVER_INSTRUCTIONS).toContain("get_project_blueprint");
 		expect(SERVER_INSTRUCTIONS).toContain("SSoT");
+		expect(SERVER_INSTRUCTIONS).not.toContain("get_persona");
+		expect(SERVER_INSTRUCTIONS).not.toContain("AccelHack");
 	});
 
 	test("renderSessionStartScript and renderInstallScript replace all placeholders cleanly", () => {

@@ -511,7 +511,7 @@ Do not duplicate detailed rules here; treat the linked documents as the single s
 作業前に以下を確認してください。
 
 - サービス概要・検証コマンド: [README.md](README.md)
-- 開発規約・プレイブック: kyosuke Personal MCP (\`get_development_playbook\` / \`get_guideline\`)
+- 開発規約・プレイブック: \`mcp-kyosuke\`（\`get_development_playbook\` / \`get_guideline\`）
 
 ## 必須検証
 \`bun run build && bun test && bun run check:ci\` を通過させてから PR を作成する。`,
@@ -520,7 +520,7 @@ Do not duplicate detailed rules here; treat the linked documents as the single s
 Before making changes, check:
 
 - Service overview & commands: [README.md](README.md)
-- Engineering playbook & rules: kyosuke Personal MCP (\`get_development_playbook\` / \`get_guideline\`)
+- Engineering playbook & rules: \`mcp-kyosuke\` (\`get_development_playbook\` / \`get_guideline\`)
 
 ## Mandatory Verification
 Pass \`bun run build && bun test && bun run check:ci\` before opening a PR.`,

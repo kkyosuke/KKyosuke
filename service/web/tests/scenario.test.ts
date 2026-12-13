@@ -89,7 +89,7 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 			service: "kyosuke-dev",
 		});
 
-		// About (PR #46 mission / philosophy / stances / capabilities + PR #48 yank-target)
+		// About (mission / philosophy / stances / vision in action / career / capabilities + yank-target)
 		const aboutHtml = await (
 			await app.fetch(new Request("http://localhost/about"))
 		).text();
@@ -98,6 +98,54 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		expect(aboutHtml).toContain("01 / OPTIMALITY");
 		expect(aboutHtml).toContain("02 / DELIVERY");
 		expect(aboutHtml).toContain("03 / COMPANION");
+		const activitiesStart = aboutHtml.indexOf('id="activities"');
+		const careerSectionStart = aboutHtml.indexOf('id="career"');
+		const capabilitiesStart = aboutHtml.indexOf('id="capabilities"');
+		expect(activitiesStart).toBeGreaterThan(-1);
+		expect(careerSectionStart).toBeGreaterThan(activitiesStart);
+		expect(capabilitiesStart).toBeGreaterThan(careerSectionStart);
+
+		const activitiesSection = aboutHtml.slice(
+			activitiesStart,
+			careerSectionStart,
+		);
+		expect(activitiesSection).toContain("2023 - PRESENT");
+		expect(activitiesSection).not.toContain(">CURRENT<");
+
+		const careerSection = aboutHtml.slice(
+			careerSectionStart,
+			capabilitiesStart,
+		);
+		expect(careerSection).toContain("04 / CAREER");
+		const expectedCareerSequence = [
+			"2023 - PRESENT",
+			"株式会社AccelHack",
+			"2021 - 2023",
+			"Lacicu",
+			"CTO",
+			"2019 - 2021",
+			"Yahoo! Japan",
+			"2019",
+			"東京大学大学院を卒業",
+		];
+		let careerCursor = -1;
+		for (const label of expectedCareerSequence) {
+			const idx = careerSection.indexOf(label, careerCursor + 1);
+			expect(idx).toBeGreaterThan(careerCursor);
+			careerCursor = idx;
+		}
+		expect(careerSection).toContain(
+			"Graduated from the Graduate School of The University of Tokyo",
+		);
+		expect(careerSection.match(/data-current="true"/g)?.length).toBe(1);
+		expect(
+			careerSection.match(
+				/class="career-org-link" href="https:\/\/www\.accelhack\.com"/g,
+			)?.length,
+		).toBe(1);
+		expect(careerSection.match(/class="career-role"/g)?.length).toBe(1);
+		expect(aboutHtml).toContain("05 / CAPABILITIES AS MEANS");
+		expect(aboutHtml).toContain("06 / LET'S TALK");
 		expect(aboutHtml).toContain("LAYER 01 · UPPER");
 		expect(aboutHtml).toContain("LAYER 02 · ARCHITECTURE");
 		expect(aboutHtml).toContain("LAYER 03 · CRAFT");
@@ -366,6 +414,8 @@ describe("Web scenario: legacy redirects, asset caching, and Worker env override
 		expect(cssBody).toBe(STYLES_CSS);
 		expect(cssBody).toContain(".identity-card");
 		expect(cssBody).toContain(".stance-grid");
+		expect(cssBody).toContain(".career-panel");
+		expect(cssBody).toContain(".career-timeline");
 		expect(cssBody).toContain(".capability-layer");
 		expect(cssBody).toContain(".smear-nav-indicator");
 		expect(cssBody).toContain(".buffer-cursorline");

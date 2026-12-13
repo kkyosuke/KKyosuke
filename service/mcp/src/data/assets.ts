@@ -1,18 +1,14 @@
 import { normalizeTextAsset } from "../../../shared/text-asset";
 import { stripTrailingSlashes } from "../../../shared/url";
-import serverInstructionsDoc from "../persona/instructions.md" with {
-	type: "text",
-};
-import personaDoc from "../persona/persona.md" with { type: "text" };
 import installScriptTemplate from "../scripts/install.sh" with { type: "text" };
 import sessionStartScriptTemplate from "../scripts/session-start.sh" with {
 	type: "text",
 };
+import serverInstructionsDoc from "./instructions.md" with { type: "text" };
 
 const MCP_URL_PLACEHOLDER = "__MCP_URL__";
 const SESSION_START_SCRIPT_PLACEHOLDER = "__SESSION_START_SCRIPT__";
 
-export const PERSONA_CONTENT = normalizeTextAsset(personaDoc);
 export const SERVER_INSTRUCTIONS = normalizeTextAsset(serverInstructionsDoc);
 
 const RAW_INSTALL_SCRIPT = normalizeTextAsset(installScriptTemplate);

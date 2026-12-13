@@ -2,7 +2,7 @@
 version = 1
 doc_status = active
 lang = "en"
-description = "Shared engineering principles and implementation standards applied across projects and exposed via kyosuke's personal MCP server (mcp.kyosuke.dev)."
+description = "Shared engineering principles and implementation standards applied across projects and exposed via the remote engineering MCP server (mcp.kyosuke.dev)."
 
 [[markdown #core-principles]] "Core Principles"
 display.menu_group = "Principles"

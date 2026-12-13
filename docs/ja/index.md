@@ -3,7 +3,7 @@
 本ディレクトリには、プロジェクトの開発プロセスや規約に関する日本語のドキュメント（[Jiku](https://github.com/Accel-Hack/jiku) 形式）が格納されています。
 
 - Web 閲覧: https://kyosuke.dev/docs
-- Personal MCP: https://mcp.kyosuke.dev/
+- Remote Dev MCP: https://mcp.kyosuke.dev/
 
 ## 目次
 

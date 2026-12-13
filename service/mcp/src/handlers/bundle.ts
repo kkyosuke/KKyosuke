@@ -7,7 +7,7 @@ import {
 	SERVER_VERSION,
 } from "../config/constants";
 import { type McpAppBindings, resolveEnv } from "../config/env";
-import { PERSONA_CONTENT, SERVER_INSTRUCTIONS } from "../data/assets";
+import { SERVER_INSTRUCTIONS } from "../data/assets";
 import { PROJECT_BLUEPRINT_TYPES } from "../data/blueprints";
 import { buildSessionBundle } from "../data/rules";
 import { isAuthorizedRequest } from "../lib/auth";
@@ -36,7 +36,6 @@ bundleRoutes.get("/bundle", (context) => {
 			server: SERVER_NAME,
 			version: SERVER_VERSION,
 			lang,
-			persona: PERSONA_CONTENT,
 			instructions: SERVER_INSTRUCTIONS,
 			playbookSections: PLAYBOOK_TOPICS,
 			blueprints: PROJECT_BLUEPRINT_TYPES,

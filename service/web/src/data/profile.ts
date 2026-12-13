@@ -40,6 +40,14 @@ export interface ActivityEntry {
 	highlights: readonly ActivityHighlight[];
 }
 
+export interface CareerEntry {
+	period: string;
+	current?: boolean;
+	title: LocalizedText;
+	role?: LocalizedText;
+	url?: string;
+}
+
 export interface CapabilityLayer {
 	id: string;
 	eyebrow: string;
@@ -61,8 +69,15 @@ export interface ContactChannel {
 	copyable?: boolean;
 }
 
+const CURRENT_AFFILIATION: LocalizedText = {
+	ja: "株式会社AccelHack",
+	en: "AccelHack Inc.",
+};
+
+const ACCELHACK_PERIOD = "2023 - PRESENT";
+
 /**
- * kyosuke.dev のプロフィール・スタンス・取り組み・武器（Capabilities）・連絡先データ。
+ * kyosuke.dev のプロフィール・スタンス・取り組み・経歴・武器（Capabilities）・連絡先データ。
  * メールアドレスの正本は `src/config/constants.ts`（`CONTACT_EMAIL`）、SNS アカウントや紹介文の詳細は本ファイルを編集してください。
  */
 export const PROFILE = {
@@ -74,10 +89,7 @@ export const PROFILE = {
 		ja: "東京 / Japan",
 		en: "Tokyo, Japan",
 	},
-	affiliation: {
-		ja: "株式会社AccelHack",
-		en: "AccelHack Inc.",
-	},
+	affiliation: CURRENT_AFFILIATION,
 	role: {
 		ja: "夢の実現と自由を届ける伴走パートナー",
 		en: "Product Builder & Delivery Partner",
@@ -189,12 +201,9 @@ export const PROFILE = {
 	] as readonly CoreStance[],
 	activities: [
 		{
-			period: "CURRENT",
+			period: ACCELHACK_PERIOD,
 			current: true,
-			organization: {
-				ja: "株式会社AccelHack",
-				en: "AccelHack Inc.",
-			},
+			organization: CURRENT_AFFILIATION,
 			organizationUrl: ACCELHACK_URL,
 			subtitle: {
 				ja: "自社プロダクト企画・設計・開発 / 企業向け伴走支援",
@@ -274,6 +283,39 @@ export const PROFILE = {
 			],
 		},
 	] as readonly ActivityEntry[],
+	career: [
+		{
+			period: ACCELHACK_PERIOD,
+			current: true,
+			title: CURRENT_AFFILIATION,
+			url: ACCELHACK_URL,
+		},
+		{
+			period: "2021 - 2023",
+			title: {
+				ja: "Lacicu",
+				en: "Lacicu",
+			},
+			role: {
+				ja: "CTO",
+				en: "CTO",
+			},
+		},
+		{
+			period: "2019 - 2021",
+			title: {
+				ja: "Yahoo! Japan",
+				en: "Yahoo! Japan",
+			},
+		},
+		{
+			period: "2019",
+			title: {
+				ja: "東京大学大学院を卒業",
+				en: "Graduated from the Graduate School of The University of Tokyo",
+			},
+		},
+	] as readonly CareerEntry[],
 	capabilityLayers: [
 		{
 			id: "upper",
@@ -358,12 +400,12 @@ export const PROFILE = {
 		},
 		{
 			id: "mcp",
-			label: { ja: "Personal MCP", en: "Personal MCP" },
+			label: { ja: "Remote Dev MCP", en: "Remote Dev MCP" },
 			value: DEFAULT_MCP_DOMAIN,
 			href: DEFAULT_MCP_URL,
 			note: {
-				ja: "kyosuke の思考・開発規約を配信する個人用リモート MCP",
-				en: "Personal remote MCP sharing kyosuke's ethos and guidelines",
+				ja: "開発プレイブック・標準ディレクトリ構成・開発規約を配信するリモート MCP",
+				en: "Remote MCP serving development playbooks, directory blueprints, and engineering guidelines",
 			},
 			external: true,
 		},

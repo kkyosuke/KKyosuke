@@ -29,7 +29,7 @@ export interface PageLayoutOptions {
 		ja: string;
 		en: string;
 	};
-	/** Base URL for the Personal MCP server */
+	/** Base URL for the Remote Dev MCP server */
 	mcpUrl?: string;
 	/** Load pre-rendered Jiku renderer CSS and runtime JS (doc reader pages only) */
 	includeJikuAssets?: boolean;

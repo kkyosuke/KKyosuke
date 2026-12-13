@@ -114,6 +114,7 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 		const livePromptNames =
 			promptsList.body.result?.prompts.map((prompt) => prompt.name) ?? [];
 		expect(livePromptNames).toEqual([...PROMPT_NAMES]);
+		expect(livePromptNames).not.toContain("kyosuke-mode");
 		expect(meta.capabilities.prompts).toEqual(livePromptNames);
 
 		const toolsList = await sendMcpRequest<{
@@ -123,16 +124,10 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 		const liveToolNames =
 			toolsList.body.result?.tools.map((tool) => tool.name) ?? [];
 		expect(liveToolNames).toEqual([...TOOL_NAMES]);
+		expect(liveToolNames).not.toContain("get_persona");
 		expect(meta.capabilities.tools).toEqual(liveToolNames);
 
-		// 4. Call every tool in a realistic sequence
-		const personaRes = await sendMcpRequest<{
-			content: Array<{ type: string; text: string }>;
-		}>("tools/call", { name: "get_persona", arguments: {} });
-		expect(personaRes.body.result?.content[0]?.text).toContain(
-			"kyosuke Personal LLM Customization Profile",
-		);
-
+		// 4. Call every engineering tool in a realistic sequence
 		const playbookRes = await sendMcpRequest<{
 			content: Array<{ type: string; text: string }>;
 		}>("tools/call", {
@@ -189,7 +184,7 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 			sourceFormat: string;
 			supportedFormats: string[];
 			defaultFormat: string;
-			persona: { uri: string };
+			persona?: unknown;
 			playbook: { uris: { ja: string; en: string }; sections: string[] };
 			blueprints: Array<{ type: string }>;
 			guidelines: Array<{ topic: string; specKey: { ja: string; en: string } }>;
@@ -198,7 +193,7 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 		expect(catalog.sourceFormat).toBe("jiku");
 		expect(catalog.supportedFormats).toEqual(["markdown", "json", "jiku"]);
 		expect(catalog.defaultFormat).toBe("markdown");
-		expect(catalog.persona.uri).toBe("kyosuke://persona");
+		expect(catalog.persona).toBeUndefined();
 		expect(catalog.playbook.uris.ja).toBe("kyosuke://playbook/ja");
 		expect(catalog.blueprints.length).toBe(5);
 		expect(catalog.guidelines.length).toBe(10);
@@ -290,15 +285,15 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 			"~/.gemini/config/hooks.json",
 		);
 
-		// 5. Inspect resources/list and resources/read across persona, playbook, blueprints, guidelines, and setup
+		// 5. Inspect resources/list and resources/read across playbook, blueprints, guidelines, and setup
 		const resourcesList = await sendMcpRequest<{
 			resources: Array<{ uri: string }>;
 		}>("resources/list");
 		const uris =
 			resourcesList.body.result?.resources.map((resource) => resource.uri) ??
 			[];
-		expect(uris.length).toBe(42); // 1 persona + 2 playbook + 15 blueprints + 20 guidelines + 4 setup
-		expect(uris).toContain("kyosuke://persona");
+		expect(uris.length).toBe(41); // 2 playbook + 15 blueprints + 20 guidelines + 4 setup
+		expect(uris).not.toContain("kyosuke://persona");
 		expect(uris).toContain("kyosuke://playbook/ja");
 		expect(uris).toContain("kyosuke://playbook/en");
 		expect(uris).toContain("kyosuke://blueprints/fullstack-monorepo");
@@ -307,16 +302,6 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 		expect(uris).toContain("kyosuke://guidelines/ja/implementation");
 		expect(uris).toContain("kyosuke://guidelines/en/documentation");
 		expect(uris).toContain("kyosuke://setup/mac");
-
-		const readPersona = await sendMcpRequest<{
-			contents: Array<{ uri: string; mimeType: string; text: string }>;
-		}>("resources/read", { uri: "kyosuke://persona" });
-		expect(readPersona.body.result?.contents[0]?.mimeType).toBe(
-			"text/markdown",
-		);
-		expect(readPersona.body.result?.contents[0]?.text).toContain(
-			"kyosuke Personal LLM Customization Profile",
-		);
 
 		const readPlaybook = await sendMcpRequest<{
 			contents: Array<{ uri: string; text: string }>;
@@ -343,22 +328,12 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 		expect(readSetup.body.result?.contents[0]?.text).toContain("Homebrew");
 	});
 
-	test("all 8 prompts render accurately in both Japanese and English with optional arguments", async () => {
+	test("all 7 prompts render accurately in both Japanese and English with optional arguments", async () => {
 		const cases: Array<{
 			name: string;
 			args: Record<string, string>;
 			expectedSnippets: string[];
 		}> = [
-			{
-				name: "kyosuke-mode",
-				args: { focus: "Cloudflare Workers", lang: "ja" },
-				expectedSnippets: ["今回の作業テーマ", "Cloudflare Workers", "kyosuke"],
-			},
-			{
-				name: "kyosuke-mode",
-				args: { focus: "Rust CLI", lang: "en" },
-				expectedSnippets: ["Current Session Focus", "Rust CLI"],
-			},
 			{
 				name: "bootstrap-project",
 				args: {
@@ -464,7 +439,7 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 			{
 				name: "write-doc",
 				args: {
-					topic: "Personal MCP Hooks",
+					topic: "Remote MCP Hooks",
 					docType: "adr",
 					context: "Workers constraint",
 					lang: "ja",
@@ -563,9 +538,11 @@ describe("MCP scenario: auth protection, CORS, health, and stateless HTTP errors
 			"private, max-age=60",
 		);
 		const bundleText = await bundleMarkdown.text();
-		expect(bundleText).toContain("kyosuke Personal LLM Customization Profile");
+		expect(bundleText).toContain("開発ワークフロー・エンジニアリング標準");
 		expect(bundleText).toContain("implementation");
 		expect(bundleText).toContain("get_project_blueprint");
+		expect(bundleText).not.toContain("AccelHack");
+		expect(bundleText).not.toContain("@kkyosuke");
 
 		const bundleJson = await app.fetch(
 			new Request("http://localhost/bundle?format=json&lang=en", {
@@ -576,11 +553,13 @@ describe("MCP scenario: auth protection, CORS, health, and stateless HTTP errors
 		expect(bundleJson.status).toBe(200);
 		const parsedBundle = (await bundleJson.json()) as {
 			lang: string;
+			persona?: unknown;
 			playbookSections: string[];
 			blueprints: string[];
 			guidelines: Array<{ topic: string }>;
 		};
 		expect(parsedBundle.lang).toBe("en");
+		expect(parsedBundle.persona).toBeUndefined();
 		expect(parsedBundle.playbookSections.length).toBe(4);
 		expect(parsedBundle.blueprints.length).toBe(5);
 		expect(parsedBundle.guidelines.length).toBe(10);

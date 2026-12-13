@@ -120,8 +120,8 @@ export function renderProductsPage(
 				</div>
 
 				<h2 class="subsection-title">
-					<span data-i18n="ja"># Personal MCP &amp; その他リポジトリ</span>
-					<span data-i18n="en"># Personal MCP &amp; Other Repositories</span>
+					<span data-i18n="ja"># Remote Dev MCP &amp; その他リポジトリ</span>
+					<span data-i18n="en"># Remote Dev MCP &amp; Other Repositories</span>
 				</h2>
 				<div class="project-list" data-relnum-list>
 					${reposHtml}
