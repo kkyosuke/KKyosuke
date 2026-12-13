@@ -1,11 +1,15 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { SERVER_NAME, SERVER_VERSION } from "../config/constants";
+import {
+	DEFAULT_MCP_URL,
+	SERVER_NAME,
+	SERVER_VERSION,
+} from "../config/constants";
 import { SERVER_INSTRUCTIONS } from "../data/documents";
 import { registerPrompts } from "./prompts";
 import { registerResources } from "./resources";
 import { registerTools } from "./tools";
 
-export function createMcpServer(): McpServer {
+export function createMcpServer(mcpUrl: string = DEFAULT_MCP_URL): McpServer {
 	const server = new McpServer(
 		{
 			name: SERVER_NAME,
@@ -22,7 +26,7 @@ export function createMcpServer(): McpServer {
 	);
 
 	registerPrompts(server);
-	registerTools(server);
+	registerTools(server, mcpUrl);
 	registerResources(server);
 
 	return server;

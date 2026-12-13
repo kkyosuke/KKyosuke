@@ -21,13 +21,13 @@ function slugifyHeading(text: string): string {
 function sanitizeHref(rawHref: string, docLang?: SupportedLang): string {
 	const href = rawHref.trim();
 
-	// Rewrite sibling doc links like `./commit.md` to in-site routes
+	// Rewrite relative doc links (e.g. `./commit.md`, `../code/commit.md`, `./documentation.md`) to in-site routes
 	if (docLang) {
-		const siblingMatch = href.match(
-			/^\.\/(commit|issue|pull-request|review)\.md$/,
+		const docMatch = href.match(
+			/^(?:\.\/|\.\.\/(?:code|rules)\/)(commit|issue|pull-request|review|implementation|documentation)\.md$/,
 		);
-		if (siblingMatch?.[1]) {
-			return `/docs/${docLang}/${siblingMatch[1]}`;
+		if (docMatch?.[1]) {
+			return `/docs/${docLang}/${docMatch[1]}`;
 		}
 	}
 

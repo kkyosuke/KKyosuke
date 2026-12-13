@@ -107,3 +107,16 @@ webApp.get("/:lang/code/:slug", (c) => {
 	}
 	return c.redirect(`/docs/${rawLang}/${doc.slug}`, 301);
 });
+
+webApp.get("/:lang/rules/:slug", (c) => {
+	const rawLang = c.req.param("lang");
+	if (!isSupportedLang(rawLang)) {
+		return c.notFound();
+	}
+	const cleanSlug = c.req.param("slug").replace(/\.(html|md)$/i, "");
+	const doc = findGuidelineDoc(cleanSlug);
+	if (!doc) {
+		return c.notFound();
+	}
+	return c.redirect(`/docs/${rawLang}/${doc.slug}`, 301);
+});

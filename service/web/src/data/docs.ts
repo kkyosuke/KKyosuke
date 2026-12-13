@@ -10,6 +10,12 @@ import enPullRequestDoc from "../../../../docs/en/code/pull-request.md" with {
 import enReviewDoc from "../../../../docs/en/code/review.md" with {
 	type: "text",
 };
+import enDocumentationDoc from "../../../../docs/en/rules/documentation.md" with {
+	type: "text",
+};
+import enImplementationDoc from "../../../../docs/en/rules/implementation.md" with {
+	type: "text",
+};
 import jaCommitDoc from "../../../../docs/ja/code/commit.md" with {
 	type: "text",
 };
@@ -22,6 +28,12 @@ import jaPullRequestDoc from "../../../../docs/ja/code/pull-request.md" with {
 import jaReviewDoc from "../../../../docs/ja/code/review.md" with {
 	type: "text",
 };
+import jaDocumentationDoc from "../../../../docs/ja/rules/documentation.md" with {
+	type: "text",
+};
+import jaImplementationDoc from "../../../../docs/ja/rules/implementation.md" with {
+	type: "text",
+};
 import firebaseSetupDoc from "../../../../installation/firebase.md" with {
 	type: "text",
 };
@@ -32,7 +44,13 @@ import nvmSetupDoc from "../../../../installation/nvm.md" with { type: "text" };
 import macSetupDoc from "../../../../setup/README.md" with { type: "text" };
 import type { LocalizedText, SupportedLang } from "./profile";
 
-export type GuidelineSlug = "commit" | "issue" | "pull-request" | "review";
+export type GuidelineSlug =
+	| "commit"
+	| "issue"
+	| "pull-request"
+	| "review"
+	| "implementation"
+	| "documentation";
 export type SetupSlug = "mac" | "neovim" | "nvm" | "firebase";
 
 export interface GuidelineDocEntry {
@@ -141,6 +159,44 @@ export const GUIDELINE_DOCS: readonly GuidelineDocEntry[] = [
 		content: {
 			ja: normalizeAsset(jaReviewDoc),
 			en: normalizeAsset(enReviewDoc),
+		},
+	},
+	{
+		slug: "implementation",
+		title: {
+			ja: "実装方式・実装ルール",
+			en: "Implementation Patterns & Rules",
+		},
+		summary: {
+			ja: "責務分離・レイヤー構成・TypeScript/Workers標準・セキュリティとテスト方針。",
+			en: "Layering, naming, strict TypeScript/Workers defaults, security, and testing standards.",
+		},
+		githubPath: {
+			ja: "docs/ja/rules/implementation.md",
+			en: "docs/en/rules/implementation.md",
+		},
+		content: {
+			ja: normalizeAsset(jaImplementationDoc),
+			en: normalizeAsset(enImplementationDoc),
+		},
+	},
+	{
+		slug: "documentation",
+		title: {
+			ja: "ドキュメントの書き方",
+			en: "Documentation Guidelines",
+		},
+		summary: {
+			ja: "結論ファースト・一次ソース明記・README / 設計書 / ADR テンプレートと記法ルール。",
+			en: "Conclusion-first principles, primary-source citations, and README / design doc / ADR templates.",
+		},
+		githubPath: {
+			ja: "docs/ja/rules/documentation.md",
+			en: "docs/en/rules/documentation.md",
+		},
+		content: {
+			ja: normalizeAsset(jaDocumentationDoc),
+			en: normalizeAsset(enDocumentationDoc),
 		},
 	},
 ] as const;

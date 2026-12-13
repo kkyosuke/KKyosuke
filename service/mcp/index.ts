@@ -3,7 +3,16 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { SERVER_NAME, SERVER_VERSION } from "./src/config/constants";
 import { type McpAppBindings, resolveEnv } from "./src/config/env";
-import { GUIDELINE_LIST, SETUP_GUIDE_LIST } from "./src/data/documents";
+import {
+	buildSessionBundle,
+	GUIDELINE_LIST,
+	PERSONA_CONTENT,
+	renderInstallScript,
+	renderSessionStartScript,
+	SERVER_INSTRUCTIONS,
+	SETUP_GUIDE_LIST,
+	type SupportedLang,
+} from "./src/data/documents";
 import { isAuthorizedRequest } from "./src/lib/auth";
 import { createMcpServer } from "./src/mcp/server";
 
@@ -13,14 +22,21 @@ const PROMPT_NAMES = [
 	"create-pr",
 	"code-review",
 	"create-issue",
+	"write-doc",
 ] as const;
 
 const TOOL_NAMES = [
 	"get_persona",
 	"list_guidelines",
 	"get_guideline",
+	"search_rules",
+	"get_hook_setup",
 	"get_setup_guide",
 ] as const;
+
+function resolveLangQuery(raw?: string): SupportedLang {
+	return raw === "en" ? "en" : "ja";
+}
 
 export const app = new Hono<{ Bindings: McpAppBindings }>();
 
@@ -52,12 +68,25 @@ app.use("*", async (c, next) => {
 
 app.get("/", (c) => {
 	const env = resolveEnv(c.env);
+	const baseUrl = env.MCP_URL.replace(/\/+$/, "");
 	return c.json({
 		name: SERVER_NAME,
 		version: SERVER_VERSION,
 		description:
-			"kyosuke's personal remote MCP server — connect to turn any LLM into kyosuke's customized assistant.",
-		endpoint: `${env.MCP_URL}/mcp`,
+			"kyosuke's personal remote MCP server — connect or run the one-liner installer to customize Antigravity, Claude Code, and Codex CLI.",
+		endpoint: `${baseUrl}/mcp`,
+		endpoints: {
+			mcp: `${baseUrl}/mcp`,
+			bundle: `${baseUrl}/bundle`,
+			installScript: `${baseUrl}/install.sh`,
+			sessionStartHook: `${baseUrl}/hooks/session-start.sh`,
+		},
+		install: {
+			all: `curl -fsSL ${baseUrl}/install.sh | sh`,
+			agy: `curl -fsSL ${baseUrl}/install.sh | sh -s -- --target agy`,
+			claude: `curl -fsSL ${baseUrl}/install.sh | sh -s -- --target claude`,
+			codex: `curl -fsSL ${baseUrl}/install.sh | sh -s -- --target codex`,
+		},
 		transport: "streamable-http",
 		stateless: true,
 		auth: env.MCP_AUTH_TOKEN ? "bearer" : "open",
@@ -76,6 +105,56 @@ app.get("/", (c) => {
 
 app.get("/health", (c) => {
 	return c.json({ status: "ok", server: SERVER_NAME, version: SERVER_VERSION });
+});
+
+// Public one-liner installer and SessionStart hook script (contain zero secrets)
+app.get("/install.sh", (c) => {
+	const env = resolveEnv(c.env);
+	c.header("Content-Type", "text/x-shellscript; charset=utf-8");
+	c.header("Cache-Control", "public, max-age=300");
+	return c.body(renderInstallScript(env.MCP_URL));
+});
+
+app.get("/hooks/session-start.sh", (c) => {
+	const env = resolveEnv(c.env);
+	c.header("Content-Type", "text/x-shellscript; charset=utf-8");
+	c.header("Cache-Control", "public, max-age=300");
+	return c.body(renderSessionStartScript(env.MCP_URL));
+});
+
+// Protected SessionStart context bundle endpoint (shares MCP_AUTH_TOKEN guard)
+app.get("/bundle", (c) => {
+	const env = resolveEnv(c.env);
+	const authHeader = c.req.header("Authorization");
+	if (!isAuthorizedRequest(authHeader, env.MCP_AUTH_TOKEN)) {
+		c.header("WWW-Authenticate", 'Bearer realm="mcp-kyosuke"');
+		return c.json({ error: "Unauthorized: valid Bearer token required" }, 401);
+	}
+
+	const lang = resolveLangQuery(c.req.query("lang"));
+	const format = c.req.query("format");
+	const bundle = buildSessionBundle(lang);
+
+	if (format === "json") {
+		return c.json({
+			server: SERVER_NAME,
+			version: SERVER_VERSION,
+			lang,
+			persona: PERSONA_CONTENT,
+			instructions: SERVER_INSTRUCTIONS,
+			guidelines: GUIDELINE_LIST.map((g) => ({
+				topic: g.topic,
+				category: g.category,
+				title: g.title[lang],
+				whenToUse: g.whenToUse[lang],
+			})),
+			bundle,
+		});
+	}
+
+	c.header("Content-Type", "text/markdown; charset=utf-8");
+	c.header("Cache-Control", "private, max-age=60");
+	return c.body(bundle);
 });
 
 app.use("/mcp", async (c, next) => {
@@ -105,7 +184,8 @@ app.use("/mcp", async (c, next) => {
 });
 
 app.post("/mcp", async (c) => {
-	const server = createMcpServer();
+	const env = resolveEnv(c.env);
+	const server = createMcpServer(env.MCP_URL);
 	const transport = new WebStandardStreamableHTTPServerTransport({
 		sessionIdGenerator: undefined,
 		enableJsonResponse: true,

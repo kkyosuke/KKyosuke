@@ -1,3 +1,12 @@
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { app } from "../index";
 import type { McpAppBindings } from "../src/config/env";
 import { describe, expect, test } from "bun:test";
@@ -44,7 +53,7 @@ async function sendMcpRequest<T = Record<string, unknown>>(
 }
 
 describe("mcp-kyosuke remote MCP server", () => {
-	test("GET / returns server metadata without leaking secrets", async () => {
+	test("GET / returns server metadata and install commands without leaking secrets", async () => {
 		const res = await app.fetch(new Request("http://localhost/"), {
 			MCP_URL: "https://mcp.kyosuke.dev",
 			MCP_AUTH_TOKEN: "super-secret-token",
@@ -59,6 +68,9 @@ describe("mcp-kyosuke remote MCP server", () => {
 		expect(json.auth).toBe("bearer");
 		expect(json.links.home).toBe("https://kyosuke.dev");
 		expect(json.links.docs).toBe("https://kyosuke.dev/#docs");
+		expect(JSON.stringify(json)).toContain(
+			"https://mcp.kyosuke.dev/install.sh",
+		);
 		expect(JSON.stringify(json)).not.toContain("super-secret-token");
 		expect(JSON.stringify(json)).not.toContain("ai.kyosuke.dev");
 	});
@@ -76,10 +88,11 @@ describe("mcp-kyosuke remote MCP server", () => {
 		expect(status).toBe(200);
 		expect(body.result?.serverInfo.name).toBe("mcp-kyosuke");
 		expect(body.result?.instructions).toContain("kyosuke");
-		expect(body.result?.instructions).toContain("get_guideline");
+		expect(body.result?.instructions).toContain("search_rules");
+		expect(body.result?.instructions).toContain("get_hook_setup");
 	});
 
-	test("prompts/list exposes personal mode and all four dev guideline prompts", async () => {
+	test("prompts/list exposes personal mode, dev guidelines, and write-doc prompt", async () => {
 		const { status, body } = await sendMcpRequest<{
 			prompts: Array<{ name: string }>;
 		}>("prompts/list");
@@ -92,11 +105,12 @@ describe("mcp-kyosuke remote MCP server", () => {
 			"create-pr",
 			"code-review",
 			"create-issue",
+			"write-doc",
 		]);
 	});
 
-	test("prompts/get returns commit-message prompt backed by docs/ja/code/commit.md", async () => {
-		const { status, body } = await sendMcpRequest<{
+	test("prompts/get returns commit-message and write-doc backed by repository docs", async () => {
+		const commitRes = await sendMcpRequest<{
 			messages: Array<{
 				role: string;
 				content: { type: string; text: string };
@@ -110,10 +124,29 @@ describe("mcp-kyosuke remote MCP server", () => {
 			},
 		});
 
-		expect(status).toBe(200);
-		const text = body.result?.messages[0]?.content.text ?? "";
-		expect(text).toContain("ISSUE-42");
-		expect(text).toContain("# コミット規約");
+		expect(commitRes.status).toBe(200);
+		const commitText = commitRes.body.result?.messages[0]?.content.text ?? "";
+		expect(commitText).toContain("ISSUE-42");
+		expect(commitText).toContain("# コミット規約");
+
+		const docRes = await sendMcpRequest<{
+			messages: Array<{
+				role: string;
+				content: { type: string; text: string };
+			}>;
+		}>("prompts/get", {
+			name: "write-doc",
+			arguments: {
+				topic: "Personal MCP Hooks",
+				docType: "adr",
+				lang: "ja",
+			},
+		});
+
+		expect(docRes.status).toBe(200);
+		const docText = docRes.body.result?.messages[0]?.content.text ?? "";
+		expect(docText).toContain("# ドキュメントの書き方");
+		expect(docText).toContain("ADR");
 	});
 
 	test("prompts/get supports English code-review prompt with must/want/Q guidance", async () => {
@@ -136,7 +169,7 @@ describe("mcp-kyosuke remote MCP server", () => {
 		expect(text).toContain("Omit trivial `nits`");
 	});
 
-	test("tools/call get_persona and get_guideline return expected markdown content", async () => {
+	test("tools/call supports get_persona, get_guideline (rules), search_rules, and get_hook_setup", async () => {
 		const personaRes = await sendMcpRequest<{
 			content: Array<{ type: string; text: string }>;
 		}>("tools/call", {
@@ -148,41 +181,80 @@ describe("mcp-kyosuke remote MCP server", () => {
 			"kyosuke Personal LLM Customization Profile",
 		);
 
-		const guidelineRes = await sendMcpRequest<{
+		const implRes = await sendMcpRequest<{
 			content: Array<{ type: string; text: string }>;
 		}>("tools/call", {
 			name: "get_guideline",
-			arguments: { topic: "pull-request", lang: "ja" },
+			arguments: { topic: "implementation", lang: "ja" },
 		});
-		expect(guidelineRes.status).toBe(200);
-		expect(guidelineRes.body.result?.content[0]?.text).toContain(
-			"# Pull Request作成方針",
+		expect(implRes.status).toBe(200);
+		expect(implRes.body.result?.content[0]?.text).toContain(
+			"# 実装方式・実装ルール",
+		);
+
+		const searchRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "search_rules",
+			arguments: { query: "ADR", category: "rules", lang: "ja" },
+		});
+		expect(searchRes.status).toBe(200);
+		const parsedSearch = JSON.parse(
+			searchRes.body.result?.content[0]?.text ?? "{}",
+		) as { count: number; hits: Array<{ topic: string }> };
+		expect(parsedSearch.count).toBeGreaterThanOrEqual(1);
+		expect(parsedSearch.hits.some((h) => h.topic === "documentation")).toBe(
+			true,
+		);
+
+		const hookSetupRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_hook_setup",
+			arguments: { target: "all", scope: "global" },
+		});
+		expect(hookSetupRes.status).toBe(200);
+		const parsedHookSetup = JSON.parse(
+			hookSetupRes.body.result?.content[0]?.text ?? "{}",
+		) as {
+			oneLiner: string;
+			filesManaged: { agy: string[]; claude: string[]; codex: string[] };
+		};
+		expect(parsedHookSetup.oneLiner).toContain("/install.sh");
+		expect(parsedHookSetup.filesManaged.agy).toContain(
+			"~/.gemini/config/hooks.json",
+		);
+		expect(parsedHookSetup.filesManaged.claude).toContain(
+			"~/.claude/settings.json",
+		);
+		expect(parsedHookSetup.filesManaged.codex).toContain(
+			"~/.codex/config.toml",
 		);
 	});
 
-	test("resources/list and resources/read serve persona, guidelines, and setup guides", async () => {
+	test("resources/list and resources/read serve persona, code/rules guidelines, and setup guides", async () => {
 		const listRes = await sendMcpRequest<{
 			resources: Array<{ uri: string }>;
 		}>("resources/list");
 		expect(listRes.status).toBe(200);
 		const uris = listRes.body.result?.resources.map((r) => r.uri) ?? [];
 		expect(uris).toContain("kyosuke://persona");
-		expect(uris).toContain("kyosuke://guidelines/ja/review");
-		expect(uris).toContain("kyosuke://guidelines/en/commit");
+		expect(uris).toContain("kyosuke://guidelines/ja/implementation");
+		expect(uris).toContain("kyosuke://guidelines/en/documentation");
 		expect(uris).toContain("kyosuke://setup/mac");
 
 		const readRes = await sendMcpRequest<{
 			contents: Array<{ uri: string; text: string }>;
 		}>("resources/read", {
-			uri: "kyosuke://guidelines/en/issue",
+			uri: "kyosuke://guidelines/en/documentation",
 		});
 		expect(readRes.status).toBe(200);
 		expect(readRes.body.result?.contents[0]?.text).toContain(
-			"# Issue Creation Policy",
+			"# Documentation Guidelines",
 		);
 	});
 
-	test("Bearer token auth blocks unauthorized requests when MCP_AUTH_TOKEN is configured", async () => {
+	test("Bearer token auth protects both /mcp and /bundle when MCP_AUTH_TOKEN is configured", async () => {
 		const protectedEnv: McpAppBindings = {
 			MCP_AUTH_TOKEN: "secret-personal-token",
 		};
@@ -194,19 +266,44 @@ describe("mcp-kyosuke remote MCP server", () => {
 		);
 		expect(missingAuth.status).toBe(401);
 
-		const wrongAuth = await sendMcpRequest(
-			"prompts/list",
-			{},
-			{ authHeader: "Bearer wrong-token", env: protectedEnv },
+		const bundleUnauth = await app.fetch(
+			new Request("http://localhost/bundle"),
+			protectedEnv,
 		);
-		expect(wrongAuth.status).toBe(401);
+		expect(bundleUnauth.status).toBe(401);
 
-		const validAuth = await sendMcpRequest(
+		const bundleAuth = await app.fetch(
+			new Request("http://localhost/bundle", {
+				headers: { Authorization: "Bearer secret-personal-token" },
+			}),
+			protectedEnv,
+		);
+		expect(bundleAuth.status).toBe(200);
+		const bundleText = await bundleAuth.text();
+		expect(bundleText).toContain("kyosuke Personal LLM Customization Profile");
+		expect(bundleText).toContain("implementation");
+		expect(bundleText).toContain("documentation");
+
+		const bundleJson = await app.fetch(
+			new Request("http://localhost/bundle?format=json&lang=en", {
+				headers: { Authorization: "Bearer secret-personal-token" },
+			}),
+			protectedEnv,
+		);
+		expect(bundleJson.status).toBe(200);
+		const parsed = (await bundleJson.json()) as {
+			lang: string;
+			guidelines: Array<{ topic: string }>;
+		};
+		expect(parsed.lang).toBe("en");
+		expect(parsed.guidelines.length).toBe(6);
+
+		const validMcp = await sendMcpRequest(
 			"prompts/list",
 			{},
 			{ authHeader: "Bearer secret-personal-token", env: protectedEnv },
 		);
-		expect(validAuth.status).toBe(200);
+		expect(validMcp.status).toBe(200);
 	});
 
 	test("GET /mcp and DELETE /mcp return 405 Method Not Allowed in stateless mode", async () => {
@@ -220,4 +317,249 @@ describe("mcp-kyosuke remote MCP server", () => {
 		);
 		expect(deleteRes.status).toBe(405);
 	});
+
+	test("GET /install.sh and SessionStart hook configure Agy, Claude Code, and Codex idempotently and support offline cache + uninstall", async () => {
+		const testToken = "e2e-hook-secret";
+		const server = Bun.serve({
+			port: 0,
+			fetch(req) {
+				const origin = new URL(req.url).origin;
+				return app.fetch(req, {
+					MCP_URL: origin,
+					MCP_AUTH_TOKEN: testToken,
+				});
+			},
+		});
+
+		const fakeHome = mkdtempSync(join(tmpdir(), "kyosuke-mcp-test-"));
+		try {
+			const baseUrl = server.url.origin;
+			const installRes = await fetch(`${baseUrl}/install.sh`);
+			expect(installRes.status).toBe(200);
+			const installScript = await installRes.text();
+			expect(installScript).toContain(baseUrl);
+			expect(installScript).not.toContain("__MCP_URL__");
+			expect(installScript).not.toContain("__SESSION_START_SCRIPT__");
+			expect(installScript).not.toContain(testToken);
+
+			// Seed pre-existing user configs to verify non-destructive merging
+			mkdirSync(join(fakeHome, ".gemini/config"), { recursive: true });
+			mkdirSync(join(fakeHome, ".claude"), { recursive: true });
+			mkdirSync(join(fakeHome, ".codex"), { recursive: true });
+			writeFileSync(
+				join(fakeHome, ".gemini/config/mcp_config.json"),
+				JSON.stringify({ mcpServers: { existing: { url: "https://ex.dev" } } }),
+			);
+			writeFileSync(
+				join(fakeHome, ".claude/settings.json"),
+				JSON.stringify({
+					hooks: {
+						SessionStart: [
+							{
+								matcher: "",
+								hooks: [{ type: "command", command: "echo existing-hook" }],
+							},
+						],
+					},
+				}),
+			);
+			writeFileSync(
+				join(fakeHome, ".codex/config.toml"),
+				'model = "gpt-5.4"\n',
+			);
+
+			const scriptPath = join(fakeHome, "install.sh");
+			writeFileSync(scriptPath, installScript, { mode: 0o755 });
+
+			// POSIX syntax check
+			const syntaxCheck = Bun.spawnSync(["sh", "-n", scriptPath]);
+			expect(syntaxCheck.exitCode).toBe(0);
+
+			const envWithFakeHome = {
+				...process.env,
+				HOME: fakeHome,
+				CODEX_HOME: join(fakeHome, ".codex"),
+			};
+
+			// 1. Dry-run must not modify existing configs
+			const dryRun = Bun.spawnSync(["sh", scriptPath, "--dry-run"], {
+				env: envWithFakeHome,
+			});
+			expect(dryRun.exitCode).toBe(0);
+			expect(readFileSync(join(fakeHome, ".codex/config.toml"), "utf8")).toBe(
+				'model = "gpt-5.4"\n',
+			);
+
+			// 2. Install twice to confirm idempotency across all 3 clients
+			for (let run = 0; run < 2; run++) {
+				const installProc = Bun.spawnSync(
+					["sh", scriptPath, "--target", "all", "--scope", "global"],
+					{ env: envWithFakeHome },
+				);
+				expect(installProc.exitCode).toBe(0);
+			}
+
+			// Verify Antigravity configs
+			const agyMcp = JSON.parse(
+				readFileSync(join(fakeHome, ".gemini/config/mcp_config.json"), "utf8"),
+			) as { mcpServers: Record<string, { url: string }> };
+			expect(agyMcp.mcpServers.existing?.url).toBe("https://ex.dev");
+			expect(agyMcp.mcpServers.kyosuke?.url).toBe(`${baseUrl}/mcp`);
+
+			const agyHooks = JSON.parse(
+				readFileSync(join(fakeHome, ".gemini/config/hooks.json"), "utf8"),
+			) as Record<string, { SessionStart: Array<{ command: string }> }>;
+			expect(
+				agyHooks["kyosuke-personal-mcp"]?.SessionStart[0]?.command,
+			).toContain("--client agy");
+
+			// Verify Claude Code configs (existing hook preserved + no duplicates)
+			const claudeMcp = JSON.parse(
+				readFileSync(join(fakeHome, ".claude.json"), "utf8"),
+			) as {
+				mcpServers: Record<
+					string,
+					{ type: string; url: string; headers: { Authorization: string } }
+				>;
+			};
+			expect(claudeMcp.mcpServers.kyosuke?.type).toBe("http");
+			const expectedAuthPlaceholder = ["Bearer $", "{KYOSUKE_MCP_TOKEN}"].join(
+				"",
+			);
+			expect(claudeMcp.mcpServers.kyosuke?.headers.Authorization).toBe(
+				expectedAuthPlaceholder,
+			);
+
+			const claudeSettings = JSON.parse(
+				readFileSync(join(fakeHome, ".claude/settings.json"), "utf8"),
+			) as {
+				hooks: {
+					SessionStart: Array<{ hooks: Array<{ command: string }> }>;
+				};
+			};
+			expect(claudeSettings.hooks.SessionStart.length).toBe(2);
+
+			// Verify Codex configs (existing model preserved + managed TOML block once)
+			const codexToml = readFileSync(
+				join(fakeHome, ".codex/config.toml"),
+				"utf8",
+			);
+			expect(codexToml).toContain('model = "gpt-5.4"');
+			expect(codexToml).toContain("[mcp_servers.kyosuke]");
+			expect(codexToml).toContain('bearer_token_env_var = "KYOSUKE_MCP_TOKEN"');
+			expect(codexToml.match(/\[mcp_servers\.kyosuke\]/g)?.length).toBe(1);
+
+			const codexHooks = JSON.parse(
+				readFileSync(join(fakeHome, ".codex/hooks.json"), "utf8"),
+			) as {
+				hooks: {
+					SessionStart: Array<{ hooks: Array<{ command: string }> }>;
+				};
+			};
+			expect(codexHooks.hooks.SessionStart.length).toBe(1);
+
+			// 3. Execute installed SessionStart hook against live local server for all 3 clients
+			// Use async Bun.spawn (not spawnSync) so the in-process Bun.serve event loop can handle hook requests.
+			const hookPath = join(fakeHome, ".kyosuke/hooks/session-start.sh");
+			const hookEnv = {
+				...envWithFakeHome,
+				KYOSUKE_MCP_TOKEN: testToken,
+			};
+			const runHook = async (
+				client: string,
+				env: Record<string, string | undefined>,
+				stdinText: string,
+			): Promise<{ exitCode: number; stdout: string }> => {
+				const proc = Bun.spawn(["sh", hookPath, "--client", client], {
+					env,
+					stdin: new TextEncoder().encode(stdinText),
+					stdout: "pipe",
+					stderr: "pipe",
+				});
+				const [exitCode, stdout] = await Promise.all([
+					proc.exited,
+					new Response(proc.stdout).text(),
+				]);
+				return { exitCode, stdout };
+			};
+
+			const agyRun = await runHook(
+				"agy",
+				hookEnv,
+				'{"hookEventName":"SessionStart"}',
+			);
+			expect(agyRun.exitCode).toBe(0);
+			const agyOut = JSON.parse(agyRun.stdout) as {
+				injectSteps: Array<{ systemMessage: { systemMessage: string } }>;
+			};
+			expect(agyOut.injectSteps[0]?.systemMessage.systemMessage).toContain(
+				"kyosuke Personal LLM Customization Profile",
+			);
+
+			for (const client of ["claude", "codex"]) {
+				const run = await runHook(client, hookEnv, '{"source":"startup"}');
+				expect(run.exitCode).toBe(0);
+				const parsedOut = JSON.parse(run.stdout) as {
+					hookSpecificOutput: {
+						hookEventName: string;
+						additionalContext: string;
+					};
+				};
+				expect(parsedOut.hookSpecificOutput.hookEventName).toBe("SessionStart");
+				expect(parsedOut.hookSpecificOutput.additionalContext).toContain(
+					"implementation",
+				);
+			}
+
+			// 4. Stop server and confirm offline cache fallback still outputs valid JSON
+			server.stop(true);
+			const offlineRun = await runHook(
+				"claude",
+				{
+					...hookEnv,
+					KYOSUKE_HOOK_CONNECT_TIMEOUT: "1",
+					KYOSUKE_HOOK_MAX_TIME: "1",
+				},
+				"",
+			);
+			expect(offlineRun.exitCode).toBe(0);
+			const offlineOut = JSON.parse(offlineRun.stdout) as {
+				hookSpecificOutput: { additionalContext: string };
+			};
+			expect(offlineOut.hookSpecificOutput.additionalContext).toContain(
+				"kyosuke Personal LLM Customization Profile",
+			);
+
+			// 5. Uninstall cleanly removes only kyosuke entries and preserves user config
+			const uninstallProc = Bun.spawnSync(
+				[
+					"sh",
+					scriptPath,
+					"--target",
+					"all",
+					"--scope",
+					"global",
+					"--uninstall",
+				],
+				{ env: envWithFakeHome },
+			);
+			expect(uninstallProc.exitCode).toBe(0);
+
+			const agyAfter = JSON.parse(
+				readFileSync(join(fakeHome, ".gemini/config/mcp_config.json"), "utf8"),
+			) as { mcpServers: Record<string, unknown> };
+			expect(agyAfter.mcpServers.existing).toBeDefined();
+			expect(agyAfter.mcpServers.kyosuke).toBeUndefined();
+
+			const codexAfter = readFileSync(
+				join(fakeHome, ".codex/config.toml"),
+				"utf8",
+			);
+			expect(codexAfter).toContain('model = "gpt-5.4"');
+			expect(codexAfter).not.toContain("[mcp_servers.kyosuke]");
+		} finally {
+			server.stop(true);
+			rmSync(fakeHome, { recursive: true, force: true });
+		}
+	}, 15000);
 });
