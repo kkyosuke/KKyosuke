@@ -8,15 +8,18 @@ This project requires `cloudflared` to be installed.
 brew install cloudflare/cloudflare/cloudflared
 ```
 
-## Homepage & Docs
+## Homepage & Docs (`kyosuke.dev`)
 
-`ai.kyosuke.dev` serves kyosuke's bilingual homepage and in-site guideline/setup reader alongside the GitHub PR review agent and Slack assistant:
+`service/agent` serves kyosuke's bilingual multi-page portfolio and in-site Engineering Handbook (`kyosuke.dev`):
 
-- `/` — Bilingual (JA/EN) homepage (profile, services, repositories, Personal MCP guide, docs index)
-- `/docs/:lang/:slug` — Development guidelines reader (`commit`, `issue`, `pull-request`, `review`)
-- `/setup/:slug` — Environment setup memo reader (`mac`, `neovim`, `nvm`, `firebase`)
+- `/` — Bilingual (JA/EN) top hub (profile, 6 services preview, work offerings, guidelines)
+- `/about` — Bio, career timeline, skills (`skills.toml`), engineering principles, contact links
+- `/products` & `/products/:slug` — Services & products catalog (`ai pal`, `ADeT X`, `Usagi`, `Tora`, `Gutara games`, `TenPla`) + OSS
+- `/work` — Work With Me offerings (Development, IT Advisory, Claude Code & AI Workshops) + contact
+- `/docs` — Engineering Handbook index (`/docs/:lang/:slug` guidelines and `/docs/setup/:slug` setup memos)
+- Legacy 301 redirects: `/:lang/code/:slug` → `/docs/:lang/:slug`, `/setup/:slug` → `/docs/setup/:slug`
 
-To update profile text, career history, services, or links, edit `src/data/profile.ts`.
+To update profile, products, or work menus, edit `src/data/profile.ts`, `src/data/products.ts`, and `src/data/work.ts`.
 
 ## Development
 
