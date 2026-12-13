@@ -58,22 +58,33 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 				expect(html).toContain("<!DOCTYPE html>");
 				expect(html).not.toContain("ai.kyosuke.dev");
 
-				for (const match of html.matchAll(/(?:href|src)="(\/[^"#]*)/g)) {
+				for (const match of html.matchAll(
+					/(?:href|src|data-vim-index-url)="(\/[^"#]*)/g,
+				)) {
 					if (match[1]) {
 						discoveredInternalLinks.add(match[1]);
 					}
 				}
 			}
 
-			// Every single internal link (HTML routes + versioned CSS & JS) must resolve with 200
-			expect(
-				[...discoveredInternalLinks].some((link) =>
-					link.startsWith("/jiku-runtime.js?v="),
-				),
-			).toBe(true);
+			// Every single internal link (HTML routes + versioned CSS, JS, and lazy JSON index) must resolve with 200
+			for (const prefix of [
+				"/boot.js?v=",
+				"/vim-app.js?v=",
+				"/vim-index.json?v=",
+				"/hero-spotlight.js?v=",
+				"/contact-form.js?v=",
+				"/jiku-runtime.js?v=",
+			]) {
+				expect(
+					[...discoveredInternalLinks].some((link) => link.startsWith(prefix)),
+				).toBe(true);
+			}
 			for (const link of discoveredInternalLinks) {
 				const res = await fetch(`${baseUrl}${link}`);
 				expect(res.status).toBe(200);
+				expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+				expect(res.headers.get("x-frame-options")).toBe("DENY");
 			}
 
 			// Verify live 301 redirect chains follow through to HTTP 200

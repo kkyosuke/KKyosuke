@@ -10,6 +10,17 @@ export const ASSET_IMMUTABLE_CACHE_CONTROL =
 export const ASSET_REVALIDATE_CACHE_CONTROL =
 	"public, max-age=300, must-revalidate";
 export const FAVICON_CACHE_CONTROL = "public, max-age=86400";
+export const HTML_PUBLIC_CACHE_CONTROL =
+	"public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+export const NO_STORE_CACHE_CONTROL = "no-store";
+export const PRIVATE_NO_STORE_CACHE_CONTROL = "private, no-store";
+
+export const BOOT_JS_PATH = "/boot.js";
+export const VIM_APP_JS_PATH = "/vim-app.js";
+export const VIM_INDEX_JSON_PATH = "/vim-index.json";
+export const HERO_SPOTLIGHT_JS_PATH = "/hero-spotlight.js";
+export const CONTACT_FORM_JS_PATH = "/contact-form.js";
+
 export const ACCELHACK_URL = "https://www.accelhack.com";
 export const CONTACT_EMAIL = `contact@${DEFAULT_SITE_DOMAIN}`;
 export const CONTACT_EMAIL_HREF = `mailto:${CONTACT_EMAIL}`;

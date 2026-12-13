@@ -5,7 +5,16 @@ import { GUIDELINE_CATALOG, SETUP_CATALOG } from "../src/data/docs";
 import { PRODUCTS } from "../src/data/products";
 import { escapeHtml } from "../src/lib/html";
 import {
+	BOOT_JS,
+	BOOT_JS_HREF,
+	BOOT_JS_VERSION,
+	CONTACT_FORM_JS,
+	CONTACT_FORM_JS_HREF,
+	CONTACT_FORM_JS_VERSION,
 	FAVICON_SVG,
+	HERO_SPOTLIGHT_JS,
+	HERO_SPOTLIGHT_JS_HREF,
+	HERO_SPOTLIGHT_JS_VERSION,
 	JIKU_CSS,
 	JIKU_CSS_HREF,
 	JIKU_CSS_VERSION,
@@ -14,6 +23,12 @@ import {
 	JIKU_RUNTIME_VERSION,
 	STYLES_CSS,
 	STYLES_VERSION,
+	VIM_APP_JS,
+	VIM_APP_JS_HREF,
+	VIM_APP_JS_VERSION,
+	VIM_INDEX_HREF,
+	VIM_INDEX_JSON,
+	VIM_INDEX_VERSION,
 } from "../src/views/assets";
 import { describe, expect, test } from "bun:test";
 
@@ -84,6 +99,7 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		// Health
 		const healthRes = await app.fetch(new Request("http://localhost/health"));
 		expect(healthRes.status).toBe(200);
+		expect(healthRes.headers.get("cache-control")).toBe("no-store");
 		expect(await healthRes.json()).toEqual({
 			status: "ok",
 			service: "kyosuke-dev",
@@ -286,14 +302,42 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		).toBe(404);
 	});
 
-	test("embeds valid Vim motion enhancements, Option A which-key, Live Grep JSON index, Jiku outline, and syntactically valid inline scripts", async () => {
-		const homeHtml = await (
-			await app.fetch(new Request("http://localhost/"))
-		).text();
+	test("serves externalized Vim scripts, lazy /vim-index.json corpus, Jiku outline, and zero inline executable scripts", async () => {
+		const homeRes = await app.fetch(new Request("http://localhost/"));
+		expect(homeRes.status).toBe(200);
+		expect(homeRes.headers.get("cache-control")).toBe(
+			"public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+		);
+		expect(homeRes.headers.get("x-frame-options")).toBe("DENY");
+		expect(homeRes.headers.get("x-content-type-options")).toBe("nosniff");
+		expect(homeRes.headers.get("referrer-policy")).toBe(
+			"strict-origin-when-cross-origin",
+		);
+		expect(homeRes.headers.get("permissions-policy")).toContain("camera=()");
+		const homeCsp = homeRes.headers.get("content-security-policy") ?? "";
+		expect(homeCsp).toContain("script-src 'self'");
+		expect(homeCsp).not.toContain("script-src 'self' 'unsafe-inline'");
+		expect(homeCsp).not.toContain("challenges.cloudflare.com");
 
+		const homeHtml = await homeRes.text();
+		expect(Buffer.byteLength(homeHtml)).toBeLessThan(65_000);
 		expect(homeHtml).toContain(
 			'<meta name="view-transition" content="same-origin" />',
 		);
+		expect(homeHtml).toContain(`<script src="${BOOT_JS_HREF}"></script>`);
+		expect(homeHtml).toContain(
+			`<script defer src="${VIM_APP_JS_HREF}"></script>`,
+		);
+		expect(homeHtml).toContain(
+			`<script defer src="${HERO_SPOTLIGHT_JS_HREF}"></script>`,
+		);
+		expect(homeHtml).toContain(`data-vim-index-url="${VIM_INDEX_HREF}"`);
+		expect(homeHtml).not.toContain('id="vim-palette-data"');
+		expect(homeHtml).not.toContain('id="vim-grep-data"');
+		expect(homeHtml).not.toMatch(
+			/<script(?![^>]*\bsrc=)(?![^>]*type="application\/json")[^>]*>[\s\S]*?<\/script>/i,
+		);
+
 		expect(homeHtml).toContain('id="nav-about"');
 		expect(homeHtml).toContain('id="nav-products"');
 		expect(homeHtml).toContain('id="nav-work"');
@@ -316,63 +360,58 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		expect(homeHtml).toContain('data-open-flash="true"');
 		expect(homeHtml).toContain('data-open-whichkey="true"');
 
-		const jsonMatch = homeHtml.match(
-			/<script type="application\/json" id="vim-palette-data">([\s\S]*?)<\/script>/,
+		const indexRes = await app.fetch(
+			new Request(`http://localhost${VIM_INDEX_HREF}`),
 		);
-		expect(jsonMatch?.[1]).toBeTruthy();
-		const entries = JSON.parse(jsonMatch?.[1] ?? "[]") as Array<{
-			id: string;
-			href?: string;
-			docSlug?: string;
-		}>;
-		expect(entries.length).toBeGreaterThanOrEqual(
+		expect(indexRes.status).toBe(200);
+		expect(indexRes.headers.get("content-type")).toContain("application/json");
+		expect(indexRes.headers.get("cache-control")).toBe(
+			"public, max-age=31536000, immutable",
+		);
+		const indexPayload = (await indexRes.json()) as {
+			entries: Array<{ id: string; href?: string; docSlug?: string }>;
+			grep: Array<{
+				path: string;
+				section: string;
+				badge: string;
+				title: string;
+				snippet: string;
+				href: string;
+			}>;
+		};
+		expect(indexPayload.entries.length).toBeGreaterThanOrEqual(
 			5 + PRODUCTS.length + GUIDELINE_CATALOG.length + SETUP_CATALOG.length + 2,
 		);
-		expect(entries.some((entry) => entry.href === "/products/usagi")).toBe(
-			true,
-		);
-		expect(entries.some((entry) => entry.href === "/products/adet-x")).toBe(
-			true,
-		);
-		expect(entries.some((entry) => entry.docSlug === "commit")).toBe(true);
-		expect(entries.some((entry) => entry.docSlug === "workflow")).toBe(true);
-		expect(entries.some((entry) => entry.href === "/docs/setup/neovim")).toBe(
-			true,
-		);
-
-		const grepMatch = homeHtml.match(
-			/<script type="application\/json" id="vim-grep-data">([\s\S]*?)<\/script>/,
-		);
-		expect(grepMatch?.[1]).toBeTruthy();
-		const grepEntries = JSON.parse(grepMatch?.[1] ?? "[]") as Array<{
-			path: string;
-			section: string;
-			badge: string;
-			title: string;
-			snippet: string;
-			href: string;
-		}>;
-		expect(grepEntries.length).toBeGreaterThan(40);
 		expect(
-			grepEntries.some((entry) => entry.href.startsWith("/docs/ja/workflow#")),
+			indexPayload.entries.some((entry) => entry.href === "/products/usagi"),
 		).toBe(true);
-		expect(grepEntries.some((entry) => entry.href === "/products/adet-x")).toBe(
-			true,
-		);
-
-		const inlineScripts = [
-			...homeHtml.matchAll(/<script>([\s\S]*?)<\/script>/g),
-		];
-		expect(inlineScripts.length).toBeGreaterThanOrEqual(3);
-		for (const match of inlineScripts) {
-			const code = match[1] ?? "";
-			expect(() => new Function(code)).not.toThrow();
-		}
+		expect(
+			indexPayload.entries.some((entry) => entry.href === "/products/adet-x"),
+		).toBe(true);
+		expect(
+			indexPayload.entries.some((entry) => entry.docSlug === "commit"),
+		).toBe(true);
+		expect(
+			indexPayload.entries.some((entry) => entry.docSlug === "workflow"),
+		).toBe(true);
+		expect(
+			indexPayload.entries.some((entry) => entry.href === "/docs/setup/neovim"),
+		).toBe(true);
+		expect(indexPayload.grep.length).toBeGreaterThan(40);
+		expect(
+			indexPayload.grep.some((entry) =>
+				entry.href.startsWith("/docs/ja/workflow#"),
+			),
+		).toBe(true);
+		expect(
+			indexPayload.grep.some((entry) => entry.href === "/products/adet-x"),
+		).toBe(true);
 
 		// Docs reader IDE enhancements integrated cleanly alongside Jiku renderer
 		const workflowHtml = await (
 			await app.fetch(new Request("http://localhost/docs/ja/workflow"))
 		).text();
+		expect(workflowHtml).toContain('data-doc-route="true"');
 		expect(workflowHtml).toContain(
 			'class="container reader-layout has-outline"',
 		);
@@ -433,7 +472,9 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 			expect(html).toContain('action="/api/contact"');
 			expect(html).toContain('enctype="multipart/form-data"');
 			expect(html).not.toContain("novalidate");
-			expect(html).toContain("form.noValidate = true");
+			expect(html).toContain(
+				`<script defer src="${CONTACT_FORM_JS_HREF}"></script>`,
+			);
 			expect(html).toContain("data-contact-form");
 			expect(html).toContain('name="name"');
 			expect(html).toContain('name="email"');
@@ -444,22 +485,23 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 			expect(html).toContain("aria-describedby=");
 			expect(html).not.toContain('class="cf-turnstile"');
 			expect(html).not.toContain("challenges.cloudflare.com/turnstile");
-
-			const pageScripts = [
-				...(html ?? "").matchAll(/<script>([\s\S]*?)<\/script>/g),
-			];
-			expect(pageScripts.length).toBeGreaterThanOrEqual(3);
-			for (const match of pageScripts) {
-				expect(() => new Function(match[1] ?? "")).not.toThrow();
-			}
+			expect(html).not.toMatch(
+				/<script(?![^>]*\bsrc=)(?![^>]*type="application\/json")[^>]*>[\s\S]*?<\/script>/i,
+			);
 		}
 
+		expect(CONTACT_FORM_JS).toContain("form.noValidate = true");
 		expect(homeHtml).not.toContain("data-contact-form");
+		expect(homeHtml).not.toContain("/contact-form.js");
 
-		// SSR English form & ?contact=sent confirmation banner work without JavaScript
-		const workEnSentHtml = await (
-			await app.fetch(new Request("http://localhost/work?lang=en&contact=sent"))
-		).text();
+		// SSR English form & ?contact=sent confirmation banner work without JavaScript and disable public caching
+		const workEnSentRes = await app.fetch(
+			new Request("http://localhost/work?lang=en&contact=sent"),
+		);
+		expect(workEnSentRes.headers.get("cache-control")).toBe(
+			"private, no-store",
+		);
+		const workEnSentHtml = await workEnSentRes.text();
 		expect(workEnSentHtml).toContain(
 			'<input type="hidden" name="lang" value="en" data-contact-lang />',
 		);
@@ -469,33 +511,67 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		);
 		expect(workEnSentHtml).toContain("Your inquiry has been sent.");
 
-		const aboutJaSentHtml = await (
-			await app.fetch(new Request("http://localhost/about?contact=sent"))
-		).text();
+		const aboutJaSentRes = await app.fetch(
+			new Request("http://localhost/about?contact=sent"),
+		);
+		expect(aboutJaSentRes.headers.get("cache-control")).toBe(
+			"private, no-store",
+		);
+		const aboutJaSentHtml = await aboutJaSentRes.text();
 		expect(aboutJaSentHtml).toContain(
 			'data-contact-status data-state="success"',
 		);
 		expect(aboutJaSentHtml).toContain("お問い合わせを受け付けました。");
 
-		// Turnstile widget renders only when both site and secret keys are present (and never leaks secret)
-		const turnstileWorkHtml = await (
-			await app.fetch(new Request("http://localhost/work"), {
-				TURNSTILE_SITE_KEY: "0x4AAAAA_PUBLIC_KEY",
-				TURNSTILE_SECRET_KEY: "0x4AAAAA_SUPER_SECRET",
-			})
-		).text();
-		expect(turnstileWorkHtml).toContain('class="cf-turnstile"');
-		expect(turnstileWorkHtml).toContain('data-sitekey="0x4AAAAA_PUBLIC_KEY"');
-		expect(turnstileWorkHtml).toContain(
-			"https://challenges.cloudflare.com/turnstile/v0/api.js",
-		);
-		expect(turnstileWorkHtml).not.toContain("0x4AAAAA_SUPER_SECRET");
+		// Turnstile widget renders and widens CSP only when both site and secret keys are present (and never leaks secret)
+		const turnstileEnv = {
+			TURNSTILE_SITE_KEY: "0x4AAAAA_PUBLIC_KEY",
+			TURNSTILE_SECRET_KEY: "0x4AAAAA_SUPER_SECRET",
+		};
+		for (const route of ["/work", "/about"]) {
+			const turnstileRes = await app.fetch(
+				new Request(`http://localhost${route}`),
+				turnstileEnv,
+			);
+			const turnstileCsp =
+				turnstileRes.headers.get("content-security-policy") ?? "";
+			expect(turnstileCsp).toContain(
+				"script-src 'self' https://challenges.cloudflare.com",
+			);
+			expect(turnstileCsp).toContain(
+				"connect-src 'self' https://challenges.cloudflare.com",
+			);
+			expect(turnstileCsp).toContain(
+				"frame-src https://challenges.cloudflare.com",
+			);
+			const turnstileHtml = await turnstileRes.text();
+			expect(turnstileHtml).toContain('class="cf-turnstile"');
+			expect(turnstileHtml).toContain('data-sitekey="0x4AAAAA_PUBLIC_KEY"');
+			expect(turnstileHtml).toContain(
+				"https://challenges.cloudflare.com/turnstile/v0/api.js",
+			);
+			expect(turnstileHtml).not.toContain("0x4AAAAA_SUPER_SECRET");
+		}
 
-		const halfConfiguredTurnstileHtml = await (
-			await app.fetch(new Request("http://localhost/about"), {
+		// Non-Turnstile routes keep strict CSP even when Turnstile env bindings are present
+		const homeWithTurnstileEnv = await app.fetch(
+			new Request("http://localhost/"),
+			turnstileEnv,
+		);
+		expect(
+			homeWithTurnstileEnv.headers.get("content-security-policy"),
+		).not.toContain("challenges.cloudflare.com");
+
+		const halfConfiguredRes = await app.fetch(
+			new Request("http://localhost/about"),
+			{
 				TURNSTILE_SITE_KEY: "0x4AAAAA_PUBLIC_KEY",
-			})
-		).text();
+			},
+		);
+		expect(
+			halfConfiguredRes.headers.get("content-security-policy"),
+		).not.toContain("challenges.cloudflare.com");
+		const halfConfiguredTurnstileHtml = await halfConfiguredRes.text();
 		expect(halfConfiguredTurnstileHtml).not.toContain('class="cf-turnstile"');
 		expect(halfConfiguredTurnstileHtml).not.toContain(
 			"challenges.cloudflare.com/turnstile",
@@ -1191,6 +1267,75 @@ describe("Web scenario: legacy redirects, asset caching, and Worker env override
 		expect(versionedRuntime.headers.get("cache-control")).toBe(
 			"public, max-age=31536000, immutable",
 		);
+
+		const staticAssetSpecs: Array<{
+			path: string;
+			version: string;
+			contentType: string;
+			body: string;
+		}> = [
+			{
+				path: "/boot.js",
+				version: BOOT_JS_VERSION,
+				contentType: "text/javascript",
+				body: BOOT_JS,
+			},
+			{
+				path: "/vim-app.js",
+				version: VIM_APP_JS_VERSION,
+				contentType: "text/javascript",
+				body: VIM_APP_JS,
+			},
+			{
+				path: "/vim-index.json",
+				version: VIM_INDEX_VERSION,
+				contentType: "application/json",
+				body: VIM_INDEX_JSON,
+			},
+			{
+				path: "/hero-spotlight.js",
+				version: HERO_SPOTLIGHT_JS_VERSION,
+				contentType: "text/javascript",
+				body: HERO_SPOTLIGHT_JS,
+			},
+			{
+				path: "/contact-form.js",
+				version: CONTACT_FORM_JS_VERSION,
+				contentType: "text/javascript",
+				body: CONTACT_FORM_JS,
+			},
+		];
+
+		for (const asset of staticAssetSpecs) {
+			const unversioned = await app.fetch(
+				new Request(`http://localhost${asset.path}`),
+			);
+			expect(unversioned.status).toBe(200);
+			expect(unversioned.headers.get("content-type")).toContain(
+				asset.contentType,
+			);
+			expect(unversioned.headers.get("x-content-type-options")).toBe("nosniff");
+			expect(unversioned.headers.get("cache-control")).toBe(
+				"public, max-age=300, must-revalidate",
+			);
+			expect(await unversioned.text()).toBe(asset.body);
+
+			const versioned = await app.fetch(
+				new Request(`http://localhost${asset.path}?v=${asset.version}`),
+			);
+			expect(versioned.status).toBe(200);
+			expect(versioned.headers.get("cache-control")).toBe(
+				"public, max-age=31536000, immutable",
+			);
+
+			const staleVersioned = await app.fetch(
+				new Request(`http://localhost${asset.path}?v=stale`),
+			);
+			expect(staleVersioned.status).toBe(200);
+			expect(staleVersioned.headers.get("cache-control")).toBe(
+				"public, max-age=300, must-revalidate",
+			);
+		}
 
 		const faviconRes = await app.fetch(
 			new Request("http://localhost/favicon.ico"),

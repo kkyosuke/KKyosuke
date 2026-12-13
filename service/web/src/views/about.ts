@@ -7,6 +7,7 @@ import {
 	PROFILE,
 } from "../data/profile";
 import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
+import { CONTACT_FORM_JS_HREF } from "./assets";
 import {
 	renderBilingual,
 	renderContactCards,
@@ -390,6 +391,9 @@ export function renderAboutPage(
 		bufferName: "kyosuke/about.md",
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
-		extraScripts: renderContactFormScript(options.turnstileSiteKey),
+		extraScripts: renderContactFormScript(
+			CONTACT_FORM_JS_HREF,
+			options.turnstileSiteKey,
+		),
 	});
 }

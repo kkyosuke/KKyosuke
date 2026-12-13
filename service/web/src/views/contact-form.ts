@@ -373,14 +373,8 @@ function renderContactFormSubmitJs(): string {
 			}`;
 }
 
-export function renderContactFormScript(turnstileSiteKey?: string): string {
-	const turnstileTag = turnstileSiteKey
-		? '\n\t<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>'
-		: "";
-
-	return `${turnstileTag}
-	<script>
-		(function () {
+export function buildContactFormJs(): string {
+	return `(function () {
 			var forms = document.querySelectorAll("[data-contact-form]");
 			if (!forms.length) return;
 			var fallbackEmail = ${JSON.stringify(CONTACT_EMAIL)};
@@ -402,6 +396,16 @@ export function renderContactFormScript(turnstileSiteKey?: string): string {
 					attributeFilter: ["data-lang"]
 				});
 			}
-		})();
-	</script>`;
+		})();`;
+}
+
+export function renderContactFormScript(
+	scriptHref: string,
+	turnstileSiteKey?: string,
+): string {
+	const turnstileTag = turnstileSiteKey
+		? '\n\t<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>'
+		: "";
+
+	return `${turnstileTag}\n\t<script defer src="${escapeHtml(scriptHref)}"></script>`;
 }

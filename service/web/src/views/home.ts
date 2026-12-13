@@ -10,6 +10,7 @@ import {
 import { PROFILE } from "../data/profile";
 import { WORK_DATA } from "../data/work";
 import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
+import { HERO_SPOTLIGHT_JS_HREF } from "./assets";
 import {
 	renderBilingual,
 	renderGuidelineCards,
@@ -333,6 +334,6 @@ export function renderHomePage(
 		bufferName: PROFILE.domain,
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
-		extraScripts: renderHeroSpotlightScript(),
+		extraScripts: renderHeroSpotlightScript(HERO_SPOTLIGHT_JS_HREF),
 	});
 }

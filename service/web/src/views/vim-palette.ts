@@ -8,6 +8,7 @@ import {
 import { PRODUCTS } from "../data/products";
 import { PROFILE } from "../data/profile";
 import { extractJikuSections } from "../lib/doc-index";
+import { escapeHtml } from "../lib/html";
 
 export interface VimPaletteEntry {
 	id: string;
@@ -237,15 +238,18 @@ export function buildVimGrepEntries(): readonly VimGrepEntry[] {
 	return corpus;
 }
 
-function serializeJsonForScript(data: unknown): string {
-	return JSON.stringify(data)
-		.replace(/</g, "\\u003c")
-		.replace(/>/g, "\\u003e")
-		.replace(/&/g, "\\u0026");
+export interface VimIndexPayload {
+	entries: readonly VimPaletteEntry[];
+	grep: readonly VimGrepEntry[];
 }
 
-const PALETTE_JSON = serializeJsonForScript(buildVimPaletteEntries());
-const GREP_JSON = serializeJsonForScript(buildVimGrepEntries());
+export function buildVimIndexJson(): string {
+	const payload: VimIndexPayload = {
+		entries: buildVimPaletteEntries(),
+		grep: buildVimGrepEntries(),
+	};
+	return JSON.stringify(payload);
+}
 
 function renderInPageSearchHtml(): string {
 	return `
@@ -346,9 +350,9 @@ function renderFlashLayerHtml(): string {
 /**
  * Render the hidden Noice `:` command bar, Telescope fuzzy finder & Live Grep modal,
  * in-page `/` search bar, Option A `which-key.nvim` dialog, `flash.nvim` jump layer,
- * bottom-left Vim echo statusline toast, `showcmd` HUD, Zen exit button, and embedded JSON indices.
+ * bottom-left Vim echo statusline toast, `showcmd` HUD, Zen exit button, and lazy JSON index URL.
  */
-export function renderVimPaletteHtml(): string {
+export function renderVimPaletteHtml(indexHref: string): string {
 	return `
 	<div id="vim-echo-toast" class="vim-echo-toast" role="status" aria-live="polite" hidden>
 		<span class="vim-echo-prefix" aria-hidden="true">:</span>
@@ -371,6 +375,7 @@ export function renderVimPaletteHtml(): string {
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="vim-palette-title"
+		data-vim-index-url="${escapeHtml(indexHref)}"
 		hidden
 	>
 		<div class="vim-palette-dialog" data-palette-mode="command">
@@ -431,8 +436,5 @@ export function renderVimPaletteHtml(): string {
 				</div>
 			</div>
 		</div>
-	</div>
-
-	<script type="application/json" id="vim-palette-data">${PALETTE_JSON}</script>
-	<script type="application/json" id="vim-grep-data">${GREP_JSON}</script>`;
+	</div>`;
 }

@@ -1,6 +1,9 @@
 import type { Context } from "hono";
 import { resolveLang, type SupportedLang } from "../../../shared/lang";
-import { CONTACT_MAX_BODY_BYTES } from "../config/constants";
+import {
+	CONTACT_MAX_BODY_BYTES,
+	NO_STORE_CACHE_CONTROL,
+} from "../config/constants";
 import { resolveContactEnv, type WebAppBindings } from "../config/env";
 import {
 	buildForbiddenOriginOutcome,
@@ -228,7 +231,7 @@ function resolvePostRedirectUrl(raw: RawContactSubmission): string {
 export async function handleContactSubmit(
 	context: Context<{ Bindings: WebAppBindings }>,
 ): Promise<Response> {
-	context.header("Cache-Control", "no-store");
+	context.header("Cache-Control", NO_STORE_CACHE_CONTROL);
 	const contactEnv = resolveContactEnv(context.env);
 	const request = context.req.raw;
 
