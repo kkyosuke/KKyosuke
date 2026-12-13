@@ -26,6 +26,7 @@ import {
 	type SetupTopic,
 	type SupportedLang,
 } from "./manifest";
+import { buildSkillArtifacts, type GeneratedSkillFile } from "./skills-build";
 
 export const REPO_ROOT = resolve(import.meta.dir, "../../..");
 
@@ -68,6 +69,9 @@ export interface BuildArtifacts {
 	webJikuCss: string;
 	webJikuRuntimeJs: string;
 	mcpDocsJson: string;
+	skillsBundleJson: string;
+	skillFiles: readonly GeneratedSkillFile[];
+	skillCount: number;
 	docCount: number;
 	runtimeModules: readonly string[];
 }
@@ -487,14 +491,26 @@ export async function buildAllArtifacts(): Promise<BuildArtifacts> {
 		loadedDocs,
 		docsByKey,
 	);
-	const { webJikuCss, webJikuRuntimeJs, runtimeModules } =
-		await bundleJikuRuntime(flags);
+	const jaGuidelineMarkdownByTopic = Object.fromEntries(
+		Object.entries(mcpPayload.guidelines.ja).map(([topic, doc]) => [
+			topic,
+			doc.markdown,
+		]),
+	) as Record<GuidelineTopic, string>;
+	const [{ webJikuCss, webJikuRuntimeJs, runtimeModules }, skillArtifacts] =
+		await Promise.all([
+			bundleJikuRuntime(flags),
+			buildSkillArtifacts(REPO_ROOT, jaGuidelineMarkdownByTopic),
+		]);
 
 	return {
 		webDocsJson: `${JSON.stringify(webPayload, null, "\t")}\n`,
 		webJikuCss,
 		webJikuRuntimeJs,
 		mcpDocsJson: `${JSON.stringify(mcpPayload, null, "\t")}\n`,
+		skillsBundleJson: skillArtifacts.skillsBundleJson,
+		skillFiles: skillArtifacts.generatedFiles,
+		skillCount: skillArtifacts.skillCount,
 		docCount: loadedDocs.length,
 		runtimeModules,
 	};
@@ -508,6 +524,10 @@ export const OUTPUT_FILES = {
 		"service/web/src/generated/jiku-runtime.txt",
 	),
 	mcpDocsJson: join(REPO_ROOT, "service/shared/generated/jiku-docs.json"),
+	skillsBundleJson: join(
+		REPO_ROOT,
+		"service/shared/generated/skills-bundle.json",
+	),
 } as const;
 
 async function writeOrCheckFile(
@@ -537,6 +557,11 @@ async function main(): Promise<void> {
 		[OUTPUT_FILES.webJikuCss, artifacts.webJikuCss],
 		[OUTPUT_FILES.webJikuRuntimeJs, artifacts.webJikuRuntimeJs],
 		[OUTPUT_FILES.mcpDocsJson, artifacts.mcpDocsJson],
+		[OUTPUT_FILES.skillsBundleJson, artifacts.skillsBundleJson],
+		...artifacts.skillFiles.map((file): [string, string] => [
+			file.absolutePath,
+			file.content,
+		]),
 	];
 
 	const drifted: string[] = [];
@@ -549,7 +574,7 @@ async function main(): Promise<void> {
 
 	if (checkOnly && drifted.length > 0) {
 		console.error(
-			`Generated Jiku artifacts are out of date:\n${drifted.map((f) => `  - ${f}`).join("\n")}\nRun: cd tools/jiku && bun run generate`,
+			`Generated Jiku/Skills artifacts are out of date:\n${drifted.map((f) => `  - ${f}`).join("\n")}\nRun: cd tools/jiku && bun run generate`,
 		);
 		process.exit(1);
 	}
@@ -562,7 +587,7 @@ async function main(): Promise<void> {
 		.join("\n  ");
 
 	console.log(
-		`[jiku] ${checkOnly ? "Verified" : "Generated"} ${artifacts.docCount} docs (runtime modules: ${artifacts.runtimeModules.length}):\n  ${summary}`,
+		`[jiku] ${checkOnly ? "Verified" : "Generated"} ${artifacts.docCount} docs & ${artifacts.skillCount} skills (runtime modules: ${artifacts.runtimeModules.length}):\n  ${summary}`,
 	);
 }
 
