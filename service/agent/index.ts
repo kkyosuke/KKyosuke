@@ -4,11 +4,12 @@ import type { SlackEdgeAppEnv } from "slack-cloudflare-workers";
 import type { CustomAppEnv } from "./src/config/env";
 import { resolveEnv } from "./src/config/env";
 import { SettingsManager } from "./src/config/settings";
+import { queueHandler } from "./src/handlers/queue";
 import { createSlackApp } from "./src/handlers/slack";
+import { webApp } from "./src/handlers/web";
 import { githubApp } from "./src/handlers/webhook";
-import homeHtml from "./src/resources/home.html";
 
-const app = new Hono<{ Bindings: CustomAppEnv }>();
+export const app = new Hono<{ Bindings: CustomAppEnv }>();
 
 // APIの実行時間を測定しログに出力するミドルウェア
 app.use("*", async (c, next) => {
@@ -21,18 +22,11 @@ app.use("*", async (c, next) => {
 	);
 });
 
-app.get("/", (c) => {
-	const htmlContent =
-		typeof homeHtml === "string"
-			? homeHtml
-			: (homeHtml as { default?: string }).default || String(homeHtml);
-	return c.html(htmlContent as string);
-});
+// ホームページ・ドキュメントリーダー
+app.route("/", webApp);
 
 // GitHub関連のエンドポイント
 app.route("/github", githubApp);
-
-import { queueHandler } from "./src/handlers/queue";
 
 export default {
 	async fetch(

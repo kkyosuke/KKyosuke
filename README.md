@@ -1,6 +1,7 @@
 # Hi!
 
-This is kyosuke's blog.
+This is kyosuke's personal monorepo — homepage, development guidelines, AI agent, and personal remote MCP server.
 
-- [Documents](https://kyosuke.dev/)
-- [AI Dashboard](https://ai.kyosuke.dev/)
+- [Homepage & AI Agent](https://ai.kyosuke.dev/) (`service/agent`)
+- [Personal Remote MCP](https://mcp.kyosuke.dev/) (`service/mcp`)
+- [Documents](https://kyosuke.dev/) (`docs/`)

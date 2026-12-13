@@ -1,0 +1,24 @@
+name = "mcp-kyosuke"
+main = "index.ts"
+compatibility_date = "2025-03-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Automatically bundle text files imported with `.md` extension
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallbacks = []
+fallthrough = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[observability.traces]
+enabled = false
+
+# Define standard variables (secrets such as MCP_AUTH_TOKEN must be uploaded via `wrangler secret put`)
+[vars]
+MCP_URL = "https://mcp.kyosuke.dev"
+HOME_URL = "https://ai.kyosuke.dev"
+DOCS_URL = "https://kyosuke.dev"

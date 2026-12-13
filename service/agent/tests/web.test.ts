@@ -1,0 +1,66 @@
+import { app } from "../index";
+import { describe, expect, test } from "bun:test";
+
+describe("service/agent homepage and document reader", () => {
+	test("GET / renders bilingual homepage with profile, services, MCP guide, and docs links", async () => {
+		const res = await app.fetch(new Request("http://localhost/"));
+		expect(res.status).toBe(200);
+		const html = await res.text();
+		expect(html).toContain("kyosuke");
+		expect(html).toContain("mcp.kyosuke.dev/mcp");
+		expect(html).toContain('data-i18n="ja"');
+		expect(html).toContain('data-i18n="en"');
+		expect(html).toContain("/docs/ja/commit");
+		expect(html).toContain("/setup/mac");
+	});
+
+	test("GET /?lang=en sets English initial language attribute", async () => {
+		const res = await app.fetch(new Request("http://localhost/?lang=en"));
+		expect(res.status).toBe(200);
+		const html = await res.text();
+		expect(html).toContain('<html lang="en" data-lang="en" data-theme="dark">');
+		expect(html).toContain("/docs/en/commit");
+	});
+
+	test("GET /styles.css and /favicon.ico return Terminal Craft assets", async () => {
+		const res = await app.fetch(new Request("http://localhost/styles.css"));
+		expect(res.status).toBe(200);
+		expect(res.headers.get("content-type")).toContain("text/css");
+		const css = await res.text();
+		expect(css).toContain("--green:");
+		expect(css).toContain("@keyframes cursor-blink");
+
+		const fav = await app.fetch(new Request("http://localhost/favicon.ico"));
+		expect(fav.status).toBe(200);
+		expect(fav.headers.get("content-type")).toContain("image/svg+xml");
+	});
+
+	test("GET /docs/:lang/:slug renders actual repository guideline Markdown", async () => {
+		const jaRes = await app.fetch(
+			new Request("http://localhost/docs/ja/commit"),
+		);
+		expect(jaRes.status).toBe(200);
+		const jaHtml = await jaRes.text();
+		expect(jaHtml).toContain("コミット規約");
+		expect(jaHtml).toContain('href="/docs/ja/review"');
+
+		const enRes = await app.fetch(
+			new Request("http://localhost/docs/en/review"),
+		);
+		expect(enRes.status).toBe(200);
+		const enHtml = await enRes.text();
+		expect(enHtml).toContain("Code Review Perspectives");
+	});
+
+	test("GET /setup/:slug renders local setup notes and returns 404 for unknown slugs", async () => {
+		const res = await app.fetch(new Request("http://localhost/setup/mac"));
+		expect(res.status).toBe(200);
+		const html = await res.text();
+		expect(html).toContain("Homebrew");
+
+		const notFound = await app.fetch(
+			new Request("http://localhost/docs/ja/nonexistent"),
+		);
+		expect(notFound.status).toBe(404);
+	});
+});
