@@ -17,7 +17,7 @@ export function hashContent(input: string): string {
 }
 
 export const FAVICON_SVG =
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0d0f0e"/><rect x="1.5" y="1.5" width="29" height="29" rx="4.5" fill="none" stroke="#57c596" stroke-opacity="0.5"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="#57c596" font-family="monospace" font-weight="700" font-size="16">&gt;_</text></svg>';
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0d0f0e"/><path d="M1.5 6A4.5 4.5 0 0 1 6 1.5H26A4.5 4.5 0 0 1 30.5 6V9H1.5Z" fill="#181d1b"/><line x1="1.5" y1="9" x2="30.5" y2="9" stroke="#57c596" stroke-opacity="0.28" stroke-width="0.9"/><rect x="4.5" y="4.1" width="6.5" height="2.4" rx="1.2" fill="#57c596"/><circle cx="13.8" cy="5.3" r="1.2" fill="#e2a44d"/><rect x="1.5" y="1.5" width="29" height="29" rx="4.5" fill="none" stroke="#57c596" stroke-opacity="0.5"/><path d="M7.4 16.8L12.1 20.8L7.4 24.8" fill="none" stroke="#57c596" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.1 13V26.4" fill="none" stroke="#eae8e1" stroke-width="2.6" stroke-linecap="round"/><path d="M24.1 17.1L17.5 21.9M19.9 20.2L24.5 26.4" fill="none" stroke="#eae8e1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 export const FAVICON_DATA_URI = `data:image/svg+xml,${encodeURIComponent(FAVICON_SVG)}`;
 
