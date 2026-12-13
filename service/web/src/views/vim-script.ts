@@ -856,6 +856,115 @@ function renderPaletteJs(): string {
 			}`;
 }
 
+function renderReaderTocJs(): string {
+	return `
+			// SP/Tablet sticky TOC overlay & Docs / On-This-Page tab switcher
+			function initReaderToc() {
+				var tocBar = document.getElementById("reader-toc-bar");
+				var toggleBtn = document.getElementById("reader-toc-toggle");
+				var sidebar = document.getElementById("reader-sidebar");
+				var backdrop = document.getElementById("reader-toc-backdrop");
+				if (!tocBar || !toggleBtn || !sidebar || !backdrop) return null;
+
+				var tabButtons = Array.from(sidebar.querySelectorAll("[data-reader-tab]"));
+				var docsPanel = document.getElementById("reader-panel-docs");
+				var sectionsPanel = document.getElementById("reader-panel-sections");
+				var desktopQuery = window.matchMedia ? window.matchMedia("(min-width: 921px)") : null;
+				var isOpen = false;
+
+				function syncTopOffset() {
+					var rect = tocBar.getBoundingClientRect();
+					var topPx = Math.max(58, Math.round(rect.bottom));
+					document.documentElement.style.setProperty("--reader-toc-top", topPx + "px");
+				}
+
+				function setActiveTab(tabName) {
+					var target = tabName === "sections" && sectionsPanel ? "sections" : "docs";
+					tabButtons.forEach(function (btn) {
+						var selected = btn.getAttribute("data-reader-tab") === target;
+						btn.setAttribute("aria-selected", String(selected));
+					});
+					if (docsPanel && sectionsPanel) {
+						if (target === "sections") {
+							docsPanel.setAttribute("hidden", "");
+							sectionsPanel.removeAttribute("hidden");
+						} else {
+							sectionsPanel.setAttribute("hidden", "");
+							docsPanel.removeAttribute("hidden");
+						}
+					}
+					sidebar.scrollTop = 0;
+				}
+
+				function close(restoreFocus) {
+					if (!isOpen) return;
+					isOpen = false;
+					toggleBtn.setAttribute("aria-expanded", "false");
+					sidebar.classList.remove("is-open");
+					backdrop.setAttribute("hidden", "");
+					document.body.classList.remove("is-reader-toc-open");
+					if (restoreFocus && typeof toggleBtn.focus === "function") {
+						toggleBtn.focus();
+					}
+				}
+
+				function open() {
+					if (desktopQuery && desktopQuery.matches) return;
+					var mobileBtn = document.getElementById("mobile-nav-toggle");
+					var mobilePanel = document.getElementById("mobile-nav-panel");
+					if (mobileBtn && mobilePanel && mobileBtn.getAttribute("aria-expanded") === "true") {
+						mobileBtn.setAttribute("aria-expanded", "false");
+						mobilePanel.setAttribute("hidden", "");
+					}
+					syncTopOffset();
+					isOpen = true;
+					toggleBtn.setAttribute("aria-expanded", "true");
+					backdrop.removeAttribute("hidden");
+					sidebar.classList.add("is-open");
+					document.body.classList.add("is-reader-toc-open");
+					sidebar.scrollTop = 0;
+				}
+
+				toggleBtn.addEventListener("click", function () {
+					if (isOpen) {
+						close(false);
+					} else {
+						open();
+					}
+				});
+
+				backdrop.addEventListener("click", function () {
+					close(true);
+				});
+
+				tabButtons.forEach(function (btn) {
+					btn.addEventListener("click", function () {
+						setActiveTab(btn.getAttribute("data-reader-tab") || "docs");
+					});
+				});
+
+				sidebar.querySelectorAll("a[href]").forEach(function (link) {
+					link.addEventListener("click", function () {
+						close(false);
+					});
+				});
+
+				window.addEventListener("resize", function () {
+					if (desktopQuery && desktopQuery.matches) {
+						close(false);
+						setActiveTab("docs");
+					} else if (isOpen) {
+						syncTopOffset();
+					}
+				}, { passive: true });
+
+				return {
+					isOpen: function () { return isOpen; },
+					close: close
+				};
+			}`;
+}
+
 function renderBootstrapJs(): string {
 	return `
 			var initialLang = document.documentElement.getAttribute("data-lang") || "ja";
@@ -873,12 +982,17 @@ function renderBootstrapJs(): string {
 				themeToggle.addEventListener("click", function () { toggleTheme(true); });
 			}
 
+			var readerToc = initReaderToc();
+
 			// Mobile menu drawer toggle
 			var mobileBtn = document.getElementById("mobile-nav-toggle");
 			var mobilePanel = document.getElementById("mobile-nav-panel");
 			if (mobileBtn && mobilePanel) {
 				mobileBtn.addEventListener("click", function () {
 					var expanded = mobileBtn.getAttribute("aria-expanded") === "true";
+					if (!expanded && readerToc && readerToc.isOpen()) {
+						readerToc.close(false);
+					}
 					mobileBtn.setAttribute("aria-expanded", String(!expanded));
 					if (expanded) {
 						mobilePanel.setAttribute("hidden", "");
@@ -1020,6 +1134,12 @@ function renderBootstrapJs(): string {
 				if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 				if (palette && palette.isOpen()) return;
 
+				if (e.key === "Escape" && readerToc && readerToc.isOpen()) {
+					e.preventDefault();
+					readerToc.close(true);
+					return;
+				}
+
 				if (e.key === ":") {
 					if (palette) {
 						e.preventDefault();
@@ -1042,7 +1162,7 @@ function renderBootstrapJs(): string {
 
 export function renderVimClientScript(): string {
 	return `<script>
-		(function () {${renderCoreHelpersJs()}${renderSmearCursorJs()}${renderRelativeNumberJs()}${renderYankFlashJs()}${renderPaletteJs()}${renderBootstrapJs()}
+		(function () {${renderCoreHelpersJs()}${renderSmearCursorJs()}${renderRelativeNumberJs()}${renderYankFlashJs()}${renderPaletteJs()}${renderReaderTocJs()}${renderBootstrapJs()}
 		})();
 	</script>`;
 }

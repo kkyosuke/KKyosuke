@@ -1321,6 +1321,92 @@ html.js-ready .spotlight-char.is-locked-flash {
 /* =========================================================
    Document Reader Page (/docs/* and /setup/*)
    ========================================================= */
+@keyframes reader-toc-drop {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.reader-toc-bar,
+.reader-toc-backdrop,
+.reader-sidebar-tabs,
+.reader-sidebar-sections {
+	display: none;
+}
+
+.reader-toc-bar-inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	min-height: 46px;
+	padding-top: 0.45rem;
+	padding-bottom: 0.45rem;
+}
+
+.reader-toc-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.34rem 0.7rem;
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--green-border);
+	background: var(--green-soft);
+	color: var(--green);
+	font-family: var(--font-mono);
+	font-size: 0.76rem;
+	font-weight: 600;
+	line-height: 1.2;
+	white-space: nowrap;
+	flex-shrink: 0;
+	transition:
+		background-color 0.16s var(--ease-out),
+		color 0.16s var(--ease-out),
+		border-color 0.16s var(--ease-out);
+}
+
+.reader-toc-toggle:hover,
+.reader-toc-toggle:focus-visible {
+	border-color: var(--green);
+	color: var(--ink);
+}
+
+.reader-toc-toggle[aria-expanded="true"] {
+	background: var(--green);
+	color: var(--green-ink);
+	border-color: var(--green);
+}
+
+.reader-toc-icon {
+	font-size: 0.82rem;
+	line-height: 1;
+}
+
+.reader-toc-chevron {
+	display: inline-block;
+	line-height: 1;
+	transition: transform 0.18s var(--ease-out);
+}
+
+.reader-toc-toggle[aria-expanded="true"] .reader-toc-chevron {
+	transform: rotate(180deg);
+}
+
+.reader-toc-current {
+	font-size: 0.76rem;
+	color: var(--ink-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	min-width: 0;
+	text-align: right;
+}
+
 .reader-layout {
 	display: grid;
 	grid-template-columns: 240px minmax(0, 1fr);
@@ -1338,6 +1424,36 @@ html.js-ready .spotlight-char.is-locked-flash {
 	padding: 1.15rem 1rem;
 	display: grid;
 	gap: 1.35rem;
+}
+
+.reader-sidebar-docs {
+	display: grid;
+	gap: 1.35rem;
+}
+
+.reader-sidebar-tab {
+	border: 1px solid transparent;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--ink-secondary);
+	font-family: var(--font-mono);
+	font-size: 0.74rem;
+	font-weight: 600;
+	padding: 0.42rem 0.55rem;
+	transition:
+		background-color 0.15s var(--ease-out),
+		color 0.15s var(--ease-out),
+		border-color 0.15s var(--ease-out);
+}
+
+.reader-sidebar-tab:hover {
+	color: var(--ink);
+}
+
+.reader-sidebar-tab[aria-selected="true"] {
+	background: var(--green-soft);
+	color: var(--green);
+	border-color: var(--green-border);
 }
 
 .sidebar-group-title {
@@ -1379,6 +1495,20 @@ html.js-ready .spotlight-char.is-locked-flash {
 	background: var(--green-soft);
 	color: var(--green);
 	font-weight: 600;
+}
+
+.sidebar-toc-list a {
+	display: flex;
+	align-items: baseline;
+	gap: 0.55rem;
+}
+
+.sidebar-toc-num {
+	font-family: var(--font-mono);
+	font-size: 0.72rem;
+	font-weight: 600;
+	color: var(--green);
+	flex-shrink: 0;
 }
 
 .reader-article {
@@ -2747,14 +2877,100 @@ html.js-ready .spotlight-char.is-locked-flash {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
+	.reader-toc-bar {
+		display: block;
+		position: sticky;
+		top: 58px;
+		z-index: 48;
+		background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+		border-bottom: 1px solid var(--border);
+	}
+
+	.reader-toc-backdrop {
+		display: block;
+		position: fixed;
+		inset: 0;
+		top: var(--reader-toc-top, 104px);
+		z-index: 46;
+		background: rgba(0, 0, 0, 0.56);
+		backdrop-filter: blur(2px);
+		-webkit-backdrop-filter: blur(2px);
+	}
+
+	:root[data-theme="light"] .reader-toc-backdrop {
+		background: rgba(23, 26, 24, 0.36);
+	}
+
+	.reader-toc-backdrop[hidden] {
+		display: none;
+	}
+
+	body.is-reader-toc-open {
+		overflow: hidden;
+	}
+
 	.reader-layout {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 1.5rem;
+		gap: 1.25rem;
+		padding: 1.25rem 1.5rem 3.5rem;
 	}
 
 	.reader-sidebar {
 		position: static;
+		gap: 0.9rem;
+	}
+
+	html.js-ready .reader-sidebar {
+		display: none;
+	}
+
+	html.js-ready .reader-sidebar.is-open {
+		display: grid;
+		position: fixed;
+		top: var(--reader-toc-top, 104px);
+		left: 0;
+		right: 0;
+		z-index: 47;
+		max-height: min(
+			74dvh,
+			calc(100dvh - var(--reader-toc-top, 104px) - 3.5rem)
+		);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		-webkit-overflow-scrolling: touch;
+		background: var(--bg-elevated);
+		border: none;
+		border-bottom: 1px solid var(--border-strong);
+		border-radius: 0 0 var(--radius-md) var(--radius-md);
+		padding: 0.9rem 1.5rem 1.25rem;
+		box-shadow: var(--shadow-md);
+		animation: reader-toc-drop 0.2s var(--ease-out);
+	}
+
+	.reader-sidebar-tabs {
+		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.25rem;
+		padding: 3px;
+		border-radius: var(--radius-sm);
+		border: 1px solid var(--border);
+		background: var(--surface);
+	}
+
+	.reader-sidebar-docs {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.15rem;
+	}
+
+	.reader-sidebar-sections {
+		display: block;
+	}
+
+	.reader-sidebar-docs[hidden],
+	.reader-sidebar-sections[hidden] {
+		display: none;
 	}
 }
 
@@ -2851,13 +3067,27 @@ html.js-ready .spotlight-char.is-locked-flash {
 
 	.setup-grid,
 	.work-guidelines-grid,
-	.reader-sidebar,
+	.reader-sidebar-docs,
 	.mcp-cmd-grid {
 		grid-template-columns: minmax(0, 1fr);
 	}
 
+	.reader-layout {
+		padding: 0.9rem 0.75rem 3rem;
+	}
+
+	html.js-ready .reader-sidebar.is-open {
+		padding: 0.85rem 1rem 1.15rem;
+	}
+
 	.reader-article {
-		padding: 1.4rem 1.2rem;
+		padding: 1.3rem 1.05rem;
+	}
+
+	.reader-toolbar {
+		gap: 0.45rem 0.8rem;
+		padding-bottom: 0.85rem;
+		margin-bottom: 1.2rem;
 	}
 }
 
@@ -3729,12 +3959,14 @@ html.js-ready .spotlight-char.is-locked-flash {
 	.contact-card::before,
 	.contact-card::after,
 	.case-nav-link::before,
-	.case-nav-link::after {
+	.case-nav-link::after,
+	.reader-toc-chevron {
 		transition: none;
 	}
 
 	.yank-target.is-yanked,
-	.mcp-cmd-pre.is-yanked {
+	.mcp-cmd-pre.is-yanked,
+	html.js-ready .reader-sidebar.is-open {
 		animation: none;
 	}
 }
