@@ -28,15 +28,16 @@
   - 実体系（クラス・型・変数）は何を表すか推測できる名詞にする。
   - 動作系（関数・メソッド）は動詞から始め、処理と戻り値が推測できる名前にする。
 - **禁止事項**:
+  - `Util` / `Utils` / `Helper` などの曖昧な汎用ファイル・ディレクトリ名を作らず、具体的な責務名（`numbers`, `dates`, `validation` 等）で切る。
   - マジックナンバー・意味のある文字列リテラルの直書きを避け、定数化する。
-  - 不要な `console.log`・一時コメントアウト・未使用の変数/import を残さない。
+  - 不要な `console.log`・一時コメントアウト・未使用の変数/import を残さない（ログ出力は構造化 Logger を使う）。
 - **コメント**:
   - コードを見ればわかる処理の言い換えではなく、「なぜこう実装したか（背景・制約・意図）」を書く。
 
 ## TypeScript / Bun / Cloudflare Workers 標準
 
-- **型安全**: `strict: true`、`any` 禁止（`noExplicitAny`）、非 null アサーション `!` 禁止（`noNonNullAssertion`）。
-- **フォーマッタ / リンター**: Biome を標準とする（タブインデント・ダブルクォート・import 自動整列）。
+- **型安全**: `strict: true`・`noUncheckedIndexedAccess: true`、`any` 禁止（`noExplicitAny`）、非 null アサーション `!` 禁止（`noNonNullAssertion`）。
+- **フォーマッタ / リンター**: Biome（または Bun 組み込み Oxlint + Format）を標準とし、警告もエラーとして扱う。共通 UI ライブラリを持つ Web アプリでは `noRestrictedElements` で生 HTML 要素の直書きを禁止する。
 - **エッジランタイム互換**:
   - `process.env` を参照する場合は `typeof process !== "undefined"` でガードし、Cloudflare Workers バインディングを優先する。
   - テキストアセット（`.md` / `.css` / `.html`）は `with { type: "text" }` と `wrangler.toml` の `[[rules]]` で Bun と Workers の両方から参照できるようにする。
@@ -46,14 +47,18 @@
 
 ## エラーハンドリング・テスト
 
-- **境界でのバリデーション**: 外部入力（HTTP リクエスト、Webhook、MCP 引数）は Zod 等で入口検証する。
+- **境界での閉じたバリデーション**: 外部入力（HTTP リクエスト、Server Action、Webhook、MCP 引数）は Valibot（`strictObject` / `strictTuple`）または Zod で入口検証し、余剰キー・余剰引数を fail-closed で拒否する。
 - **テスト**:
-  - 正常系だけでなく、認証失敗（`401`）・不正入力（`400` / `404` / `405`）・フォールバック動作を自動テストで押さえる。
-  - 新規機能やバグ修正には、再現または回帰防止となるテストを添える。
+  - 正常系だけでなく、認証・認可失敗（`401` / `403`）・別組織/別所有者 ID 直指定の拒否と副作用ゼロ・不正入力（`400` / `404` / `405`）・フォールバック動作を自動テストで押さえる。
+  - 新規機能やバグ修正には、再現または回帰防止となるテスト（バグ修正時は修正前で失敗するテスト）および重要分岐の標的ミューテーション検証を添える。
 
 ---
 
 関連ドキュメント:
+- [開発の進め方・AI 協働ワークフロー](../playbook/workflow.md)
+- [標準ディレクトリ構成・レイヤー設計](../playbook/directory-structure.md)
+- [品質保証・テスト・機械強制ルール](../playbook/quality-and-testing.md)
+- [CI/CD・インフラ・セキュリティ運用](../playbook/ci-cd-and-security.md)
 - [ドキュメントの書き方](./documentation.md)
 - [コミット規約](../code/commit.md)
 - [Pull Request作成方針](../code/pull-request.md)
