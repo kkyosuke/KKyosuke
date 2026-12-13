@@ -3,25 +3,27 @@ import { PROFILE, type SupportedLang } from "../../data/profile";
 import { escapeHtml } from "../../lib/markdown";
 import { renderBilingual, renderLayout } from "./layout";
 
+const ONE_LINER_SNIPPET = `# Antigravity (Agy) / Claude Code / Codex CLI 一括セットアップ
+curl -fsSL ${PROFILE.links.mcp}/install.sh | sh
+
+# 個別指定 / ドライラン / アンインストール
+curl -fsSL ${PROFILE.links.mcp}/install.sh | sh -s -- --target agy,claude,codex
+curl -fsSL ${PROFILE.links.mcp}/install.sh | sh -s -- --dry-run`;
+
 const CLAUDE_CODE_SNIPPET = `claude mcp add --transport http kyosuke ${PROFILE.links.mcpEndpoint} \\
-  --header "Authorization: Bearer <YOUR_MCP_AUTH_TOKEN>"`;
+  --header "Authorization: Bearer \${KYOSUKE_MCP_TOKEN}"`;
+
+const CODEX_TOML_SNIPPET = `[mcp_servers.kyosuke]
+url = "${PROFILE.links.mcpEndpoint}"
+bearer_token_env_var = "KYOSUKE_MCP_TOKEN"`;
 
 const CURSOR_JSON_SNIPPET = `{
   "mcpServers": {
     "kyosuke": {
-      "url": "${PROFILE.links.mcpEndpoint}",
-      "headers": {
-        "Authorization": "Bearer <YOUR_MCP_AUTH_TOKEN>"
-      }
+      "url": "${PROFILE.links.mcpEndpoint}"
     }
   }
 }`;
-
-const CURL_SNIPPET = `curl -X POST ${PROFILE.links.mcpEndpoint} \\
-  -H "Content-Type: application/json" \\
-  -H "Accept: application/json, text/event-stream" \\
-  -H "Authorization: Bearer <YOUR_MCP_AUTH_TOKEN>" \\
-  -d '{"jsonrpc":"2.0","id":1,"method":"prompts/list","params":{}}'`;
 
 function renderNumberedLines(lines: readonly string[]): string {
 	return lines
@@ -50,6 +52,7 @@ export function renderHomePage(lang: SupportedLang = "ja"): string {
 		"{",
 		`  <span class="syn-key">"home_and_agent"</span>: <a class="syn-link" href="#services">"${escapeHtml(PROFILE.links.home)}"</a>,`,
 		`  <span class="syn-key">"personal_mcp"</span>:   <a class="syn-link" href="#mcp">"${escapeHtml(PROFILE.links.mcpEndpoint)}"</a>,`,
+		`  <span class="syn-key">"installer"</span>:      <a class="syn-link" href="#mcp">"${escapeHtml(PROFILE.links.mcp)}/install.sh"</a>,`,
 		`  <span class="syn-key">"documents"</span>:      <a class="syn-link" href="${escapeHtml(PROFILE.links.docs)}" target="_blank" rel="noopener noreferrer">"${escapeHtml(PROFILE.links.docs)}"</a>,`,
 		`  <span class="syn-key">"github"</span>:         <a class="syn-link" href="${escapeHtml(PROFILE.links.github)}" target="_blank" rel="noopener noreferrer">"${escapeHtml(PROFILE.links.github)}"</a>`,
 		"}",
@@ -57,16 +60,14 @@ export function renderHomePage(lang: SupportedLang = "ja"): string {
 
 	const mcpTomlHtml = renderNumberedLines([
 		'<span class="syn-sec">[mcp.kyosuke]</span>',
-		'<span class="syn-key">transport</span> = <span class="syn-str">"streamable-http"</span>',
-		'<span class="syn-key">stateless</span> = <span class="syn-val">true</span>',
-		'<span class="syn-key">auth</span>      = <span class="syn-str">"bearer (MCP_AUTH_TOKEN)"</span>',
+		'<span class="syn-key">clients</span>   = [<span class="syn-val">"Antigravity"</span>, <span class="syn-val">"Claude Code"</span>, <span class="syn-val">"Codex"</span>]',
+		'<span class="syn-key">installer</span> = <span class="syn-str">"curl -fsSL mcp.kyosuke.dev/install.sh | sh"</span>',
+		'<span class="syn-key">auth</span>      = <span class="syn-str">"bearer (KYOSUKE_MCP_TOKEN)"</span>',
 		'<span class="syn-key">prompts</span>   = [',
-		'  <span class="syn-val">"kyosuke-mode"</span>, <span class="syn-val">"commit-message"</span>,',
-		'  <span class="syn-val">"create-pr"</span>, <span class="syn-val">"code-review"</span>, <span class="syn-val">"create-issue"</span>',
+		'  <span class="syn-val">"kyosuke-mode"</span>, <span class="syn-val">"commit-message"</span>, <span class="syn-val">"create-pr"</span>,',
+		'  <span class="syn-val">"code-review"</span>, <span class="syn-val">"create-issue"</span>, <span class="syn-val">"write-doc"</span>',
 		"]",
-		'<span class="syn-key">tools</span>     = [',
-		'  <span class="syn-val">"get_persona"</span>, <span class="syn-val">"get_guideline"</span>, <span class="syn-val">"get_setup_guide"</span>',
-		"]",
+		'<span class="syn-key">tools</span>     = [<span class="syn-val">"get_persona"</span>, <span class="syn-val">"search_rules"</span>, <span class="syn-val">"get_hook_setup"</span>]',
 	]);
 
 	const careerHtml = PROFILE.career
@@ -330,27 +331,27 @@ export function renderHomePage(lang: SupportedLang = "ja"): string {
 
 				<div class="mcp-pillars">
 					<div class="pillar-card">
-						<div class="pillar-num">01 // INITIALIZE</div>
-						<h3 class="pillar-title">instructions</h3>
+						<div class="pillar-num">01 // ONE-LINER &amp; HOOKS</div>
+						<h3 class="pillar-title">/install.sh + /bundle</h3>
 						<p class="pillar-desc">
-							<span data-i18n="ja">接続時の MCP initialize 応答に基本スタイルと規約参照ルールを自動注入。</span>
-							<span data-i18n="en">Automatically injects core communication style and guideline lookup rules during MCP handshake.</span>
+							<span data-i18n="ja">ワンライナー1発で Agy・Claude Code・Codex CLI の MCP と SessionStart Hook を一括導入し、起動時に最新ルールを自動注入。</span>
+							<span data-i18n="en">One command wires MCP + SessionStart hooks across Agy, Claude Code, and Codex CLI with offline cache fallback.</span>
 						</p>
 					</div>
 					<div class="pillar-card">
 						<div class="pillar-num">02 // PROMPTS</div>
 						<h3 class="pillar-title">prompts/get</h3>
 						<p class="pillar-desc">
-							<span data-i18n="ja">commit / PR / code-review / issue の定型フローを規約ドキュメント直結のプロンプトとして呼び出し可能。</span>
-							<span data-i18n="en">Invoke structured prompts for commits, PRs, code reviews, and issues backed directly by repo docs.</span>
+							<span data-i18n="ja">commit / PR / code-review / issue / write-doc をリポジトリ内の規約・ルール直結のプロンプトとして呼び出し可能。</span>
+							<span data-i18n="en">Invoke structured prompts for commits, PRs, reviews, issues, and documentation backed directly by repo docs.</span>
 						</p>
 					</div>
 					<div class="pillar-card">
-						<div class="pillar-num">03 // TOOLS &amp; RESOURCES</div>
-						<h3 class="pillar-title">kyosuke://*</h3>
+						<div class="pillar-num">03 // RULES &amp; TOOLS</div>
+						<h3 class="pillar-title">search_rules()</h3>
 						<p class="pillar-desc">
-							<span data-i18n="ja">LLM 自身が persona.md・日英開発規約・環境構築メモを自律的に取得・参照。</span>
-							<span data-i18n="en">Enables the LLM to autonomously query persona.md, bilingual guidelines, and setup memos on demand.</span>
+							<span data-i18n="ja">LLM 自身が persona.md・実装ルール・ドキュメント方針・環境構築メモを自律的に検索・取得。</span>
+							<span data-i18n="en">Enables the LLM to autonomously search and fetch persona.md, implementation rules, doc guidelines, and setup memos.</span>
 						</p>
 					</div>
 				</div>
@@ -359,28 +360,32 @@ export function renderHomePage(lang: SupportedLang = "ja"): string {
 					<div class="panel" data-tabs>
 						<div class="panel-bar">
 							<div class="tab-group" role="tablist" aria-label="MCP Client Setup">
-								<button type="button" class="tab-btn" role="tab" id="tab-claude-code" aria-controls="panel-claude-code" aria-selected="true">claude-code.sh</button>
-								<button type="button" class="tab-btn" role="tab" id="tab-cursor" aria-controls="panel-cursor" aria-selected="false">mcp.json</button>
-								<button type="button" class="tab-btn" role="tab" id="tab-curl" aria-controls="panel-curl" aria-selected="false">curl.sh</button>
+								<button type="button" class="tab-btn" role="tab" id="tab-installer" aria-controls="panel-installer" aria-selected="true">install.sh</button>
+								<button type="button" class="tab-btn" role="tab" id="tab-claude-code" aria-controls="panel-claude-code" aria-selected="false">claude</button>
+								<button type="button" class="tab-btn" role="tab" id="tab-codex" aria-controls="panel-codex" aria-selected="false">codex.toml</button>
+								<button type="button" class="tab-btn" role="tab" id="tab-cursor" aria-controls="panel-cursor" aria-selected="false">agy / json</button>
 							</div>
 							<button type="button" class="copy-btn" id="copy-mcp-snippet">copy</button>
 						</div>
 
 						<div class="code-panel-body">
-							<div role="tabpanel" id="panel-claude-code" aria-labelledby="tab-claude-code">
-								<pre><code>${escapeHtml(CLAUDE_CODE_SNIPPET)}</code><span class="cursor-block cursor-block-amber" aria-hidden="true"></span></pre>
+							<div role="tabpanel" id="panel-installer" aria-labelledby="tab-installer">
+								<pre><code>${escapeHtml(ONE_LINER_SNIPPET)}</code><span class="cursor-block cursor-block-amber" aria-hidden="true"></span></pre>
+							</div>
+							<div role="tabpanel" id="panel-claude-code" aria-labelledby="tab-claude-code" hidden>
+								<pre><code>${escapeHtml(CLAUDE_CODE_SNIPPET)}</code></pre>
+							</div>
+							<div role="tabpanel" id="panel-codex" aria-labelledby="tab-codex" hidden>
+								<pre><code>${escapeHtml(CODEX_TOML_SNIPPET)}</code></pre>
 							</div>
 							<div role="tabpanel" id="panel-cursor" aria-labelledby="tab-cursor" hidden>
 								<pre><code>${escapeHtml(CURSOR_JSON_SNIPPET)}</code></pre>
 							</div>
-							<div role="tabpanel" id="panel-curl" aria-labelledby="tab-curl" hidden>
-								<pre><code>${escapeHtml(CURL_SNIPPET)}</code></pre>
-							</div>
 						</div>
 
 						<div class="code-panel-note">
-							<span data-i18n="ja">個人用トークンは <code>wrangler secret put MCP_AUTH_TOKEN</code> で設定します。プロファイルの更新は <code>service/mcp/src/persona/persona.md</code> を編集して再デプロイするだけです。</span>
-							<span data-i18n="en">Configure your personal token via <code>wrangler secret put MCP_AUTH_TOKEN</code>. Edit <code>service/mcp/src/persona/persona.md</code> and redeploy to tune LLM behavior everywhere.</span>
+							<span data-i18n="ja">認証有効時はシェルで <code>export KYOSUKE_MCP_TOKEN="..."</code> を設定します（秘密情報は設定ファイルへ直書きしません）。ルール追加は <code>docs/ja/rules/</code> を編集して再デプロイするだけです。</span>
+							<span data-i18n="en">When auth is enabled, export <code>KYOSUKE_MCP_TOKEN</code> in your shell (no raw tokens written to configs). Edit <code>docs/ja/rules/</code> and redeploy to update every client.</span>
 						</div>
 					</div>
 
@@ -389,7 +394,7 @@ export function renderHomePage(lang: SupportedLang = "ja"): string {
 							<div class="tab-group" role="tablist" aria-label="MCP Capabilities">
 								<button type="button" class="tab-btn" role="tab" id="catalog-tab-prompts" aria-controls="catalog-panel-prompts" aria-selected="true">prompts (${PROFILE.mcpCatalog.prompts.length})</button>
 								<button type="button" class="tab-btn" role="tab" id="catalog-tab-tools" aria-controls="catalog-panel-tools" aria-selected="false">tools (${PROFILE.mcpCatalog.tools.length})</button>
-								<button type="button" class="tab-btn" role="tab" id="catalog-tab-resources" aria-controls="catalog-panel-resources" aria-selected="false">resources (13)</button>
+								<button type="button" class="tab-btn" role="tab" id="catalog-tab-resources" aria-controls="catalog-panel-resources" aria-selected="false">resources (17)</button>
 							</div>
 						</div>
 
