@@ -83,8 +83,8 @@ export const GUIDELINE_DOCS: readonly GuidelineDocEntry[] = [
 			en: "docs/en/code/commit.md",
 		},
 		pagesUrl: {
-			ja: "https://kyosuke.dev/ja/code/commit",
-			en: "https://kyosuke.dev/en/code/commit",
+			ja: "https://kyosuke.dev/docs/ja/commit",
+			en: "https://kyosuke.dev/docs/en/commit",
 		},
 		content: {
 			ja: normalizeAsset(jaCommitDoc),
@@ -106,8 +106,8 @@ export const GUIDELINE_DOCS: readonly GuidelineDocEntry[] = [
 			en: "docs/en/code/issue.md",
 		},
 		pagesUrl: {
-			ja: "https://kyosuke.dev/ja/code/issue",
-			en: "https://kyosuke.dev/en/code/issue",
+			ja: "https://kyosuke.dev/docs/ja/issue",
+			en: "https://kyosuke.dev/docs/en/issue",
 		},
 		content: {
 			ja: normalizeAsset(jaIssueDoc),
@@ -129,8 +129,8 @@ export const GUIDELINE_DOCS: readonly GuidelineDocEntry[] = [
 			en: "docs/en/code/pull-request.md",
 		},
 		pagesUrl: {
-			ja: "https://kyosuke.dev/ja/code/pull-request",
-			en: "https://kyosuke.dev/en/code/pull-request",
+			ja: "https://kyosuke.dev/docs/ja/pull-request",
+			en: "https://kyosuke.dev/docs/en/pull-request",
 		},
 		content: {
 			ja: normalizeAsset(jaPullRequestDoc),
@@ -152,8 +152,8 @@ export const GUIDELINE_DOCS: readonly GuidelineDocEntry[] = [
 			en: "docs/en/code/review.md",
 		},
 		pagesUrl: {
-			ja: "https://kyosuke.dev/ja/code/review",
-			en: "https://kyosuke.dev/en/code/review",
+			ja: "https://kyosuke.dev/docs/ja/review",
+			en: "https://kyosuke.dev/docs/en/review",
 		},
 		content: {
 			ja: normalizeAsset(jaReviewDoc),

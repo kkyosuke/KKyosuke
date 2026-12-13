@@ -10,6 +10,8 @@ export interface CareerEntry {
 	role: LocalizedText;
 	organization: LocalizedText;
 	summary: LocalizedText;
+	highlights: readonly LocalizedText[];
+	stack: readonly string[];
 }
 
 export interface SkillGroup {
@@ -17,49 +19,30 @@ export interface SkillGroup {
 	items: readonly string[];
 }
 
-export interface ServiceItem {
+export interface ContactChannel {
 	id: string;
-	eyebrow: string;
-	title: string;
-	url: string;
-	urlLabel: string;
-	status: LocalizedText;
-	description: LocalizedText;
-	highlights: readonly LocalizedText[];
-	stack: readonly string[];
+	label: LocalizedText;
+	value: string;
+	href: string;
+	note: LocalizedText;
+	external?: boolean;
+	copyable?: boolean;
 }
 
-export interface ProjectItem {
-	name: string;
-	language: string;
-	repoUrl: string;
-	summary: LocalizedText;
-}
-
-export interface McpPromptSummary {
-	name: string;
-	args: string;
-	description: LocalizedText;
-}
-
-export interface McpToolSummary {
-	name: string;
-	args: string;
-	description: LocalizedText;
-}
-
-export interface McpResourceSummary {
-	uri: string;
+export interface EngineeringPrinciple {
+	code: string;
+	title: LocalizedText;
 	description: LocalizedText;
 }
 
 /**
- * ホームページのプロフィール・サービス・制作物データ。
- * 自己紹介や経歴・リンクを更新する場合はこのファイルを編集してください。
+ * kyosuke.dev のプロフィール・経歴・スキル・連絡先データ。
+ * SNS アカウントやメールアドレス、経歴の詳細を更新する場合はこのファイルを編集してください。
  */
 export const PROFILE = {
 	name: "kyosuke",
 	handle: "@kkyosuke",
+	domain: "kyosuke.dev",
 	location: {
 		ja: "東京 / Japan",
 		en: "Tokyo, Japan",
@@ -72,32 +55,116 @@ export const PROFILE = {
 		ja: "Software Engineer",
 		en: "Software Engineer",
 	},
+	availability: {
+		code: "open_for_work",
+		badge: {
+			ja: "お仕事いつでも受け付けます",
+			en: "Open for Work",
+		},
+		short: {
+			ja: "開発・IT顧問・AI勉強会 随時受付中",
+			en: "Available for Dev, IT Advisory & AI Workshops",
+		},
+	},
 	heroHeadline: {
-		ja: "AIと開発体験を、自分の手で設計するエンジニア。",
-		en: "Software engineer crafting AI agents, CLIs, and developer workflows.",
+		ja: "AIと開発体験を、プロダクトから組織まで設計するエンジニア。",
+		en: "Software engineer building AI products, Rust CLIs, and modern engineering workflows.",
 	},
 	heroLead: {
-		ja: "TypeScript / Cloudflare Workers によるエージェントシステムや、Rust 製 CLI、そして接続するだけで自分専用のカスタマイズ LLM になる個人用 MCP サーバーを開発しています。",
-		en: "Building automated GitHub & Slack AI agents on Cloudflare Workers, Rust CLIs, and a personal remote MCP server that turns any LLM into my customized engineering partner.",
+		ja: "AI 駆動開発プラットフォームや Rust 製開発者ツール、インディーゲームを手がけています。システム開発・IT 顧問・Claude Code などの AI 勉強会のご相談もいつでも受け付けています。",
+		en: "Building AI-driven dev platforms, Rust developer tools, and indie games. Always open for software development, IT advisory, and hands-on AI workshops such as Claude Code.",
 	},
 	aboutParagraphs: [
 		{
-			ja: "日々の開発フローにある摩擦を減らし、設計・レビュー・意思決定に集中できる環境をつくることに関心があります。小さな粒度のコミットや一次ソースに基づいた判断など、チームと自分の両方が気持ちよく開発を続けられる仕組みづくりを大切にしています。",
-			en: "I focus on removing friction from everyday engineering workflows so teams and individuals can spend more time on architecture and clear decisions. I value atomic commits, primary-source reasoning, and constructive code reviews.",
+			ja: "日々の開発フローにある摩擦を取り除き、プロダクトづくりや本質的な意思決定に集中できる仕組みを設計することに関心があります。小さな粒度のコミットや一次ソースに基づいた判断、建設的なレビュー文化を大切にしています。",
+			en: "I focus on removing friction from everyday software development so teams and individuals can spend more time on product quality and architecture. I value atomic commits, primary-source reasoning, and constructive code reviews.",
 		},
 		{
-			ja: "このサイト（ai.kyosuke.dev）は自身のポートフォリオ兼ハブとして運用しており、裏側では GitHub PR 自動レビューエージェント・Slack アシスタントが稼働しています。あわせて個人用 MCP（mcp.kyosuke.dev）を通じて、どの LLM クライアントからでも自分の開発規約とスタイルをそのまま呼び出せる構成にしています。",
-			en: "This site (ai.kyosuke.dev) serves as my personal hub while running my GitHub PR review agent and Slack assistant under the hood. Alongside it, mcp.kyosuke.dev exposes my personal customization profile and guidelines to any MCP-compatible LLM client.",
+			ja: "自社・クライアント向けの AI プロダクトや業務システム開発に加え、AI エージェント並列開発ツール（Usagi）や AWS 運用 CLI（Tora）、個人ゲーム制作（Gutara games）まで幅広く開発しています。現場での実践知をもとに、開発支援・IT 顧問・Claude Code などの AI 勉強会も随時お受けしています。",
+			en: "Alongside building AI products and web applications, I craft Rust developer tools (Usagi, Tora) and indie games (Gutara games). Drawing from hands-on production experience, I also take on development engagements, IT advisory, and AI engineering workshops.",
 		},
 	] as readonly LocalizedText[],
+	principles: [
+		{
+			code: "01",
+			title: {
+				ja: "小さく作り、速く検証する",
+				en: "Ship small, validate fast",
+			},
+			description: {
+				ja: "コミット・PR・MVP のすべてを意味のある最小単位に保ち、手戻りコストとレビュー負荷を下げます。",
+				en: "Keep commits, PRs, and MVPs atomic to minimize review load and accelerate real-world feedback.",
+			},
+		},
+		{
+			code: "02",
+			title: {
+				ja: "一次ソースと設計意図を残す",
+				en: "Ground decisions in primary sources",
+			},
+			description: {
+				ja: "公式仕様や計測結果に基づいて技術選定を行い、「なぜそうしたか」をコードとドキュメントに残します。",
+				en: "Base technical choices on official specs and evidence, documenting the rationale for future readers.",
+			},
+		},
+		{
+			code: "03",
+			title: {
+				ja: "AI と人が気持ちよく協働する仕組み",
+				en: "Human + AI workflows that scale",
+			},
+			description: {
+				ja: "Claude Code や MCP、開発規約を接続し、ツール導入だけで終わらない再現性のある開発体験を設計します。",
+				en: "Connect Claude Code, MCP, and clear team conventions so AI adoption translates into repeatable delivery.",
+			},
+		},
+	] as readonly EngineeringPrinciple[],
 	links: {
-		github: "https://github.com/kkyosuke",
-		repo: "https://github.com/kkyosuke/KKyosuke",
-		home: "https://ai.kyosuke.dev",
+		home: "https://kyosuke.dev",
+		docs: "https://kyosuke.dev/docs",
 		mcp: "https://mcp.kyosuke.dev",
 		mcpEndpoint: "https://mcp.kyosuke.dev/mcp",
-		docs: "https://kyosuke.dev",
+		github: "https://github.com/kkyosuke",
+		repo: "https://github.com/kkyosuke/KKyosuke",
+		// TODO: 必要に応じて X / Zenn などの公開 URL に差し替えてください
+		x: "",
 	},
+	// TODO: メールアドレス・X・お問い合わせフォーム URL を確定したらここを更新してください
+	contactChannels: [
+		{
+			id: "github",
+			label: { ja: "GitHub", en: "GitHub" },
+			value: "github.com/kkyosuke",
+			href: "https://github.com/kkyosuke",
+			note: {
+				ja: "公開リポジトリ・OSS・コードベースはこちら",
+				en: "Open-source repositories and public code",
+			},
+			external: true,
+		},
+		{
+			id: "email",
+			label: { ja: "Email（差し替え予定）", en: "Email (Update placeholder)" },
+			value: "contact@kyosuke.dev",
+			href: "mailto:contact@kyosuke.dev",
+			note: {
+				ja: "開発・IT顧問・AI勉強会のご相談（profile.ts で実アドレスに変更可能）",
+				en: "Inquiries for dev, IT advisory, or AI workshops (editable in profile.ts)",
+			},
+			copyable: true,
+		},
+		{
+			id: "mcp",
+			label: { ja: "Personal MCP", en: "Personal MCP" },
+			value: "mcp.kyosuke.dev",
+			href: "https://mcp.kyosuke.dev",
+			note: {
+				ja: "kyosuke の開発規約・ペルソナを配信する個人用リモート MCP",
+				en: "Personal remote MCP serving kyosuke's conventions and profile",
+			},
+			external: true,
+		},
+	] as readonly ContactChannel[],
 	career: [
 		{
 			period: "Current",
@@ -110,24 +177,54 @@ export const PROFILE = {
 				en: "AccelHack Inc.",
 			},
 			summary: {
-				ja: "Webアプリケーション設計・開発、AIエージェントおよび開発生産性向上の基盤づくりに従事。",
-				en: "Designing and building web applications, AI agent workflows, and developer productivity tooling.",
+				ja: "AI 駆動開発プラットフォーム「ADeT X」や高速プロトタイピングサービス「TenPla」などのプロダクト開発、要件設計・アーキテクチャ設計・開発生産性向上に従事。",
+				en: "Developing AI-powered products including ADeT X and TenPla, leading architecture design, client delivery, and developer productivity initiatives.",
 			},
+			highlights: [
+				{
+					ja: "仕様書とコード・PR を接続する AI 駆動開発プラットフォーム「ADeT X」の開発",
+					en: "Core engineering on ADeT X, an AI-driven spec-to-code platform",
+				},
+				{
+					ja: "最短1週間で業務アプリを届ける簡易システム開発サービス「TenPla」の設計・開発",
+					en: "Rapid MVP & business application delivery via TenPla",
+				},
+				{
+					ja: "Claude Code・MCP を活用した開発プロセス整備と社内・社外向け AI 活用支援",
+					en: "Designing Claude Code & MCP workflows and supporting AI adoption across teams",
+				},
+			],
+			stack: ["TypeScript", "AI Agents", "AWS / Cloudflare", "Next.js / Hono"],
 		},
 		{
 			period: "Ongoing",
 			role: {
-				ja: "Personal AI & OSS Builder",
-				en: "Personal AI & OSS Builder",
+				ja: "Independent Builder / OSS & Advisory",
+				en: "Independent Builder / OSS & Advisory",
 			},
 			organization: {
-				ja: "kyosuke.dev / ai.kyosuke.dev / mcp.kyosuke.dev",
-				en: "kyosuke.dev / ai.kyosuke.dev / mcp.kyosuke.dev",
+				ja: "kyosuke.dev · Personal Projects",
+				en: "kyosuke.dev · Personal Projects",
 			},
 			summary: {
-				ja: "PR 自動レビューエージェント、個人用リモート MCP サーバー、Rust 製エージェント CLI などを継続的に開発・運用。",
-				en: "Building and operating personal developer infrastructure including PR review agents, a personal MCP server, and Rust CLIs.",
+				ja: "Rust 製開発者ツール（Usagi / Tora）、AI プロダクト（ai pal）、インディーゲーム（Gutara games）、個人用リモート MCP の開発・運用と、スポットの開発支援・IT顧問・AI勉強会を実施。",
+				en: "Building Rust developer tools (Usagi, Tora), AI products (ai pal), indie games (Gutara games), and personal MCP infrastructure while taking on advisory and AI workshops.",
 			},
+			highlights: [
+				{
+					ja: "AI エージェント並列開発 TUI/CLI「Usagi」・AWS 運用 CLI「Tora」を Rust で継続開発",
+					en: "Authoring and maintaining Rust CLIs Usagi and Tora on GitHub",
+				},
+				{
+					ja: "開発規約と個人用リモート MCP（mcp.kyosuke.dev）を単一ソースで統合運用",
+					en: "Operating kyosuke.dev guidelines and mcp.kyosuke.dev from a single repository",
+				},
+				{
+					ja: "開発受託・IT顧問・Claude Code 実践勉強会のご相談を随時受付",
+					en: "Available for engineering engagements, IT advisory, and Claude Code workshops",
+				},
+			],
+			stack: ["Rust", "TypeScript", "Cloudflare Workers", "MCP", "Neovim"],
 		},
 	] as readonly CareerEntry[],
 	skills: [
@@ -138,19 +235,20 @@ export const PROFILE = {
 		{
 			category: { ja: "AI & Agents", en: "AI & Agents" },
 			items: [
+				"Claude Code",
 				"Model Context Protocol (MCP)",
 				"Vercel AI SDK",
 				"Claude / Gemini",
-				"GitHub App Automation",
-				"Slack Bots",
+				"AI Workflow Design",
 			],
 		},
 		{
-			category: { ja: "Web & Edge", en: "Web & Edge" },
+			category: { ja: "Web & Cloud", en: "Web & Cloud" },
 			items: [
 				"Cloudflare Workers",
+				"AWS",
 				"Hono",
-				"Bun",
+				"Bun / Node.js",
 				"D1 / KV / Queues",
 				"Drizzle ORM",
 			],
@@ -166,226 +264,4 @@ export const PROFILE = {
 			],
 		},
 	] as readonly SkillGroup[],
-	services: [
-		{
-			id: "agent",
-			eyebrow: "01 · AI AGENT SERVICE",
-			title: "ai.kyosuke.dev",
-			url: "https://ai.kyosuke.dev",
-			urlLabel: "ai.kyosuke.dev",
-			status: {
-				ja: "稼働中 · Cloudflare Workers",
-				en: "Live · Cloudflare Workers",
-			},
-			description: {
-				ja: "GitHub Webhook と Slack App を統合したエッジ稼働の AI エージェントシステム。PR の自動初回レビュー・再レビュー・スレッド返信と、Slack 上からの設定変更・ボット対話を担います。",
-				en: "Edge-hosted AI agent integrating GitHub Webhooks and Slack. Automates initial PR reviews, incremental re-reviews, and review thread replies, paired with interactive Slack App Home controls.",
-			},
-			highlights: [
-				{
-					ja: "Cloudflare Queues による非同期 PR レビュー＆インライン指摘投稿",
-					en: "Asynchronous PR reviews & inline comment posting via Cloudflare Queues",
-				},
-				{
-					ja: "Slack App Home から利用モデル・自動レビュー ON/OFF・ログレベルを動的変更",
-					en: "Dynamic model, auto-review, and log-level configuration via Slack App Home",
-				},
-				{
-					ja: "本ホームページおよび開発規約ドキュメントリーダーを同一 Worker に統合",
-					en: "Unified hosting of this personal homepage and in-site guideline reader",
-				},
-			],
-			stack: [
-				"Cloudflare Workers",
-				"Hono",
-				"D1 / KV / Queues",
-				"Vercel AI SDK",
-				"Octokit",
-			],
-		},
-		{
-			id: "mcp",
-			eyebrow: "02 · PERSONAL REMOTE MCP",
-			title: "mcp.kyosuke.dev",
-			url: "https://mcp.kyosuke.dev",
-			urlLabel: "mcp.kyosuke.dev/mcp",
-			status: {
-				ja: "Streamable HTTP · 個人用",
-				en: "Streamable HTTP · Personal",
-			},
-			description: {
-				ja: "接続するだけで任意の LLM を kyosuke 専用にカスタマイズするリモート MCP サーバー。接続時の自動 Instructions、開発規約ベースのプロンプト、自律参照用ツールおよびリソースを提供します。",
-				en: "Personal remote MCP server that turns any connected LLM into kyosuke's customized assistant using automatic initialize instructions, guideline-backed Prompts, Tools, and Resources.",
-			},
-			highlights: [
-				{
-					ja: "MCP initialize 時の instructions で応答スタイルと開発原則を自動反映",
-					en: "Automatic behavior alignment via MCP initialize instructions",
-				},
-				{
-					ja: "コミット・PR・コードレビュー・Issue 作成用の 5 つの MCP Prompts を提供",
-					en: "Five MCP Prompts covering personal mode, commits, PRs, reviews, and issues",
-				},
-				{
-					ja: "Bearer トークン認証（MCP_AUTH_TOKEN）による個人利用向けアクセス制御",
-					en: "Optional constant-time Bearer token authentication for personal use",
-				},
-			],
-			stack: [
-				"Cloudflare Workers",
-				"Hono",
-				"MCP SDK",
-				"Streamable HTTP",
-				"Zod",
-			],
-		},
-	] as readonly ServiceItem[],
-	projects: [
-		{
-			name: "usagi.ai",
-			language: "Rust",
-			repoUrl: "https://github.com/kkyosuke/usagi.ai",
-			summary: {
-				ja: "AI エージェントの実行・管理をシンプルに行うための Rust 製 CLI ツール。",
-				en: "A simple Rust CLI for running and managing AI agents.",
-			},
-		},
-		{
-			name: "usagi",
-			language: "Rust",
-			repoUrl: "https://github.com/kkyosuke/usagi",
-			summary: {
-				ja: "Rust で開発している個人ユーティリティ・実験プロジェクト。",
-				en: "Personal Rust developer utility and experimentation repository.",
-			},
-		},
-		{
-			name: "tora",
-			language: "Rust",
-			repoUrl: "https://github.com/kkyosuke/tora",
-			summary: {
-				ja: "Rust によるツール・システム開発プロジェクト。",
-				en: "Rust tooling and systems programming project.",
-			},
-		},
-		{
-			name: "nvim",
-			language: "Lua",
-			repoUrl: "https://github.com/kkyosuke/nvim",
-			summary: {
-				ja: "lazy.nvim をベースに構成した個人用 Neovim 設定ファイル群。",
-				en: "Personal Neovim configuration managed with lazy.nvim.",
-			},
-		},
-		{
-			name: "KKyosuke",
-			language: "TypeScript",
-			repoUrl: "https://github.com/kkyosuke/KKyosuke",
-			summary: {
-				ja: "開発規約（kyosuke.dev）・AI Agent（service/agent）・個人用 MCP（service/mcp）・環境構築メモをまとめたモノレポ。",
-				en: "Monorepo uniting dev guidelines (kyosuke.dev), AI Agent (service/agent), Personal MCP (service/mcp), and setup memos.",
-			},
-		},
-	] as readonly ProjectItem[],
-	mcpCatalog: {
-		prompts: [
-			{
-				name: "kyosuke-mode",
-				args: "focus?, lang?",
-				description: {
-					ja: "個人用カスタマイズプロファイル（技術スタック・対話スタイル・開発原則）をセッション全体に適用します。",
-					en: "Applies kyosuke's full customization profile (stack, communication style, engineering principles) to the session.",
-				},
-			},
-			{
-				name: "commit-message",
-				args: "changes, ticketId?, lang?",
-				description: {
-					ja: "コミット規約（docs/{lang}/code/commit.md）に従った最小粒度・Why 重視のコミットメッセージを生成します。",
-					en: "Generates atomic commit messages following docs/{lang}/code/commit.md.",
-				},
-			},
-			{
-				name: "create-pr",
-				args: "summary, changes?, ticketId?, lang?",
-				description: {
-					ja: "PR 作成方針（一次ソース・影響範囲・テストエビデンス・セルフレビュー観点）に沿った PR 下書きを作成します。",
-					en: "Drafts PR title and body following the PR Creation Policy (purpose, impact, primary sources, test evidence).",
-				},
-			},
-			{
-				name: "code-review",
-				args: "diff, context?, includeNits?, lang?",
-				description: {
-					ja: "コードレビュー観点（8項目チェック＋must/want/nits/Q プレフィックス）に基づき建設的なレビューを行います。",
-					en: "Conducts constructive code reviews using the 8-point checklist and must/want/nits/Q prefixes.",
-				},
-			},
-			{
-				name: "create-issue",
-				args: "topic, type?, details?, lang?",
-				description: {
-					ja: "Issue 作成方針（1 Issue = 1 目的・明確な完了条件 DoD・バグ/機能テンプレート）で Issue を起票します。",
-					en: "Drafts structured bug or feature Issues with clear Definition of Done.",
-				},
-			},
-		] as readonly McpPromptSummary[],
-		tools: [
-			{
-				name: "get_persona",
-				args: "(none)",
-				description: {
-					ja: "kyosuke の個人 LLM カスタマイズプロファイル本文を返します。",
-					en: "Returns kyosuke's personal LLM customization profile.",
-				},
-			},
-			{
-				name: "list_guidelines",
-				args: "(none)",
-				description: {
-					ja: "提供中の開発規約・環境構築メモの一覧と URI を返します。",
-					en: "Lists all available development guidelines and setup memos with URIs.",
-				},
-			},
-			{
-				name: "get_guideline",
-				args: "topic, lang?",
-				description: {
-					ja: "指定した開発規約（commit / issue / pull-request / review）を ja または en で取得します。",
-					en: "Fetches a specific guideline (commit, issue, pull-request, or review) in ja or en.",
-				},
-			},
-			{
-				name: "get_setup_guide",
-				args: "topic",
-				description: {
-					ja: "Mac / Neovim / nvm / Firebase のローカル環境構築メモを取得します。",
-					en: "Fetches local setup notes for mac, neovim, nvm, or firebase.",
-				},
-			},
-		] as readonly McpToolSummary[],
-		resources: [
-			{
-				uri: "kyosuke://persona",
-				description: {
-					ja: "個人 LLM カスタマイズプロファイル（service/mcp/src/persona/persona.md）",
-					en: "Personal LLM customization profile (service/mcp/src/persona/persona.md)",
-				},
-			},
-			{
-				uri: "kyosuke://guidelines/{ja|en}/{commit|issue|pull-request|review}",
-				description: {
-					ja: "日英バイリンガルの開発規約ドキュメント群（計 8 リソース）",
-					en: "Bilingual development guideline documents (8 resources total)",
-				},
-			},
-			{
-				uri: "kyosuke://setup/{mac|neovim|nvm|firebase}",
-				description: {
-					ja: "開発環境セットアップ・インストール手順メモ（計 4 リソース）",
-					en: "Development environment setup and installation memos (4 resources total)",
-				},
-			},
-		] as readonly McpResourceSummary[],
-	},
 } as const;
