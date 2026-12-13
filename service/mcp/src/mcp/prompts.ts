@@ -346,4 +346,71 @@ export function registerPrompts(server: McpServer): void {
 			};
 		},
 	);
+
+	server.registerPrompt(
+		"write-doc",
+		{
+			title: "Documentation Draft (kyosuke Guidelines)",
+			description:
+				"Write a README, design doc, or ADR strictly following kyosuke's Documentation Guidelines (docs/{ja,en}/rules/documentation.md).",
+			argsSchema: {
+				topic: z
+					.string()
+					.describe("作成したいドキュメントの主題・対象機能やサービス"),
+				docType: z
+					.enum(["readme", "design-doc", "adr"])
+					.optional()
+					.describe(
+						"ドキュメント種別（readme / design-doc / adr、デフォルト: design-doc）",
+					),
+				context: z
+					.string()
+					.optional()
+					.describe("背景・構成・トレードオフなどの補足情報（任意）"),
+				lang: langSchema,
+			},
+		},
+		({ topic, docType, context, lang }) => {
+			const targetLang = resolveLang(lang);
+			const kind = docType ?? "design-doc";
+			const guideline = getGuidelineContent("documentation", targetLang);
+			const contextSection = context
+				? targetLang === "en"
+					? `\n## Context\n${context}`
+					: `\n## 補足・前提情報\n${context}`
+				: "";
+
+			const instruction =
+				targetLang === "en"
+					? [
+							`Write a ${kind} strictly following kyosuke's Documentation Guidelines below.`,
+							"- Lead with the conclusion/purpose, keep headings clean, include runnable examples, and cite primary sources where applicable.",
+							`\n## Topic\n${topic}`,
+							contextSection,
+							"\n## Documentation Guidelines (Primary Reference)",
+							guideline,
+						].join("\n")
+					: [
+							`以下の kyosuke のドキュメントの書き方に従って、${kind} を作成してください。`,
+							"- 結論・目的を冒頭に置き、そのまま試せる具体例と一次ソースへの参照を明記してください。",
+							`\n## テーマ\n${topic}`,
+							contextSection,
+							"\n## ドキュメントの書き方（参照元）",
+							guideline,
+						].join("\n");
+
+			return {
+				description: "Draft documentation following kyosuke's guidelines.",
+				messages: [
+					{
+						role: "user",
+						content: {
+							type: "text",
+							text: instruction,
+						},
+					},
+				],
+			};
+		},
+	);
 }

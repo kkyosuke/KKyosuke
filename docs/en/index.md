@@ -15,3 +15,10 @@ This directory contains documentation regarding the project's development proces
 - **[Code Review Perspectives](code/review.md)**
   - Checklist for code reviews, items to verify in PR descriptions, and prefixes for review comments.
 
+### Implementation & Documentation Rules (`rules/`)
+
+- **[Implementation Patterns & Rules](rules/implementation.md)**
+  - Layering, naming, TypeScript/Cloudflare Workers defaults, validation, and testing standards.
+- **[Documentation Guidelines](rules/documentation.md)**
+  - Principles and templates for writing READMEs, design docs, and ADRs.
+

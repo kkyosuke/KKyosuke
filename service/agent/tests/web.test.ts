@@ -35,7 +35,7 @@ describe("service/agent homepage and document reader", () => {
 		expect(fav.headers.get("content-type")).toContain("image/svg+xml");
 	});
 
-	test("GET /docs/:lang/:slug renders actual repository guideline Markdown", async () => {
+	test("GET /docs/:lang/:slug renders actual repository guideline and rules Markdown", async () => {
 		const jaRes = await app.fetch(
 			new Request("http://localhost/docs/ja/commit"),
 		);
@@ -50,6 +50,21 @@ describe("service/agent homepage and document reader", () => {
 		expect(enRes.status).toBe(200);
 		const enHtml = await enRes.text();
 		expect(enHtml).toContain("Code Review Perspectives");
+
+		const implRes = await app.fetch(
+			new Request("http://localhost/docs/ja/implementation"),
+		);
+		expect(implRes.status).toBe(200);
+		const implHtml = await implRes.text();
+		expect(implHtml).toContain("実装方式・実装ルール");
+		expect(implHtml).toContain('href="/docs/ja/documentation"');
+		expect(implHtml).toContain('href="/docs/ja/commit"');
+
+		const docRes = await app.fetch(
+			new Request("http://localhost/docs/en/documentation"),
+		);
+		expect(docRes.status).toBe(200);
+		expect(await docRes.text()).toContain("Documentation Guidelines");
 	});
 
 	test("GET /setup/:slug renders local setup notes and returns 404 for unknown slugs", async () => {

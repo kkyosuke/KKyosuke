@@ -3,10 +3,10 @@ main = "index.ts"
 compatibility_date = "2025-03-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Automatically bundle text files imported with `.md` extension
+# Automatically bundle text files imported with `.md` or `.sh` extension
 [[rules]]
 type = "Text"
-globs = ["**/*.md"]
+globs = ["**/*.md", "**/*.sh"]
 fallbacks = []
 fallthrough = true
 

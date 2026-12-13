@@ -219,16 +219,16 @@ export const PROFILE = {
 			},
 			highlights: [
 				{
-					ja: "MCP initialize 時の instructions で応答スタイルと開発原則を自動反映",
-					en: "Automatic behavior alignment via MCP initialize instructions",
+					ja: "ワンライナー（/install.sh）で Antigravity・Claude Code・Codex CLI の MCP と SessionStart Hook を一括設定",
+					en: "One-liner (/install.sh) installs MCP + SessionStart Hook across Antigravity, Claude Code, and Codex CLI",
 				},
 				{
-					ja: "コミット・PR・コードレビュー・Issue 作成用の 5 つの MCP Prompts を提供",
-					en: "Five MCP Prompts covering personal mode, commits, PRs, reviews, and issues",
+					ja: "コミット・PR・レビュー・Issue・ドキュメント作成用の 6 つの MCP Prompts とルール検索ツールを提供",
+					en: "Six MCP Prompts covering persona, commits, PRs, reviews, issues, and documentation plus rule search",
 				},
 				{
-					ja: "Bearer トークン認証（MCP_AUTH_TOKEN）による個人利用向けアクセス制御",
-					en: "Optional constant-time Bearer token authentication for personal use",
+					ja: "Bearer トークン認証（MCP_AUTH_TOKEN）＋ローカルキャッシュによるオフライン耐性を実装",
+					en: "Constant-time Bearer token auth (MCP_AUTH_TOKEN) plus local offline cache fallback",
 				},
 			],
 			stack: [
@@ -236,7 +236,7 @@ export const PROFILE = {
 				"Hono",
 				"MCP SDK",
 				"Streamable HTTP",
-				"Zod",
+				"Agy / Claude / Codex",
 			],
 		},
 	] as readonly ServiceItem[],
@@ -329,6 +329,14 @@ export const PROFILE = {
 					en: "Drafts structured bug or feature Issues with clear Definition of Done.",
 				},
 			},
+			{
+				name: "write-doc",
+				args: "topic, docType?, context?, lang?",
+				description: {
+					ja: "ドキュメントの書き方（README / 設計書 / ADR テンプレート・結論ファースト・一次ソース）に沿って文書を作成します。",
+					en: "Drafts READMEs, design docs, or ADRs following kyosuke's Documentation Guidelines.",
+				},
+			},
 		] as readonly McpPromptSummary[],
 		tools: [
 			{
@@ -343,16 +351,32 @@ export const PROFILE = {
 				name: "list_guidelines",
 				args: "(none)",
 				description: {
-					ja: "提供中の開発規約・環境構築メモの一覧と URI を返します。",
-					en: "Lists all available development guidelines and setup memos with URIs.",
+					ja: "提供中の開発規約・実装ルール・ドキュメント方針・環境構築メモの一覧と URI を返します。",
+					en: "Lists all development guidelines, implementation/doc rules, and setup memos with URIs.",
 				},
 			},
 			{
 				name: "get_guideline",
 				args: "topic, lang?",
 				description: {
-					ja: "指定した開発規約（commit / issue / pull-request / review）を ja または en で取得します。",
-					en: "Fetches a specific guideline (commit, issue, pull-request, or review) in ja or en.",
+					ja: "指定トピック（commit / issue / pull-request / review / implementation / documentation）を ja/en で取得します。",
+					en: "Fetches a guideline or rule (commit, issue, pull-request, review, implementation, documentation) in ja or en.",
+				},
+			},
+			{
+				name: "search_rules",
+				args: "query?, category?, lang?",
+				description: {
+					ja: "実装ルール・ドキュメント方針・開発規約・環境構築メモをキーワードおよびカテゴリで横断検索します。",
+					en: "Searches across implementation rules, documentation guides, dev conventions, and setup notes.",
+				},
+			},
+			{
+				name: "get_hook_setup",
+				args: "target?, scope?",
+				description: {
+					ja: "Antigravity / Claude Code / Codex CLI 向けのワンライナー導入コマンドと管理対象ファイル一覧を返します。",
+					en: "Returns the one-liner installer command and managed config paths for Agy, Claude Code, and Codex CLI.",
 				},
 			},
 			{
@@ -373,10 +397,10 @@ export const PROFILE = {
 				},
 			},
 			{
-				uri: "kyosuke://guidelines/{ja|en}/{commit|issue|pull-request|review}",
+				uri: "kyosuke://guidelines/{ja|en}/{commit|issue|pull-request|review|implementation|documentation}",
 				description: {
-					ja: "日英バイリンガルの開発規約ドキュメント群（計 8 リソース）",
-					en: "Bilingual development guideline documents (8 resources total)",
+					ja: "日英バイリンガルの開発規約・実装ルール・ドキュメント方針（計 12 リソース）",
+					en: "Bilingual dev guidelines, implementation rules, and doc policies (12 resources total)",
 				},
 			},
 			{
