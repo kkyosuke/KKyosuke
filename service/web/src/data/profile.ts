@@ -6,7 +6,11 @@ import {
 	GITHUB_PROFILE_URL,
 	GITHUB_REPO_URL,
 } from "../../../shared/url";
-import { ACCELHACK_URL } from "../config/constants";
+import {
+	ACCELHACK_URL,
+	CONTACT_EMAIL,
+	CONTACT_EMAIL_HREF,
+} from "../config/constants";
 
 export interface ValueProposition {
 	title: LocalizedText;
@@ -59,7 +63,7 @@ export interface ContactChannel {
 
 /**
  * kyosuke.dev のプロフィール・スタンス・取り組み・武器（Capabilities）・連絡先データ。
- * SNS アカウントやメールアドレス、紹介文の詳細を更新する場合はこのファイルを編集してください。
+ * メールアドレスの正本は `src/config/constants.ts`（`CONTACT_EMAIL`）、SNS アカウントや紹介文の詳細は本ファイルを編集してください。
  */
 export const PROFILE = {
 	name: "kyosuke",
@@ -320,13 +324,15 @@ export const PROFILE = {
 			isCraftLayer: true,
 		},
 	] as readonly CapabilityLayer[],
+	contactEmail: CONTACT_EMAIL,
 	links: {
 		mcp: DEFAULT_MCP_URL,
 		github: GITHUB_PROFILE_URL,
 		repo: GITHUB_REPO_URL,
 		accelhack: ACCELHACK_URL,
+		email: CONTACT_EMAIL_HREF,
 	},
-	// TODO: メールアドレス・X・お問い合わせフォーム URL を確定したらここを更新してください
+	// TODO: X・お問い合わせフォーム URL を追加する場合はここを更新してください
 	contactChannels: [
 		{
 			id: "github",
@@ -341,12 +347,12 @@ export const PROFILE = {
 		},
 		{
 			id: "email",
-			label: { ja: "Email（差し替え予定）", en: "Email (Update placeholder)" },
-			value: "contact@kyosuke.dev",
-			href: "mailto:contact@kyosuke.dev",
+			label: { ja: "Email", en: "Email" },
+			value: CONTACT_EMAIL,
+			href: CONTACT_EMAIL_HREF,
 			note: {
-				ja: "構想相談・伴走開発・IT 顧問・AI 勉強会（profile.ts で実アドレスに変更可能）",
-				en: "Framing, delivery partnership, IT advisory, or AI workshops (editable in profile.ts)",
+				ja: "構想整理・伴走開発・IT 顧問・AI 勉強会のご相談はこちら",
+				en: "For project framing, delivery partnership, IT advisory, or AI workshops",
 			},
 			copyable: true,
 		},

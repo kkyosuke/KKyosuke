@@ -61,3 +61,14 @@ bun run deploy:prod
 2. Cloudflare Dashboard の DNS Records から、旧 GitHub Pages 向けの `kyosuke.dev` レコード（A / AAAA / CNAME）を削除する。
 3. Cloudflare Dashboard の **Workers & Pages → `kyosuke-dev` → Settings → Domains & Routes → Add → Custom domain** で `kyosuke.dev` を割り当てる。
 4. https://kyosuke.dev/ の表示を確認後、GitHub リポジトリの **Settings → Pages** で GitHub Pages を無効化する。
+
+## お問い合わせメール（Cloudflare Email Routing）
+
+公開窓口アドレス `contact@kyosuke.dev` は [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/)（受信転送専用）で運用しています。
+
+1. Cloudflare Dashboard → `kyosuke.dev` → **Email → Email Routing** を有効化し、MX レコードを追加する。
+2. 既存の SPF（`TXT`）レコードが `v=spf1 -all` のまま残っている場合、RFC 7208 上 `v=spf1` レコードの重複は不可で Email Routing と競合するため、`v=spf1 include:_spf.mx.cloudflare.net -all` へ統合する。
+3. **Destination addresses** に転送先メールアドレスを登録して認証する（個人の転送先アドレスは公開リポジトリへ記載しない）。
+4. **Routing rules** で `contact@kyosuke.dev` → 認証済み転送先アドレスの転送ルールを作成する。
+
+> 将来的に `contact@kyosuke.dev` から直接返信したい場合は、`_dmarc.kyosuke.dev` が厳格設定（`p=reject; adkim=s; aspf=s`）のため、独自ドメインの DKIM 署名に対応した外部送信専用 SMTP（Email Routing と共存可）を利用するか、メールホスティング（iCloud+ / Google Workspace 等）へ移行してください（メールホスティングへ移行する場合は MX レコード自体を Email Routing から切り替える必要があります）。
