@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { WebAppBindings } from "../../index";
 import { findGuidelineDoc, findSetupDoc } from "../data/docs";
-import { findProductBySlug } from "../data/products";
+import { findProductBySlug, LEGACY_PRODUCT_SLUGS } from "../data/products";
 import type { SupportedLang } from "../data/profile";
 import { renderAboutPage } from "../views/web/about";
 import { STYLES_CSS, STYLES_VERSION } from "../views/web/assets";
@@ -47,7 +47,15 @@ webApp.get("/products", (c) => {
 });
 
 webApp.get("/products/:slug", (c) => {
-	const product = findProductBySlug(c.req.param("slug"));
+	const rawSlug = c.req.param("slug");
+	const redirectedSlug = LEGACY_PRODUCT_SLUGS[rawSlug];
+	if (redirectedSlug) {
+		const rawLang = c.req.query("lang");
+		const query =
+			rawLang === "en" || rawLang === "ja" ? `?lang=${rawLang}` : "";
+		return c.redirect(`/products/${redirectedSlug}${query}`, 301);
+	}
+	const product = findProductBySlug(rawSlug);
 	if (!product) {
 		return c.notFound();
 	}

@@ -179,22 +179,22 @@ function renderLayoutScript(): string {
 				});
 			});
 
-			// Product category filter on /products
+			// Product group filter on /products
 			document.querySelectorAll("[data-filter-group]").forEach(function (group) {
 				var buttons = group.querySelectorAll("[data-filter]");
-				var items = document.querySelectorAll("[data-category]");
+				var targets = document.querySelectorAll("[data-filter-target]");
 				buttons.forEach(function (btn) {
 					btn.addEventListener("click", function () {
 						var selected = btn.getAttribute("data-filter") || "all";
 						buttons.forEach(function (b) {
 							b.setAttribute("aria-pressed", String(b === btn));
 						});
-						items.forEach(function (item) {
-							var cat = item.getAttribute("data-category");
-							if (selected === "all" || cat === selected) {
-								item.removeAttribute("hidden");
+						targets.forEach(function (target) {
+							var value = target.getAttribute("data-filter-target");
+							if (selected === "all" || value === selected) {
+								target.removeAttribute("hidden");
 							} else {
-								item.setAttribute("hidden", "");
+								target.setAttribute("hidden", "");
 							}
 						});
 					});

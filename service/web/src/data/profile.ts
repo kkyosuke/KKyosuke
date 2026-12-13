@@ -80,8 +80,8 @@ export const PROFILE = {
 			en: "I focus on removing friction from everyday software development so teams and individuals can spend more time on product quality and architecture. I value atomic commits, primary-source reasoning, and constructive code reviews.",
 		},
 		{
-			ja: "自社・クライアント向けの AI プロダクトや業務システム開発に加え、AI エージェント並列開発ツール（Usagi）や AWS 運用 CLI（Tora）、個人ゲーム制作（Gutara games）まで幅広く開発しています。現場での実践知をもとに、開発支援・IT 顧問・Claude Code などの AI 勉強会も随時お受けしています。",
-			en: "Alongside building AI products and web applications, I craft Rust developer tools (Usagi, Tora) and indie games (Gutara games). Drawing from hands-on production experience, I also take on development engagements, IT advisory, and AI engineering workshops.",
+			ja: "自社・クライアント向けの AI プロダクトや業務システム開発に加え、AI エージェント並列開発ツール（usagi）や AWS 運用 CLI（tora）、個人ゲーム制作（gutara arcade）まで幅広く開発しています。現場での実践知をもとに、開発支援・IT 顧問・Claude Code などの AI 勉強会も随時お受けしています。",
+			en: "Alongside building AI products and web applications, I craft Rust developer tools (usagi, tora) and indie games (gutara arcade). Drawing from hands-on production experience, I also take on development engagements, IT advisory, and AI engineering workshops.",
 		},
 	] as readonly LocalizedText[],
 	principles: [
@@ -177,8 +177,8 @@ export const PROFILE = {
 				en: "AccelHack Inc.",
 			},
 			summary: {
-				ja: "AI 駆動開発プラットフォーム「ADeT X」や高速プロトタイピングサービス「TenPla」などのプロダクト開発、要件設計・アーキテクチャ設計・開発生産性向上に従事。",
-				en: "Developing AI-powered products including ADeT X and TenPla, leading architecture design, client delivery, and developer productivity initiatives.",
+				ja: "AI 駆動開発プラットフォーム「ADeT X」、簡易システム開発サービス「Tenpla」、AI プロダクト「AI Pal」などの自社プロダクト開発に加え、要件設計・アーキテクチャ設計・開発生産性向上に従事。",
+				en: "Developing in-house products including ADeT X, Tenpla, and AI Pal, alongside architecture design, client delivery, and developer productivity initiatives.",
 			},
 			highlights: [
 				{
@@ -186,8 +186,12 @@ export const PROFILE = {
 					en: "Core engineering on ADeT X, an AI-driven spec-to-code platform",
 				},
 				{
-					ja: "最短1週間で業務アプリを届ける簡易システム開発サービス「TenPla」の設計・開発",
-					en: "Rapid MVP & business application delivery via TenPla",
+					ja: "最短1週間で業務アプリを届ける簡易システム開発サービス「Tenpla」の設計・開発",
+					en: "Rapid MVP & business application delivery via Tenpla",
+				},
+				{
+					ja: "日々の思考やワークフローに寄り添う AI プロダクト「AI Pal」の企画・設計・開発",
+					en: "Planning, design, and engineering for the AI companion product AI Pal",
 				},
 				{
 					ja: "Claude Code・MCP を活用した開発プロセス整備と社内・社外向け AI 活用支援",
@@ -207,13 +211,13 @@ export const PROFILE = {
 				en: "kyosuke.dev · Personal Projects",
 			},
 			summary: {
-				ja: "Rust 製開発者ツール（Usagi / Tora）、AI プロダクト（ai pal）、インディーゲーム（Gutara games）、個人用リモート MCP の開発・運用と、スポットの開発支援・IT顧問・AI勉強会を実施。",
-				en: "Building Rust developer tools (Usagi, Tora), AI products (ai pal), indie games (Gutara games), and personal MCP infrastructure while taking on advisory and AI workshops.",
+				ja: "Rust 製開発者ツール（usagi / tora）、インディーゲーム（gutara arcade）、個人用リモート MCP の開発・運用と、スポットの開発支援・IT顧問・AI勉強会を実施。",
+				en: "Building Rust developer tools (usagi, tora), indie games (gutara arcade), and personal MCP infrastructure while taking on advisory and AI workshops.",
 			},
 			highlights: [
 				{
-					ja: "AI エージェント並列開発 TUI/CLI「Usagi」・AWS 運用 CLI「Tora」を Rust で継続開発",
-					en: "Authoring and maintaining Rust CLIs Usagi and Tora on GitHub",
+					ja: "AI エージェント並列開発 TUI/CLI「usagi」・AWS 運用 CLI「tora」を Rust で継続開発",
+					en: "Authoring and maintaining Rust CLIs usagi and tora on GitHub",
 				},
 				{
 					ja: "開発規約と個人用リモート MCP（mcp.kyosuke.dev）を単一ソースで統合運用",

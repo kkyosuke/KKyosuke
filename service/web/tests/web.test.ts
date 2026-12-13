@@ -2,7 +2,7 @@ import { app } from "../index";
 import { describe, expect, test } from "bun:test";
 
 describe("service/web (kyosuke.dev) multi-page homepage and document reader", () => {
-	test("GET / renders hub homepage with 6 services, work offerings, and docs links without ai.kyosuke.dev", async () => {
+	test("GET / renders hub homepage with grouped services in expected order, work offerings, and docs links without ai.kyosuke.dev", async () => {
 		const res = await app.fetch(new Request("http://localhost/"));
 		expect(res.status).toBe(200);
 		const html = await res.text();
@@ -11,15 +11,21 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		expect(html).toContain('data-i18n="en"');
 		expect(html).not.toContain("ai.kyosuke.dev");
 
-		for (const product of [
-			"ai pal",
+		const expectedSequence = [
+			"自社 AccelHack で行っているもの",
 			"ADeT X",
-			"Usagi",
-			"Tora",
-			"Gutara games",
-			"TenPla",
-		]) {
-			expect(html).toContain(product);
+			"Tenpla",
+			"AI Pal",
+			"個人開発",
+			"usagi",
+			"tora",
+			"gutara arcade",
+		];
+		let cursor = -1;
+		for (const label of expectedSequence) {
+			const idx = html.indexOf(label, cursor + 1);
+			expect(idx).toBeGreaterThan(cursor);
+			cursor = idx;
 		}
 		expect(html).toContain("お仕事いつでも受け付けます");
 		expect(html).toContain("IT 顧問");
@@ -54,13 +60,46 @@ describe("service/web (kyosuke.dev) multi-page homepage and document reader", ()
 		expect(productsRes.status).toBe(200);
 		const productsHtml = await productsRes.text();
 		expect(productsHtml).toContain("data-filter-group");
+		expect(productsHtml).toContain('data-filter="accelhack"');
+		expect(productsHtml).toContain('data-filter="personal"');
 		expect(productsHtml).toContain("mcp.kyosuke.dev");
+
+		const expectedProductOrder = [
+			"自社 AccelHack で行っているもの",
+			"ADeT X",
+			"Tenpla",
+			"AI Pal",
+			"個人開発",
+			"usagi",
+			"tora",
+			"gutara arcade",
+		];
+		let cursor = -1;
+		for (const label of expectedProductOrder) {
+			const idx = productsHtml.indexOf(label, cursor + 1);
+			expect(idx).toBeGreaterThan(cursor);
+			cursor = idx;
+		}
 
 		const usagiRes = await app.fetch(
 			new Request("http://localhost/products/usagi"),
 		);
 		expect(usagiRes.status).toBe(200);
 		expect(await usagiRes.text()).toContain("usagi session cache");
+
+		const gutaraRes = await app.fetch(
+			new Request("http://localhost/products/gutara-arcade"),
+		);
+		expect(gutaraRes.status).toBe(200);
+		expect(await gutaraRes.text()).toContain("gutara arcade");
+
+		const legacyGutaraRes = await app.fetch(
+			new Request("http://localhost/products/gutara-games?lang=en"),
+		);
+		expect(legacyGutaraRes.status).toBe(301);
+		expect(legacyGutaraRes.headers.get("location")).toBe(
+			"/products/gutara-arcade?lang=en",
+		);
 
 		const missingProduct = await app.fetch(
 			new Request("http://localhost/products/nonexistent"),

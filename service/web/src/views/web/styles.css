@@ -1710,7 +1710,71 @@ html[data-lang="en"] [data-i18n="ja"] {
 	box-shadow: 0 0 0 3px var(--green-soft);
 }
 
-/* 6-product grid on top page */
+/* Product groups (AccelHack / Personal) */
+.product-groups {
+	display: grid;
+	gap: 2.25rem;
+}
+
+.product-groups-page {
+	margin-bottom: 2.75rem;
+}
+
+.product-group {
+	display: grid;
+	gap: 1rem;
+}
+
+.product-group[hidden] {
+	display: none;
+}
+
+.product-group-header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1rem;
+	padding-bottom: 0.65rem;
+	border-bottom: 1px dashed var(--border-strong);
+}
+
+.product-group-title {
+	font-family: var(--font-mono);
+	font-size: 0.88rem;
+	font-weight: 700;
+	color: var(--ink);
+	margin: 0;
+}
+
+.product-group-title::before {
+	content: "# ";
+	color: var(--green);
+}
+
+.product-group-desc {
+	margin: 0.25rem 0 0;
+	font-size: 0.84rem;
+	color: var(--ink-secondary);
+}
+
+.product-group-count {
+	font-family: var(--font-mono);
+	font-size: 0.72rem;
+	font-weight: 600;
+	color: var(--ink-muted);
+	padding: 0.14rem 0.5rem;
+	border-radius: 999px;
+	border: 1px solid var(--border);
+	background: var(--surface);
+	flex-shrink: 0;
+}
+
+.services-grid-three {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	margin-bottom: 0;
+}
+
+/* 3-column product grid per group on top page */
 .products-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2060,6 +2124,7 @@ html[data-lang="en"] [data-i18n="ja"] {
 	.hero-grid,
 	.about-grid,
 	.services-grid,
+	.services-grid-three,
 	.mcp-pillars,
 	.mcp-workbench,
 	.docs-grid,

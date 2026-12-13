@@ -1,14 +1,23 @@
 import type { LocalizedText } from "./profile";
 
+export type ProductGroupId = "accelhack" | "personal";
+
 export type ProductCategory = "product" | "devtools" | "games";
 
 export type ProductSlug =
-	| "ai-pal"
 	| "adet-x"
+	| "tenpla"
+	| "ai-pal"
 	| "usagi"
 	| "tora"
-	| "gutara-games"
-	| "tenpla";
+	| "gutara-arcade";
+
+export interface ProductGroupMeta {
+	id: ProductGroupId;
+	label: LocalizedText;
+	shortLabel: LocalizedText;
+	description: LocalizedText;
+}
 
 export interface ProductLink {
 	label: LocalizedText;
@@ -18,6 +27,7 @@ export interface ProductLink {
 
 export interface ProductEntry {
 	slug: ProductSlug;
+	group: ProductGroupId;
 	name: string;
 	category: ProductCategory;
 	categoryLabel: LocalizedText;
@@ -40,68 +50,51 @@ export interface OtherRepositoryEntry {
 	summary: LocalizedText;
 }
 
+export const PRODUCT_GROUPS: readonly ProductGroupMeta[] = [
+	{
+		id: "accelhack",
+		label: {
+			ja: "自社 AccelHack で行っているもの",
+			en: "Built at AccelHack Inc.",
+		},
+		shortLabel: {
+			ja: "自社 AccelHack",
+			en: "AccelHack",
+		},
+		description: {
+			ja: "株式会社AccelHack で企画・設計・開発している自社サービス・プロダクト。",
+			en: "In-house services and AI products engineered at AccelHack Inc.",
+		},
+	},
+	{
+		id: "personal",
+		label: {
+			ja: "個人開発",
+			en: "Personal Projects",
+		},
+		shortLabel: {
+			ja: "個人開発",
+			en: "Personal",
+		},
+		description: {
+			ja: "個人で設計・開発・公開している Rust 製開発者ツールとインディーゲーム。",
+			en: "Open-source Rust developer tools and indie games built independently.",
+		},
+	},
+] as const;
+
+export const LEGACY_PRODUCT_SLUGS: Readonly<Record<string, ProductSlug>> = {
+	"gutara-games": "gutara-arcade",
+};
+
 /**
- * サービス・制作物一覧（6つの柱）のデータ。
+ * サービス・制作物一覧（自社 AccelHack 3本・個人開発 3本）のデータ。
  * 各サービスの公式 URL・紹介文・構成図を編集する場合はこのファイルを更新してください。
  */
 export const PRODUCTS: readonly ProductEntry[] = [
 	{
-		slug: "ai-pal",
-		name: "ai pal",
-		category: "product",
-		categoryLabel: { ja: "AI Product", en: "AI Product" },
-		status: { ja: "開発中 · AI Service", en: "Active · AI Service" },
-		role: { ja: "企画・設計・開発", en: "Planning, Design & Engineering" },
-		// TODO: ai pal の正式なキャッチコピー・詳細説明・公開 URL が決まったら差し替えてください
-		tagline: {
-			ja: "日々の思考やワークフローに寄り添い、AI と自然に対話・協働するためのプロダクト。",
-			en: "An AI companion product crafted to support everyday workflows, ideation, and collaboration.",
-		},
-		overview: {
-			ja: "ai pal は、日常のタスクやアイデア整理を AI パートナーと自然に進めるためのプロダクトです。使いやすさと継続的な体験設計を重視して開発を進めています。",
-			en: "ai pal is an AI companion product designed to make everyday tasks and ideation feel natural alongside an AI partner, focusing on approachable UX and reliable workflows.",
-		},
-		background: {
-			ja: "汎用チャットだけでは日々の文脈や好みを毎回説明し直す手間が残ります。身近な相棒のようにすぐ呼び出せて、使うほど自然にフィットする AI 体験を目指して取り組んでいます。",
-			en: "Generic chat interfaces often require re-explaining context every session. ai pal explores an approachable AI partner experience that fits naturally into daily work.",
-		},
-		highlights: [
-			{
-				ja: "文脈を活かした自然な対話体験とシンプルな導線設計",
-				en: "Context-aware conversational workflows with clean, low-friction UX",
-			},
-			{
-				ja: "モダンな LLM / エージェント基盤を前提とした拡張可能なアーキテクチャ",
-				en: "Extensible architecture built for modern LLM and agent capabilities",
-			},
-			{
-				ja: "継続的な検証・改善を前提とした軽量なリリースサイクル",
-				en: "Rapid iteration cycle focused on real-world usability",
-			},
-		],
-		architectureTitle: "ai-pal.flow.txt",
-		architectureDiagram: `[ User Context ] ──▶ [ ai pal Interface ]
-                            │
-                            ▼
-                 [ Prompt & Memory Layer ]
-                            │
-                            ▼
-                   [ LLM / Tool Runtime ]`,
-		stack: ["TypeScript", "AI / LLM", "Web Application"],
-		links: [
-			// TODO: ai pal の公開 URL が確定したら追加してください
-			{
-				label: {
-					ja: "この領域について相談する",
-					en: "Inquire about this area",
-				},
-				url: "/work",
-				external: false,
-			},
-		],
-	},
-	{
 		slug: "adet-x",
+		group: "accelhack",
 		name: "ADeT X",
 		category: "product",
 		categoryLabel: { ja: "SaaS / AI Dev", en: "SaaS / AI Dev" },
@@ -165,8 +158,123 @@ export const PRODUCTS: readonly ProductEntry[] = [
 		],
 	},
 	{
+		slug: "tenpla",
+		group: "accelhack",
+		name: "Tenpla",
+		category: "product",
+		categoryLabel: { ja: "Rapid Dev Service", en: "Rapid Dev Service" },
+		status: { ja: "提供中 · AccelHack", en: "Live · AccelHack" },
+		role: { ja: "設計・スピード開発", en: "Architecture & Rapid Delivery" },
+		tagline: {
+			ja: "ヒアリングから最短1週間でアプリをリリース。業務効率化や本開発前の MVP 検証を支える簡易システム開発サービス。",
+			en: "Rapid application development service shipping working apps in as fast as one week for ops tools and MVP validation.",
+		},
+		overview: {
+			ja: "株式会社AccelHack が提供する簡易システム開発サービスです。大規模な基幹システムでは拾いきれない現場業務の自動化や、本開発に入る前の使用感・事業仮説の検証をスピーディに形にします。",
+			en: "A rapid system development service by AccelHack Inc. Built to quickly ship tailored operational apps and validate product hypotheses before committing to heavy full-scale engineering.",
+		},
+		background: {
+			ja: "「まず動くものを使って確かめたい」「スプレッドシート運用が限界だが大規模開発は重い」というニーズに対し、標準化したテンプレート基盤と設計ノウハウを組み合わせて最短距離で価値を届けます。",
+			en: "Many teams outgrow spreadsheets or need to test a workflow in real life without a multi-month build. Tenpla pairs standardized templates with focused scoping to get working software in users' hands fast.",
+		},
+		highlights: [
+			{
+				ja: "ヒアリングから最短1週間で動くアプリケーションをリリースするスピード感",
+				en: "From discovery interview to live application in as little as one week",
+			},
+			{
+				ja: "現場の隙間業務の改善や、本開発前のプロトタイプ・MVP 検証に最適",
+				en: "Ideal for filling operational workflow gaps and validating MVPs prior to full builds",
+			},
+			{
+				ja: "将来の本格拡張を見据えたクリーンな設計・データ構造の整理",
+				en: "Clean data modeling and architecture ready for future scale-up",
+			},
+		],
+		architectureTitle: "tenpla-cycle.txt",
+		architectureDiagram: `Day 1-2: [ Hearing & Scope ] ──▶ [ Data / Screen Modeling ]
+Day 3-5: [ Template-Accelerated Build & Integration ]
+Day 6-7: [ Review, Polish & First Release ] ──▶ [ Real User Feedback ]`,
+		stack: ["Rapid Prototyping", "Web App", "Cloud", "DX"],
+		links: [
+			// TODO: Tenpla 専用ページ URL がある場合は差し替えてください
+			{
+				label: { ja: "株式会社AccelHack", en: "AccelHack Inc." },
+				url: "https://www.accelhack.com",
+				external: true,
+			},
+			{
+				label: { ja: "開発のご相談はこちら", en: "Discuss a rapid build" },
+				url: "/work",
+				external: false,
+			},
+		],
+	},
+	{
+		slug: "ai-pal",
+		group: "accelhack",
+		name: "AI Pal",
+		category: "product",
+		categoryLabel: { ja: "AI Product", en: "AI Product" },
+		status: { ja: "開発中 · AccelHack", en: "Active · AccelHack" },
+		role: { ja: "企画・設計・開発", en: "Planning, Design & Engineering" },
+		// TODO: AI Pal の正式なキャッチコピー・詳細説明・公開 URL が決まったら差し替えてください
+		tagline: {
+			ja: "日々の思考やワークフローに寄り添い、AI と自然に対話・協働するためのプロダクト。",
+			en: "An AI companion product crafted to support everyday workflows, ideation, and collaboration.",
+		},
+		overview: {
+			ja: "株式会社AccelHack が開発する AI プロダクトです。日常のタスクやアイデア整理を AI パートナーと自然に進めるための体験を目指し、使いやすさと継続的な改善設計を重視して開発を進めています。",
+			en: "An AI companion product built at AccelHack Inc., designed to make everyday tasks and ideation feel natural alongside an AI partner with approachable UX and reliable workflows.",
+		},
+		background: {
+			ja: "汎用チャットだけでは日々の文脈や好みを毎回説明し直す手間が残ります。身近な相棒のようにすぐ呼び出せて、使うほど自然にフィットする AI 体験を目指して取り組んでいます。",
+			en: "Generic chat interfaces often require re-explaining context every session. AI Pal explores an approachable AI partner experience that fits naturally into daily work.",
+		},
+		highlights: [
+			{
+				ja: "文脈を活かした自然な対話体験とシンプルな導線設計",
+				en: "Context-aware conversational workflows with clean, low-friction UX",
+			},
+			{
+				ja: "モダンな LLM / エージェント基盤を前提とした拡張可能なアーキテクチャ",
+				en: "Extensible architecture built for modern LLM and agent capabilities",
+			},
+			{
+				ja: "継続的な検証・改善を前提とした軽量なリリースサイクル",
+				en: "Rapid iteration cycle focused on real-world usability",
+			},
+		],
+		architectureTitle: "ai-pal.flow.txt",
+		architectureDiagram: `[ User Context ] ──▶ [ AI Pal Interface ]
+                            │
+                            ▼
+                 [ Prompt & Memory Layer ]
+                            │
+                            ▼
+                   [ LLM / Tool Runtime ]`,
+		stack: ["TypeScript", "AI / LLM", "Web Application"],
+		links: [
+			// TODO: AI Pal の公開 URL が確定したら追加してください
+			{
+				label: { ja: "株式会社AccelHack", en: "AccelHack Inc." },
+				url: "https://www.accelhack.com",
+				external: true,
+			},
+			{
+				label: {
+					ja: "この領域について相談する",
+					en: "Inquire about this area",
+				},
+				url: "/work",
+				external: false,
+			},
+		],
+	},
+	{
 		slug: "usagi",
-		name: "Usagi",
+		group: "personal",
+		name: "usagi",
 		category: "devtools",
 		categoryLabel: { ja: "DevTools / OSS", en: "DevTools / OSS" },
 		status: { ja: "OSS · Rust 2024", en: "OSS · Rust 2024" },
@@ -177,11 +285,11 @@ export const PRODUCTS: readonly ProductEntry[] = [
 		},
 		overview: {
 			ja: "複数の AI コーディングエージェントやシェルを隔離された Git worktree 上で並行稼働させ、タスク開始からターミナル操作・PR 確認までをひとつの画面で管理するための Rust 製ツールです。",
-			en: "Usagi runs multiple AI coding agents and shells inside isolated Git worktrees, unifying session management, terminal control, build cache cleanup, and PR tracking in a single terminal UI.",
+			en: "usagi runs multiple AI coding agents and shells inside isolated Git worktrees, unifying session management, terminal control, build cache cleanup, and PR tracking in a single terminal UI.",
 		},
 		background: {
 			ja: "Claude Code などの AI エージェントを並列に走らせると、ブランチ・worktree・ターミナルタブ・作業状態・PR が散らかりがちです。並列開発のオーバーヘッドを最小化するため、Rust で高速かつ軽量な専用 TUI / CLI を開発しました。",
-			en: "Running multiple AI agents in parallel quickly fragments branches, worktrees, terminals, and PR states. Usagi eliminates that overhead with a fast, self-contained Rust TUI / CLI.",
+			en: "Running multiple AI agents in parallel quickly fragments branches, worktrees, terminals, and PR states. usagi eliminates that overhead with a fast, self-contained Rust TUI / CLI.",
 		},
 		highlights: [
 			{
@@ -217,7 +325,8 @@ $ usagi session cache --status  # Review cleanup candidates and reclaimed space
 	},
 	{
 		slug: "tora",
-		name: "Tora",
+		group: "personal",
+		name: "tora",
 		category: "devtools",
 		categoryLabel: { ja: "DevTools / OSS", en: "DevTools / OSS" },
 		status: { ja: "OSS · Rust 2024", en: "OSS · Rust 2024" },
@@ -228,11 +337,11 @@ $ usagi session cache --status  # Review cleanup candidates and reclaimed space
 		},
 		overview: {
 			ja: "日々の開発・運用で繰り返す AWS 操作を短いコマンドへ集約する Rust 製 CLI です。SSO プロファイルの一括生成・対話ログイン・カレントシェルのプロファイル切替・EC2 SSM 接続・踏み台トンネルまでシームレスにつなぎます。",
-			en: "Tora condenses repetitive AWS operations into crisp terminal commands: syncing SSO profiles, interactive login, shell profile switching, EC2 Session Manager access, and bastion port-forwarding.",
+			en: "tora condenses repetitive AWS operations into crisp terminal commands: syncing SSO profiles, interactive login, shell profile switching, EC2 Session Manager access, and bastion port-forwarding.",
 		},
 		background: {
 			ja: "複数アカウント・複数環境を跨ぐ AWS 運用では、プロファイル確認・SSO 再ログイン・SSM / ポートフォワードの長いコマンド入力が地味なストレスになります。毎日使う操作を安全かつ最速にするために Rust で実装しました。",
-			en: "Working across multiple AWS accounts means frequent SSO logins, profile switches, and verbose SSM / tunnel commands. Tora makes those daily operations fast, safe, and memorable.",
+			en: "Working across multiple AWS accounts means frequent SSO logins, profile switches, and verbose SSM / tunnel commands. tora makes those daily operations fast, safe, and memorable.",
 		},
 		highlights: [
 			{
@@ -265,20 +374,21 @@ $ tora aws tunnel dev                   # Local port forward via bastion history
 		],
 	},
 	{
-		slug: "gutara-games",
-		name: "Gutara games",
+		slug: "gutara-arcade",
+		group: "personal",
+		name: "gutara arcade",
 		category: "games",
 		categoryLabel: { ja: "Games / Indie", en: "Games / Indie" },
 		status: { ja: "個人プロジェクト · Indie", en: "Personal · Indie" },
 		role: { ja: "企画・開発・運営", en: "Design, Development & Publishing" },
-		// TODO: Gutara games の正式な説明・作品リスト・公開 URL が決まったら差し替えてください
+		// TODO: gutara arcade の正式な説明・作品リスト・公開 URL が決まったら差し替えてください
 		tagline: {
 			ja: "肩の力を抜いて楽しめる体験を届ける、個人インディーゲーム制作プロジェクト。",
 			en: "A personal indie game project crafting playful, laid-back interactive experiences.",
 		},
 		overview: {
-			ja: "Gutara games は、業務ソフトウェアや開発者ツールとはまた違うアプローチで「触っていて心地よい・つい遊んでしまう」体験を探求する個人ゲーム制作レーベルです。",
-			en: "Gutara games is a personal indie game label exploring tactile feel, lighthearted loops, and playful mechanics outside traditional business software.",
+			ja: "gutara arcade は、業務ソフトウェアや開発者ツールとはまた違うアプローチで「触っていて心地よい・つい遊んでしまう」体験を探求する個人ゲーム制作レーベルです。",
+			en: "gutara arcade is a personal indie game label exploring tactile feel, lighthearted loops, and playful mechanics outside traditional business software.",
 		},
 		background: {
 			ja: "普段のエンジニアリングとは異なる表現領域として、企画から実装・手触りの調整までを一貫して楽しむ場として立ち上げました。ゲーム制作で得たインタラクション設計の感覚は Web UI づくりにも還元されています。",
@@ -305,63 +415,11 @@ $ tora aws tunnel dev                   # Local port forward via bastion history
 [ Polish & Ship ] ◀── [ Playtest & Tune Feel ]`,
 		stack: ["Game Dev", "Interactive UI", "Indie"],
 		links: [
-			// TODO: Gutara games の公式サイトやストア URL が確定したら追加してください
+			// TODO: gutara arcade の公式サイトやストア URL が確定したら追加してください
 			{
 				label: { ja: "GitHub プロフィール", en: "GitHub Profile" },
 				url: "https://github.com/kkyosuke",
 				external: true,
-			},
-		],
-	},
-	{
-		slug: "tenpla",
-		name: "TenPla",
-		category: "product",
-		categoryLabel: { ja: "Rapid Dev Service", en: "Rapid Dev Service" },
-		status: { ja: "提供中 · AccelHack", en: "Live · AccelHack" },
-		role: { ja: "設計・スピード開発", en: "Architecture & Rapid Delivery" },
-		tagline: {
-			ja: "ヒアリングから最短1週間でアプリをリリース。業務効率化や本開発前の MVP 検証を支える簡易システム開発サービス。",
-			en: "Rapid application development service shipping working apps in as fast as one week for ops tools and MVP validation.",
-		},
-		overview: {
-			ja: "株式会社AccelHack が提供する簡易システム開発サービスです。大規模な基幹システムでは拾いきれない現場業務の自動化や、本開発に入る前の使用感・事業仮説の検証をスピーディに形にします。",
-			en: "A rapid system development service by AccelHack Inc. Built to quickly ship tailored operational apps and validate product hypotheses before committing to heavy full-scale engineering.",
-		},
-		background: {
-			ja: "「まず動くものを使って確かめたい」「スプレッドシート運用が限界だが大規模開発は重い」というニーズに対し、標準化したテンプレート基盤と設計ノウハウを組み合わせて最短距離で価値を届けます。",
-			en: "Many teams outgrow spreadsheets or need to test a workflow in real life without a multi-month build. TenPla pairs standardized templates with focused scoping to get working software in users' hands fast.",
-		},
-		highlights: [
-			{
-				ja: "ヒアリングから最短1週間で動くアプリケーションをリリースするスピード感",
-				en: "From discovery interview to live application in as little as one week",
-			},
-			{
-				ja: "現場の隙間業務の改善や、本開発前のプロトタイプ・MVP 検証に最適",
-				en: "Ideal for filling operational workflow gaps and validating MVPs prior to full builds",
-			},
-			{
-				ja: "将来の本格拡張を見据えたクリーンな設計・データ構造の整理",
-				en: "Clean data modeling and architecture ready for future scale-up",
-			},
-		],
-		architectureTitle: "tenpla-cycle.txt",
-		architectureDiagram: `Day 1-2: [ Hearing & Scope ] ──▶ [ Data / Screen Modeling ]
-Day 3-5: [ Template-Accelerated Build & Integration ]
-Day 6-7: [ Review, Polish & First Release ] ──▶ [ Real User Feedback ]`,
-		stack: ["Rapid Prototyping", "Web App", "Cloud", "DX"],
-		links: [
-			// TODO: TenPla 専用ページ URL がある場合は差し替えてください
-			{
-				label: { ja: "株式会社AccelHack", en: "AccelHack Inc." },
-				url: "https://www.accelhack.com",
-				external: true,
-			},
-			{
-				label: { ja: "開発のご相談はこちら", en: "Discuss a rapid build" },
-				url: "/work",
-				external: false,
 			},
 		],
 	},
@@ -408,4 +466,10 @@ export const OTHER_REPOSITORIES: readonly OtherRepositoryEntry[] = [
 
 export function findProductBySlug(slug: string): ProductEntry | undefined {
 	return PRODUCTS.find((product) => product.slug === slug);
+}
+
+export function getProductsByGroup(
+	groupId: ProductGroupId,
+): readonly ProductEntry[] {
+	return PRODUCTS.filter((product) => product.group === groupId);
 }
