@@ -130,12 +130,13 @@ export const PRODUCTS: readonly ProductEntry[] = [
 			},
 		],
 		architectureTitle: "adet-x.arch.txt",
-		architectureDiagram: `[ Requirements / AI Chat ] ──▶ [ Structured Spec Graph ]
-                                  (Feature / UI / API / DB)
-                                          │
-          ┌───────────────────────────────┴───────────────────────────────┐
-          ▼                                                               ▼
-[ Impact & Consistency Check ]                              [ Code / PR & MCP Integration ]`,
+		architectureDiagram: `[ Requirements / AI Chat ]
+            │
+            ▼
+[ Structured Spec Graph ]
+ (Feature / UI / API / DB)
+      ├──▶ [ Impact & Consistency Check ]
+      └──▶ [ Code / PR & MCP Integration ]`,
 		stack: [
 			"TypeScript",
 			"Generative AI",
@@ -192,9 +193,13 @@ export const PRODUCTS: readonly ProductEntry[] = [
 			},
 		],
 		architectureTitle: "tenpla-cycle.txt",
-		architectureDiagram: `Day 1-2: [ Hearing & Scope ] ──▶ [ Data / Screen Modeling ]
-Day 3-5: [ Template-Accelerated Build & Integration ]
-Day 6-7: [ Review, Polish & First Release ] ──▶ [ Real User Feedback ]`,
+		architectureDiagram: `Day 1-2: [ Hearing & Scope ]
+               │
+               ▼
+Day 3-5: [ Template-Accelerated Build ]
+               │
+               ▼
+Day 6-7: [ Review, Release & Feedback ]`,
 		stack: ["Rapid Prototyping", "Web App", "Cloud", "DX"],
 		links: [
 			// TODO: Tenpla 専用ページ URL がある場合は差し替えてください
@@ -306,14 +311,13 @@ Day 6-7: [ Review, Polish & First Release ] ──▶ [ Real User Feedback ]`,
 			},
 		],
 		architectureTitle: "usagi-session.sh",
-		architectureDiagram: `$ usagi                         # Launch TUI to manage parallel agent sessions
-$ usagi session cache           # Inspect build artifact footprint per worktree
-$ usagi session cache --status  # Review cleanup candidates and reclaimed space
+		architectureDiagram: `$ usagi                   # TUI for parallel sessions
+$ usagi session cache     # Inspect artifact footprint
 
 [ TUI Control Plane ]
-  ├── session-01 (worktree: feat/auth)    ──▶ [ Claude Code + Shell ]
-  ├── session-02 (worktree: fix/parser)   ──▶ [ Agent + Test Runner ]
-  └── session-03 (worktree: docs/api)     ──▶ [ Shell + PR Status   ]`,
+  ├── session-01 (feat/auth)   ──▶ [ Claude + Shell ]
+  ├── session-02 (fix/parser)  ──▶ [ Agent + Tests  ]
+  └── session-03 (docs/api)    ──▶ [ Shell + PR     ]`,
 		stack: ["Rust", "TUI / CLI", "Git Worktree", "AI Agent Workflow"],
 		links: [
 			{
@@ -358,12 +362,11 @@ $ usagi session cache --status  # Review cleanup candidates and reclaimed space
 			},
 		],
 		architectureTitle: "tora-aws.sh",
-		architectureDiagram: `$ tora aws profile sync                 # Generate profiles across AWS SSO accounts
-$ tora-use dev                          # Switch AWS_PROFILE (auto SSO login if expired)
-$ tora aws status -s                    # Verify account, ARN, and SSO remaining TTL
-$ tora aws exec -l dev -- terraform plan
-$ tora aws ssm                          # Interactive EC2 Session Manager connect
-$ tora aws tunnel dev                   # Local port forward via bastion history`,
+		architectureDiagram: `$ tora aws profile sync   # Sync AWS SSO profiles
+$ tora-use dev            # Switch AWS_PROFILE + SSO
+$ tora aws status -s      # Check account & SSO TTL
+$ tora aws ssm            # EC2 Session Manager
+$ tora aws tunnel dev     # Bastion port forward`,
 		stack: ["Rust", "CLI", "AWS SSO", "SSM / Tunnel", "macOS / Linux"],
 		links: [
 			{
@@ -433,24 +436,6 @@ export const OTHER_REPOSITORIES: readonly OtherRepositoryEntry[] = [
 		summary: {
 			ja: "接続するだけで任意の LLM を kyosuke 専用にカスタマイズする個人用リモート MCP サーバー（Streamable HTTP）。",
 			en: "Personal remote MCP server (Streamable HTTP) injecting kyosuke's persona, prompts, and guidelines into any LLM client.",
-		},
-	},
-	{
-		name: "usagi.ai",
-		language: "Rust",
-		url: "https://github.com/kkyosuke/usagi.ai",
-		summary: {
-			ja: "AI エージェント CLI の初期化・リポジトリ管理を効率化する Rust 製ツール。",
-			en: "A Rust CLI helping initialize repositories and streamline workflows for AI agent CLIs.",
-		},
-	},
-	{
-		name: "nvim",
-		language: "Lua",
-		url: "https://github.com/kkyosuke/nvim",
-		summary: {
-			ja: "lazy.nvim をベースに構成した個人用 Neovim 設定ファイル群。",
-			en: "Personal Neovim configuration managed with lazy.nvim.",
 		},
 	},
 	{

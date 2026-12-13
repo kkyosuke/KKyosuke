@@ -27,7 +27,7 @@ function renderHeroBuffers(): string {
 		'<span class="syn-sec">[identity]</span>',
 		`<span class="syn-key">handle</span>       = <span class="syn-str">"${escapeHtml(PROFILE.handle)}"</span>`,
 		`<span class="syn-key">role</span>         = <span class="syn-str">"${escapeHtml(PROFILE.role.en)}"</span>`,
-		`<span class="syn-key">company</span>      = <span class="syn-str">"${renderBilingual(PROFILE.affiliation)}"</span>`,
+		`<span class="syn-key">company</span>      = <a class="syn-link" href="${escapeHtml(PROFILE.links.accelhack)}" target="_blank" rel="noopener noreferrer">"${renderBilingual(PROFILE.affiliation)}"</a>`,
 		`<span class="syn-key">location</span>     = <span class="syn-str">"${renderBilingual(PROFILE.location)}"</span>`,
 		`<span class="syn-key">availability</span> = <span class="syn-val">"${escapeHtml(PROFILE.availability.code)}"</span>`,
 		"",

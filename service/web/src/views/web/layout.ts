@@ -15,7 +15,7 @@ export interface PageLayoutOptions {
 	bodyHtml: string;
 	/** Active primary navigation item */
 	activeNav?: ActiveNavSection;
-	/** Neovim statusline mode badge (e.g. NORMAL, WORKS, WORK, ABOUT, DOCS) */
+	/** Neovim statusline mode badge (e.g. NORMAL, PRODUCTS, WORK, ABOUT, DOCS) */
 	modeLabel?: string;
 	/** Active buffer filename displayed in the top statusline */
 	bufferName?: string;
@@ -411,8 +411,9 @@ export function renderLayout(options: PageLayoutOptions): string {
 				<span><span class="kbd">0</span>-<span class="kbd">4</span> pages</span>
 			</div>
 			<div class="footer-links">
-				<a href="/work">work</a>
+				<a href="/about">about</a>
 				<a href="/products">products</a>
+				<a href="/work">work</a>
 				<a href="/docs">docs</a>
 				<a href="${escapeHtml(PROFILE.links.github)}" target="_blank" rel="noopener noreferrer">github</a>
 				<a href="${escapeHtml(PROFILE.links.mcp)}" target="_blank" rel="noopener noreferrer">mcp.kyosuke.dev</a>

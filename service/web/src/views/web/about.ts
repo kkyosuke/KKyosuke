@@ -10,7 +10,11 @@ export function renderAboutPage(lang: SupportedLang = "ja"): string {
 				<div class="career-period">${escapeHtml(item.period)}</div>
 				<h3 class="career-heading">
 					${renderBilingual(item.role)}
-					<span class="career-org"> · ${renderBilingual(item.organization)}</span>
+					<span class="career-org"> · ${
+						item.organizationUrl
+							? `<a class="career-org-link" href="${escapeHtml(item.organizationUrl)}" target="_blank" rel="noopener noreferrer">${renderBilingual(item.organization)}</a>`
+							: renderBilingual(item.organization)
+					}</span>
 				</h3>
 				<p class="career-summary">${renderBilingual(item.summary)}</p>
 				<ul class="service-highlights career-highlights">
