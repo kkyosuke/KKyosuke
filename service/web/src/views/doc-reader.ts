@@ -1,4 +1,5 @@
 import { DEFAULT_LANG, type SupportedLang } from "../../../shared/lang";
+import { SKILL_NAMES } from "../../../shared/skills-catalog";
 import { joinUrlPath } from "../../../shared/url";
 import { type ResolvedWebEnv, resolveWebEnv } from "../config/env";
 import {
@@ -79,6 +80,63 @@ function renderSidebarGroup(
 		</div>`;
 }
 
+function renderSidebarTabs(
+	lang: SupportedLang,
+	totalDocsCount: number,
+	tocCount: number,
+): string {
+	if (tocCount === 0) {
+		return "";
+	}
+	return `
+			<div class="reader-sidebar-tabs" role="tablist" aria-label="${lang === "en" ? "Navigation view" : "目次切替"}">
+				<button
+					type="button"
+					class="reader-sidebar-tab"
+					role="tab"
+					id="reader-tab-docs"
+					data-reader-tab="docs"
+					aria-selected="true"
+					aria-controls="reader-panel-docs"
+				>${lang === "en" ? `All Docs (${totalDocsCount})` : `ドキュメント (${totalDocsCount})`}</button>
+				<button
+					type="button"
+					class="reader-sidebar-tab"
+					role="tab"
+					id="reader-tab-sections"
+					data-reader-tab="sections"
+					aria-selected="false"
+					aria-controls="reader-panel-sections"
+				>${lang === "en" ? `On This Page (${tocCount})` : `ページ内目次 (${tocCount})`}</button>
+			</div>`;
+}
+
+function renderSidebarSectionsPanel(
+	tocItems: readonly DocumentTocItem[],
+): string {
+	if (tocItems.length === 0) {
+		return "";
+	}
+	const itemsHtml = tocItems
+		.map(
+			(item) =>
+				`<li><a href="${escapeHtml(item.href)}"><span class="sidebar-toc-num">${escapeHtml(item.num)}</span><span>${escapeHtml(item.label)}</span></a></li>`,
+		)
+		.join("\n");
+	return `
+			<div
+				class="reader-sidebar-sections"
+				id="reader-panel-sections"
+				role="tabpanel"
+				aria-labelledby="reader-tab-sections"
+				hidden
+			>
+				<ul class="sidebar-nav sidebar-toc-list">
+					${itemsHtml}
+				</ul>
+			</div>`;
+}
+
 function renderSidebar(
 	lang: SupportedLang,
 	activePath: string,
@@ -106,53 +164,6 @@ function renderSidebar(
 		rulesItems.length +
 		codeItems.length +
 		setupItems.length;
-
-	const tabsHtml =
-		tocItems.length > 0
-			? `
-			<div class="reader-sidebar-tabs" role="tablist" aria-label="${lang === "en" ? "Navigation view" : "目次切替"}">
-				<button
-					type="button"
-					class="reader-sidebar-tab"
-					role="tab"
-					id="reader-tab-docs"
-					data-reader-tab="docs"
-					aria-selected="true"
-					aria-controls="reader-panel-docs"
-				>${lang === "en" ? `All Docs (${totalDocsCount})` : `ドキュメント (${totalDocsCount})`}</button>
-				<button
-					type="button"
-					class="reader-sidebar-tab"
-					role="tab"
-					id="reader-tab-sections"
-					data-reader-tab="sections"
-					aria-selected="false"
-					aria-controls="reader-panel-sections"
-				>${lang === "en" ? `On This Page (${tocItems.length})` : `ページ内目次 (${tocItems.length})`}</button>
-			</div>`
-			: "";
-
-	const sectionsPanelHtml =
-		tocItems.length > 0
-			? `
-			<div
-				class="reader-sidebar-sections"
-				id="reader-panel-sections"
-				role="tabpanel"
-				aria-labelledby="reader-tab-sections"
-				hidden
-			>
-				<ul class="sidebar-nav sidebar-toc-list">
-					${tocItems
-						.map(
-							(item) =>
-								`<li><a href="${escapeHtml(item.href)}"><span class="sidebar-toc-num">${escapeHtml(item.num)}</span><span>${escapeHtml(item.label)}</span></a></li>`,
-						)
-						.join("\n")}
-				</ul>
-			</div>`
-			: "";
-
 	const docsPanelRoleAttrs =
 		tocItems.length > 0
 			? ' role="tabpanel" aria-labelledby="reader-tab-docs"'
@@ -160,7 +171,7 @@ function renderSidebar(
 
 	return `
 		<aside class="reader-sidebar" id="reader-sidebar" aria-label="Document navigation">
-			${tabsHtml}
+			${renderSidebarTabs(lang, totalDocsCount, tocItems.length)}
 			<div class="reader-sidebar-docs" id="reader-panel-docs"${docsPanelRoleAttrs}>
 				${renderSidebarGroup(
 					lang === "en" ? "Development Playbook" : "開発プレイブック",
@@ -183,7 +194,7 @@ function renderSidebar(
 					activePath,
 				)}
 			</div>
-			${sectionsPanelHtml}
+			${renderSidebarSectionsPanel(tocItems)}
 		</aside>
 	`;
 }
@@ -253,23 +264,28 @@ function renderOutlineSidebar(sections: readonly JikuSection[]): string {
 function renderMcpSyncPanel(env: ResolvedWebEnv): string {
 	const oneLiner = `curl -fsSL ${joinUrlPath(env.MCP_URL, "/install.sh")} | sh`;
 	const mcpEndpoint = joinUrlPath(env.MCP_URL, "/mcp");
+	const npxSkillsCmd = "npx skills add kkyosuke/KKyosuke";
+	const skillsOnlyCmd = `curl -fsSL ${joinUrlPath(env.MCP_URL, "/install.sh")} | sh -s -- --skills-only`;
+	const skillChipsHtml = SKILL_NAMES.map(
+		(skillName) => `<span class="tag">skill: ${escapeHtml(skillName)}</span>`,
+	).join("\n\t\t\t\t\t");
 
 	return `
 		<div class="mcp-sync-panel" id="mcp-sync">
 			<div class="panel-bar">
 				<span class="mono">${escapeHtml(PROFILE.mcpDomain)} — Universal AI Sync</span>
-				<span class="term-badge">● Streamable HTTP</span>
+				<span class="term-badge">● Streamable HTTP &amp; Agent Skills</span>
 			</div>
 			<div class="mcp-sync-body">
 				<p class="mcp-sync-lead">
-					<span data-i18n="ja">同じプレイブックと標準ディレクトリ構成を <strong>Remote Dev MCP（${escapeHtml(PROFILE.mcpDomain)}）</strong> から配信しています。Antigravity・Claude Code・Codex CLI はワンライナー 1 発で導入でき、Cursor や Claude Desktop など任意の MCP クライアントからも同じ進め方・ディレクトリ構成を自動適用できます。</span>
-					<span data-i18n="en">The exact same playbook and directory blueprints are served live via <strong>Remote Dev MCP (${escapeHtml(PROFILE.mcpDomain)})</strong>. Install in one command for Antigravity, Claude Code, and Codex CLI, or connect any Streamable HTTP MCP client (Cursor, Windsurf, Claude Desktop).</span>
+					<span data-i18n="ja">同じプレイブックと標準ディレクトリ構成を <strong>Remote Dev MCP（${escapeHtml(PROFILE.mcpDomain)}）</strong> と <strong>Agent Skills（<code>kk-*</code>）</strong> から配信しています。Antigravity・Claude Code・Codex CLI へワンライナーや <code>npx skills</code> で導入でき、MCP 未接続環境でもオフライン完結で同じ規約を適用できます。</span>
+					<span data-i18n="en">The exact same playbook and directory blueprints are served live via <strong>Remote Dev MCP (${escapeHtml(PROFILE.mcpDomain)})</strong> and <strong>Agent Skills (<code>kk-*</code>)</strong>. Install in one command for Antigravity, Claude Code, and Codex CLI, or use <code>npx skills</code> / well-known discovery in offline-friendly setups.</span>
 				</p>
 
 				<div class="mcp-cmd-grid">
 					<div class="mcp-cmd-box">
 						<div class="mcp-cmd-head">
-							<span class="meta-label">ONE-LINER (AGY / CLAUDE CODE / CODEX)</span>
+							<span class="meta-label">ONE-LINER (MCP + HOOKS: AGY / CLAUDE / CODEX)</span>
 							<button type="button" class="copy-btn" data-copy-text="${escapeHtml(oneLiner)}">copy</button>
 						</div>
 						<pre class="mcp-cmd-pre"><code>${escapeHtml(oneLiner)}</code></pre>
@@ -281,15 +297,28 @@ function renderMcpSyncPanel(env: ResolvedWebEnv): string {
 						</div>
 						<pre class="mcp-cmd-pre"><code>${escapeHtml(mcpEndpoint)}</code></pre>
 					</div>
+					<div class="mcp-cmd-box">
+						<div class="mcp-cmd-head">
+							<span class="meta-label">AGENT SKILLS (NPX SKILLS / WELL-KNOWN)</span>
+							<button type="button" class="copy-btn" data-copy-text="${escapeHtml(npxSkillsCmd)}">copy</button>
+						</div>
+						<pre class="mcp-cmd-pre"><code>${escapeHtml(npxSkillsCmd)}</code></pre>
+					</div>
+					<div class="mcp-cmd-box">
+						<div class="mcp-cmd-head">
+							<span class="meta-label">SKILLS-ONLY INSTALLER (NO MCP / NO HOOKS)</span>
+							<button type="button" class="copy-btn" data-copy-text="${escapeHtml(skillsOnlyCmd)}">copy</button>
+						</div>
+						<pre class="mcp-cmd-pre"><code>${escapeHtml(skillsOnlyCmd)}</code></pre>
+					</div>
 				</div>
 
-				<div class="mcp-tool-chips" aria-label="MCP Tools and Prompts">
+				<div class="mcp-tool-chips" aria-label="MCP Tools, Prompts, and Agent Skills">
 					<span class="tag">tool: get_development_playbook</span>
 					<span class="tag">tool: get_project_blueprint</span>
 					<span class="tag">prompt: bootstrap-project</span>
 					<span class="tag">prompt: plan-feature</span>
-					<span class="tag">resource: kyosuke://playbook/{ja,en}</span>
-					<span class="tag">resource: kyosuke://blueprints/*</span>
+					${skillChipsHtml}
 				</div>
 			</div>
 		</div>`;

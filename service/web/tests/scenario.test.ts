@@ -1316,3 +1316,88 @@ describe("Web scenario: CSS hygiene guard (zero dead CSS classes or variables)",
 		expect(deadBridgeClasses).toEqual([]);
 	});
 });
+
+describe("Web scenario: Agent Skills well-known discovery and /docs panel", () => {
+	test("serves /.well-known/agent-skills/* (v0.2.0) and /.well-known/skills/* (v0.1.0) without colliding with legacy catch-all redirects", async () => {
+		const v2Res = await app.fetch(
+			new Request("http://localhost/.well-known/agent-skills/index.json"),
+		);
+		expect(v2Res.status).toBe(200);
+		expect(v2Res.headers.get("content-type")).toBe(
+			"application/json; charset=utf-8",
+		);
+		expect(v2Res.headers.get("access-control-allow-origin")).toBe("*");
+		const v2Body = (await v2Res.json()) as {
+			$schema: string;
+			skills: Array<{
+				name: string;
+				type: string;
+				url: string;
+				digest: string;
+			}>;
+		};
+		expect(v2Body.$schema).toBe(
+			"https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+		);
+		expect(v2Body.skills.map((s) => s.name)).toEqual([
+			"kk-dev-workflow",
+			"kk-git-workflow",
+			"kk-code-review",
+			"kk-write-doc",
+		]);
+
+		const archiveRes = await app.fetch(
+			new Request(
+				"http://localhost/.well-known/agent-skills/kk-dev-workflow.tar.gz",
+			),
+		);
+		expect(archiveRes.status).toBe(200);
+		expect(archiveRes.headers.get("content-type")).toBe("application/gzip");
+		expect((await archiveRes.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+
+		const v1Res = await app.fetch(
+			new Request("http://localhost/.well-known/skills/index.json"),
+		);
+		expect(v1Res.status).toBe(200);
+		const v1Body = (await v1Res.json()) as {
+			skills: Array<{ name: string; files: string[] }>;
+		};
+		expect(v1Body.skills.length).toBe(4);
+
+		const skillMdRes = await app.fetch(
+			new Request("http://localhost/.well-known/skills/kk-write-doc/SKILL.md"),
+		);
+		expect(skillMdRes.status).toBe(200);
+		expect(await skillMdRes.text()).toContain("name: kk-write-doc");
+
+		const headRes = await app.fetch(
+			new Request("http://localhost/.well-known/agent-skills/index.json", {
+				method: "HEAD",
+			}),
+		);
+		expect(headRes.status).toBe(200);
+		expect(await headRes.text()).toBe("");
+
+		const postRes = await app.fetch(
+			new Request("http://localhost/.well-known/agent-skills/index.json", {
+				method: "POST",
+			}),
+		);
+		expect(postRes.status).toBe(405);
+
+		const notFoundRes = await app.fetch(
+			new Request("http://localhost/.well-known/agent-skills/unknown.tar.gz"),
+		);
+		expect(notFoundRes.status).toBe(404);
+
+		const docsHtml = await (
+			await app.fetch(new Request("http://localhost/docs"))
+		).text();
+		expect(docsHtml).toContain("npx skills add kkyosuke/KKyosuke");
+		expect(docsHtml).toContain("--skills-only");
+		expect(docsHtml).toContain("skill: kk-dev-workflow");
+		expect(docsHtml).toContain("skill: kk-git-workflow");
+		expect(docsHtml).toContain("skill: kk-code-review");
+		expect(docsHtml).toContain("skill: kk-write-doc");
+	});
+});

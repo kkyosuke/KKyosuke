@@ -17,7 +17,14 @@ import {
 	getSetupGuideContent,
 } from "../../../shared/documents";
 import { DEFAULT_LANG, SUPPORTED_LANGS } from "../../../shared/lang";
-import { joinUrlPath } from "../../../shared/url";
+import {
+	AGENT_SKILLS_WELL_KNOWN_PREFIX,
+	CLAUDE_MARKETPLACE_NAME,
+	CLAUDE_PLUGIN_NAME,
+	LEGACY_SKILLS_WELL_KNOWN_PREFIX,
+	SKILL_NAMES,
+} from "../../../shared/skills-catalog";
+import { joinUrlPath, stripTrailingSlashes } from "../../../shared/url";
 import { DEFAULT_MCP_URL } from "../config/constants";
 import {
 	getBlueprintUri,
@@ -86,15 +93,53 @@ export function buildHookSetupPayload(
 	target: HookTarget,
 	scope: HookScope,
 ) {
-	const mcpEndpoint = joinUrlPath(mcpUrl, "/mcp");
+	const normalizedBase = stripTrailingSlashes(mcpUrl);
+	const mcpEndpoint = joinUrlPath(normalizedBase, "/mcp");
 	return {
 		target,
 		scope,
-		oneLiner: buildInstallCommand(mcpUrl, target, scope),
-		dryRunCommand: buildInstallCommand(mcpUrl, target, scope, "--dry-run"),
-		uninstallCommand: buildInstallCommand(mcpUrl, target, scope, "--uninstall"),
-		bundleEndpoint: joinUrlPath(mcpUrl, "/bundle"),
+		oneLiner: buildInstallCommand(normalizedBase, target, scope),
+		withSkillsCommand: buildInstallCommand(
+			normalizedBase,
+			target,
+			scope,
+			"--with-skills",
+		),
+		skillsOnlyCommand: buildInstallCommand(
+			normalizedBase,
+			target,
+			scope,
+			"--skills-only",
+		),
+		dryRunCommand: buildInstallCommand(
+			normalizedBase,
+			target,
+			scope,
+			"--dry-run",
+		),
+		uninstallCommand: buildInstallCommand(
+			normalizedBase,
+			target,
+			scope,
+			"--uninstall",
+		),
+		bundleEndpoint: joinUrlPath(normalizedBase, "/bundle"),
 		mcpEndpoint,
+		skillsDiscovery: {
+			skills: SKILL_NAMES,
+			npxSkillsRepo: "npx skills add kkyosuke/KKyosuke",
+			npxSkillsWellKnown: `npx skills add ${normalizedBase}`,
+			agentSkillsIndex: joinUrlPath(
+				normalizedBase,
+				`${AGENT_SKILLS_WELL_KNOWN_PREFIX}/index.json`,
+			),
+			legacySkillsIndex: joinUrlPath(
+				normalizedBase,
+				`${LEGACY_SKILLS_WELL_KNOWN_PREFIX}/index.json`,
+			),
+			claudeMarketplaceAdd: "claude plugin marketplace add kkyosuke/KKyosuke",
+			claudePluginInstall: `claude plugin install ${CLAUDE_PLUGIN_NAME}@${CLAUDE_MARKETPLACE_NAME}`,
+		},
 		genericMcpClient: {
 			transport: "streamable-http",
 			url: mcpEndpoint,
@@ -121,6 +166,16 @@ export function buildHookSetupPayload(
 				scope === "global"
 					? ["~/.codex/config.toml", "~/.codex/hooks.json"]
 					: ["./.codex/config.toml", "./.codex/hooks.json"],
+		},
+		skillsManaged: {
+			agy:
+				scope === "global"
+					? "~/.gemini/config/skills/kk-*"
+					: "./.agents/skills/kk-*",
+			claude:
+				scope === "global" ? "~/.claude/skills/kk-*" : "./.claude/skills/kk-*",
+			codex:
+				scope === "global" ? "~/.agents/skills/kk-*" : "./.agents/skills/kk-*",
 		},
 	};
 }

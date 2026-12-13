@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -27,6 +28,23 @@ import {
 	resolveLang,
 	SUPPORTED_LANGS,
 } from "../lang";
+import {
+	AGENT_SKILLS_DISCOVERY_SCHEMA,
+	buildAgentSkillsDiscoveryIndex,
+	buildLegacySkillsDiscoveryIndex,
+	decodeSkillArchiveBytes,
+	findGeneratedSkill,
+	findSkillFileContent,
+	handleWellKnownSkillsRequest,
+	SKILLS_CACHE_CONTROL,
+} from "../skills";
+import {
+	getSkillExpectedReferenceFiles,
+	isSafeSkillRelativePath,
+	isSkillName,
+	SKILL_DEFINITIONS,
+	SKILL_NAMES,
+} from "../skills-catalog";
 import { normalizeTextAsset } from "../text-asset";
 import {
 	DEFAULT_DOCS_URL,
@@ -234,6 +252,243 @@ export function registerSharedTests(): void {
 			expect(findSetupMetadata("unknown")).toBeUndefined();
 			expect(getGuidelineUri("commit")).toBe("kyosuke://guidelines/ja/commit");
 			expect(getGuidelineContent("commit")).toContain("# コミット規約");
+		});
+	});
+
+	describe("service/shared/skills-catalog & well-known discovery", () => {
+		test("validates skill catalog parity, archive digests, path-traversal guards, and well-known HTTP responses", async () => {
+			expect(SKILL_NAMES).toEqual([
+				"kk-dev-workflow",
+				"kk-git-workflow",
+				"kk-code-review",
+				"kk-write-doc",
+			]);
+			expect(SKILL_DEFINITIONS.map((def) => def.name)).toEqual([
+				...SKILL_NAMES,
+			]);
+
+			for (const name of SKILL_NAMES) {
+				expect(isSkillName(name)).toBe(true);
+				const entry = findGeneratedSkill(name);
+				expect(entry).toBeDefined();
+				if (!entry) continue;
+				const bytes = decodeSkillArchiveBytes(entry);
+				expect(bytes.byteLength).toBe(entry.archiveSize);
+				const digest = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+				expect(digest).toBe(entry.archiveDigest);
+				expect(findSkillFileContent(name, "SKILL.md")).toContain(
+					`name: ${name}`,
+				);
+			}
+
+			expect(isSkillName("unknown")).toBe(false);
+			expect(isSkillName(undefined)).toBe(false);
+			expect(findGeneratedSkill("unknown")).toBeUndefined();
+			expect(findGeneratedSkill(undefined)).toBeUndefined();
+
+			expect(
+				SKILL_DEFINITIONS.map((def) => getSkillExpectedReferenceFiles(def)),
+			).toEqual([
+				[
+					"references/blueprints.md",
+					"references/ci-cd-and-security.md",
+					"references/directory-structure.md",
+					"references/implementation.md",
+					"references/quality-and-testing.md",
+					"references/workflow.md",
+				],
+				[
+					"references/commit.md",
+					"references/issue.md",
+					"references/pull-request.md",
+				],
+				["references/review.md"],
+				["references/documentation.md"],
+			]);
+
+			// Safe relative path guard boundaries
+			expect(isSafeSkillRelativePath("SKILL.md")).toBe(true);
+			expect(isSafeSkillRelativePath("references/workflow.md")).toBe(true);
+			for (const unsafePath of [
+				"",
+				"/SKILL.md",
+				"references//workflow.md",
+				"../kk-code-review/SKILL.md",
+				"references/../SKILL.md",
+				"references/./workflow.md",
+				"references\\workflow.md",
+				"SKILL.md\0.txt",
+			]) {
+				expect(isSafeSkillRelativePath(unsafePath)).toBe(false);
+				expect(
+					findSkillFileContent("kk-dev-workflow", unsafePath),
+				).toBeUndefined();
+			}
+
+			// Prototype keys and missing files must be rejected
+			for (const badPath of [
+				"toString",
+				"constructor",
+				"__proto__",
+				"references/missing.md",
+			]) {
+				expect(
+					findSkillFileContent("kk-dev-workflow", badPath),
+				).toBeUndefined();
+			}
+			expect(findSkillFileContent("unknown", "SKILL.md")).toBeUndefined();
+			expect(
+				findSkillFileContent("kk-dev-workflow", undefined),
+			).toBeUndefined();
+
+			// Discovery indices
+			const v2Index = buildAgentSkillsDiscoveryIndex();
+			expect(v2Index.$schema).toBe(AGENT_SKILLS_DISCOVERY_SCHEMA);
+			expect(v2Index.skills.length).toBe(4);
+			expect(v2Index.skills[0]?.type).toBe("archive");
+			expect(v2Index.skills[0]?.url).toBe(
+				"/.well-known/agent-skills/kk-dev-workflow.tar.gz",
+			);
+
+			const v1Index = buildLegacySkillsDiscoveryIndex();
+			expect(v1Index.skills.length).toBe(4);
+			expect(v1Index.skills[0]?.files).toContain("SKILL.md");
+			expect(v1Index.skills[0]?.files).toContain("references/blueprints.md");
+
+			// Non-skill paths return null
+			expect(
+				handleWellKnownSkillsRequest(new Request("https://kyosuke.dev/docs")),
+			).toBeNull();
+			expect(
+				handleWellKnownSkillsRequest(
+					new Request("https://kyosuke.dev/.well-known/security.txt"),
+				),
+			).toBeNull();
+
+			// v0.2.0 GET + HEAD index, archive, and direct files
+			const v2IndexRes = handleWellKnownSkillsRequest(
+				new Request("https://kyosuke.dev/.well-known/agent-skills/index.json"),
+			);
+			expect(v2IndexRes?.status).toBe(200);
+			expect(v2IndexRes?.headers.get("content-type")).toBe(
+				"application/json; charset=utf-8",
+			);
+			expect(v2IndexRes?.headers.get("cache-control")).toBe(
+				SKILLS_CACHE_CONTROL,
+			);
+			expect(v2IndexRes?.headers.get("x-content-type-options")).toBe("nosniff");
+			expect(v2IndexRes?.headers.get("access-control-allow-origin")).toBe("*");
+			expect(await v2IndexRes?.json()).toEqual(v2Index);
+
+			const v2HeadRes = handleWellKnownSkillsRequest(
+				new Request("https://kyosuke.dev/.well-known/agent-skills/index.json", {
+					method: "HEAD",
+				}),
+			);
+			expect(v2HeadRes?.status).toBe(200);
+			expect(await v2HeadRes?.text()).toBe("");
+			expect(Number(v2HeadRes?.headers.get("content-length"))).toBeGreaterThan(
+				0,
+			);
+
+			const archiveRes = handleWellKnownSkillsRequest(
+				new Request(
+					"https://kyosuke.dev/.well-known/agent-skills/kk-code-review.tar.gz",
+				),
+			);
+			expect(archiveRes?.status).toBe(200);
+			expect(archiveRes?.headers.get("content-type")).toBe("application/gzip");
+			expect(archiveRes?.headers.get("etag")).toContain("sha256:");
+			const archiveBuf = new Uint8Array(
+				await (archiveRes as Response).arrayBuffer(),
+			);
+			expect(archiveBuf.byteLength).toBeGreaterThan(100);
+
+			const archiveHeadRes = handleWellKnownSkillsRequest(
+				new Request(
+					"https://kyosuke.dev/.well-known/agent-skills/kk-code-review.tar.gz",
+					{ method: "HEAD" },
+				),
+			);
+			expect(archiveHeadRes?.status).toBe(200);
+			expect((await archiveHeadRes?.arrayBuffer())?.byteLength).toBe(0);
+
+			const directSkillMd = handleWellKnownSkillsRequest(
+				new Request(
+					"https://kyosuke.dev/.well-known/agent-skills/kk-write-doc/SKILL.md",
+				),
+			);
+			expect(directSkillMd?.status).toBe(200);
+			expect(directSkillMd?.headers.get("content-type")).toBe(
+				"text/markdown; charset=utf-8",
+			);
+			expect(directSkillMd?.headers.get("etag")).toContain("sha256:");
+			expect(await directSkillMd?.text()).toContain("name: kk-write-doc");
+
+			const directRefMd = handleWellKnownSkillsRequest(
+				new Request(
+					"https://kyosuke.dev/.well-known/agent-skills/kk-write-doc/references/documentation.md",
+				),
+			);
+			expect(directRefMd?.status).toBe(200);
+			expect(directRefMd?.headers.get("etag")).toBeNull();
+			expect(await directRefMd?.text()).toContain("# ドキュメントの書き方");
+
+			// v0.1.0 index and file
+			const v1IndexRes = handleWellKnownSkillsRequest(
+				new Request("https://kyosuke.dev/.well-known/skills/index.json"),
+			);
+			expect(v1IndexRes?.status).toBe(200);
+			expect(await v1IndexRes?.json()).toEqual(v1Index);
+
+			const v1FileRes = handleWellKnownSkillsRequest(
+				new Request(
+					"https://kyosuke.dev/.well-known/skills/kk-git-workflow/references/commit.md",
+				),
+			);
+			expect(v1FileRes?.status).toBe(200);
+			expect(await v1FileRes?.text()).toContain("# コミット規約");
+
+			// OPTIONS / 405 / 404 boundaries
+			const optRes = handleWellKnownSkillsRequest(
+				new Request("https://kyosuke.dev/.well-known/agent-skills/index.json", {
+					method: "OPTIONS",
+				}),
+			);
+			expect(optRes?.status).toBe(204);
+
+			const postRes = handleWellKnownSkillsRequest(
+				new Request("https://kyosuke.dev/.well-known/agent-skills/index.json", {
+					method: "POST",
+				}),
+			);
+			expect(postRes?.status).toBe(405);
+			expect(postRes?.headers.get("allow")).toBe("GET, HEAD, OPTIONS");
+
+			const missingCases: ReadonlyArray<[string, string]> = [
+				["/.well-known/agent-skills", "Not Found"],
+				["/.well-known/agent-skills/", "Not Found"],
+				["/.well-known/agent-skills/unknown.tar.gz", "Skill archive not found"],
+				["/.well-known/agent-skills/kk-code-review", "Not Found"],
+				[
+					"/.well-known/agent-skills/kk-code-review/missing.md",
+					"Skill file not found",
+				],
+				["/.well-known/agent-skills/%E0%A4%A/SKILL.md", "Not Found"],
+				["/.well-known/skills", "Not Found"],
+				["/.well-known/skills/kk-code-review", "Not Found"],
+				[
+					"/.well-known/skills/kk-code-review/references/nope.md",
+					"Skill file not found",
+				],
+			];
+			for (const [missingPath, expectedBody] of missingCases) {
+				const missingRes = handleWellKnownSkillsRequest(
+					new Request(`https://kyosuke.dev${missingPath}`),
+				);
+				expect(missingRes?.status).toBe(404);
+				expect(await missingRes?.text()).toBe(expectedBody);
+			}
 		});
 	});
 }
