@@ -10,6 +10,7 @@ import {
 	renderPrincipleCard,
 	renderTagRow,
 } from "./components";
+import { renderContactForm, renderContactFormScript } from "./contact-form";
 import { renderLayout } from "./layout";
 
 function renderOfferingDetailCard(offering: WorkOffering): string {
@@ -177,7 +178,10 @@ function renderWorkOfferingsAndProcessSections(lang: SupportedLang): string {
 		</section>`;
 }
 
-function renderWorkContactSection(): string {
+function renderWorkContactSection(
+	lang: SupportedLang,
+	options: { turnstileSiteKey?: string; contactSent?: boolean },
+): string {
 	return `
 		<section class="section reveal" id="contact">
 			<div class="container">
@@ -195,6 +199,14 @@ function renderWorkContactSection(): string {
 					</div>
 				</div>
 
+				${renderContactForm({
+					pageId: "work",
+					pagePath: "/work",
+					lang,
+					turnstileSiteKey: options.turnstileSiteKey,
+					contactSent: options.contactSent,
+				})}
+
 				<div class="contact-grid">
 					${renderContactCards(PROFILE.contactChannels)}
 				</div>
@@ -205,11 +217,12 @@ function renderWorkContactSection(): string {
 export function renderWorkPage(
 	lang: SupportedLang = DEFAULT_LANG,
 	env: ResolvedWebEnv = resolveWebEnv(),
+	options: { turnstileSiteKey?: string; contactSent?: boolean } = {},
 ): string {
 	const bodyHtml = `
 		${renderWorkHeroAndDecisionSections()}
 		${renderWorkOfferingsAndProcessSections(lang)}
-		${renderWorkContactSection()}
+		${renderWorkContactSection(lang, options)}
 	`;
 
 	return renderLayout({
@@ -224,5 +237,6 @@ export function renderWorkPage(
 		bufferName: "kyosuke/work.md",
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
+		extraScripts: renderContactFormScript(options.turnstileSiteKey),
 	});
 }

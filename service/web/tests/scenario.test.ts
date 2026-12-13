@@ -344,13 +344,635 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 			expect(html).toContain(
 				"構想整理・伴走開発・IT 顧問・AI 勉強会のご相談はこちら",
 			);
+			expect(html).toContain('action="/api/contact"');
+			expect(html).toContain('enctype="multipart/form-data"');
+			expect(html).not.toContain("novalidate");
+			expect(html).toContain("form.noValidate = true");
+			expect(html).toContain("data-contact-form");
+			expect(html).toContain('name="name"');
+			expect(html).toContain('name="email"');
+			expect(html).toContain('name="phone"');
+			expect(html).toContain('name="message"');
+			expect(html).toContain('name="website"');
+			expect(html).toContain('autocomplete="nope"');
+			expect(html).toContain("aria-describedby=");
+			expect(html).not.toContain('class="cf-turnstile"');
+			expect(html).not.toContain("challenges.cloudflare.com/turnstile");
+
+			const pageScripts = [
+				...(html ?? "").matchAll(/<script>([\s\S]*?)<\/script>/g),
+			];
+			expect(pageScripts.length).toBeGreaterThanOrEqual(3);
+			for (const match of pageScripts) {
+				expect(() => new Function(match[1] ?? "")).not.toThrow();
+			}
+		}
+
+		expect(homeHtml).not.toContain("data-contact-form");
+
+		// SSR English form & ?contact=sent confirmation banner work without JavaScript
+		const workEnSentHtml = await (
+			await app.fetch(new Request("http://localhost/work?lang=en&contact=sent"))
+		).text();
+		expect(workEnSentHtml).toContain(
+			'<input type="hidden" name="lang" value="en" data-contact-lang />',
+		);
+		expect(workEnSentHtml).toContain('placeholder="Jane Doe"');
+		expect(workEnSentHtml).toContain(
+			'data-contact-status data-state="success"',
+		);
+		expect(workEnSentHtml).toContain("Your inquiry has been sent.");
+
+		const aboutJaSentHtml = await (
+			await app.fetch(new Request("http://localhost/about?contact=sent"))
+		).text();
+		expect(aboutJaSentHtml).toContain(
+			'data-contact-status data-state="success"',
+		);
+		expect(aboutJaSentHtml).toContain("お問い合わせを受け付けました。");
+
+		// Turnstile widget renders only when both site and secret keys are present (and never leaks secret)
+		const turnstileWorkHtml = await (
+			await app.fetch(new Request("http://localhost/work"), {
+				TURNSTILE_SITE_KEY: "0x4AAAAA_PUBLIC_KEY",
+				TURNSTILE_SECRET_KEY: "0x4AAAAA_SUPER_SECRET",
+			})
+		).text();
+		expect(turnstileWorkHtml).toContain('class="cf-turnstile"');
+		expect(turnstileWorkHtml).toContain('data-sitekey="0x4AAAAA_PUBLIC_KEY"');
+		expect(turnstileWorkHtml).toContain(
+			"https://challenges.cloudflare.com/turnstile/v0/api.js",
+		);
+		expect(turnstileWorkHtml).not.toContain("0x4AAAAA_SUPER_SECRET");
+
+		const halfConfiguredTurnstileHtml = await (
+			await app.fetch(new Request("http://localhost/about"), {
+				TURNSTILE_SITE_KEY: "0x4AAAAA_PUBLIC_KEY",
+			})
+		).text();
+		expect(halfConfiguredTurnstileHtml).not.toContain('class="cf-turnstile"');
+		expect(halfConfiguredTurnstileHtml).not.toContain(
+			"challenges.cloudflare.com/turnstile",
+		);
+	});
+
+	test("POST /api/contact validates, enforces origin/size/content-type with zero side effects on rejection, and delivers via EMAIL binding", async () => {
+		const sentPayloads: Array<Record<string, unknown>> = [];
+		const stubBindings = {
+			SITE_URL: "https://kyosuke.dev",
+			CONTACT_RECIPIENT_EMAIL: "verified-inbox@example.com",
+			EMAIL: {
+				async send(message: Record<string, unknown>) {
+					sentPayloads.push(message);
+					return { messageId: "msg-001" };
+				},
+			},
+		};
+
+		// 1. Valid JSON submission delivers with Reply-To set to submitter
+		const okRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "https://kyosuke.dev",
+				},
+				body: JSON.stringify({
+					name: "山田 太郎",
+					email: "taro@example.com",
+					phone: "090-1234-5678",
+					message:
+						"伴走型開発のご相談をさせてください。来月から検討しています。",
+					pagePath: "/work",
+					lang: "ja",
+				}),
+			}),
+			stubBindings,
+		);
+		expect(okRes.status).toBe(200);
+		expect(okRes.headers.get("cache-control")).toBe("no-store");
+		expect(await okRes.json()).toMatchObject({ ok: true });
+		expect(sentPayloads.length).toBe(1);
+		expect(sentPayloads[0]).toMatchObject({
+			from: { name: "kyosuke.dev Contact Form", email: "contact@kyosuke.dev" },
+			to: "verified-inbox@example.com",
+			replyTo: "taro@example.com",
+		});
+
+		// 2. Progressive HTML form submission redirects 303 back to page anchor
+		const formBody = new URLSearchParams({
+			name: "Jane Doe",
+			email: "jane@example.com",
+			phone: "",
+			message: "Interested in an AI workshop for our engineering team.",
+			pagePath: "/about",
+			lang: "en",
+		});
+		const htmlFormRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/x-www-form-urlencoded",
+					Accept: "text/html",
+					Origin: "https://kyosuke.dev",
+				},
+				body: formBody.toString(),
+			}),
+			stubBindings,
+		);
+		expect(htmlFormRes.status).toBe(303);
+		expect(htmlFormRes.headers.get("location")).toBe(
+			"/about?lang=en&contact=sent#contact",
+		);
+		expect(sentPayloads.length).toBe(2);
+
+		// 2b. Form submission with Accept: application/json returns JSON 200 instead of 303 redirect
+		const formJsonRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/x-www-form-urlencoded",
+					Accept: "application/json",
+					Origin: "https://kyosuke.dev",
+				},
+				body: formBody.toString(),
+			}),
+			stubBindings,
+		);
+		expect(formJsonRes.status).toBe(200);
+		expect(await formJsonRes.json()).toMatchObject({ ok: true });
+		expect(sentPayloads.length).toBe(3);
+
+		// 2c. Form submission with no Accept header returns JSON 200
+		const formNoAcceptRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/x-www-form-urlencoded",
+					Origin: "https://kyosuke.dev",
+				},
+				body: formBody.toString(),
+			}),
+			stubBindings,
+		);
+		expect(formNoAcceptRes.status).toBe(200);
+		expect(sentPayloads.length).toBe(4);
+
+		// 3. Default recipient falls back to contact@kyosuke.dev when CONTACT_RECIPIENT_EMAIL is unset
+		const defaultDestRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Accept: "text/html",
+					Origin: "https://kyosuke.dev",
+				},
+				body: JSON.stringify({
+					name: "Default Dest",
+					email: "sender@example.com",
+					message: "Checking default contact@kyosuke.dev delivery target.",
+					lang: "en",
+				}),
+			}),
+			{
+				SITE_URL: "https://kyosuke.dev",
+				EMAIL: stubBindings.EMAIL,
+			},
+		);
+		expect(defaultDestRes.status).toBe(200);
+		expect(sentPayloads.length).toBe(5);
+		expect(sentPayloads[4]?.to).toBe("contact@kyosuke.dev");
+
+		// 3b. Exact 32 KiB JSON payload & exact 32 KiB Content-Length are accepted (not 413)
+		const baseExactJson = JSON.stringify({
+			name: "Exact",
+			email: "exact@example.com",
+			message: "Exact 32KiB boundary test payload.",
+			pad: "",
+		});
+		const padLen =
+			32 * 1024 - new TextEncoder().encode(baseExactJson).byteLength;
+		const exact32kJson = JSON.stringify({
+			name: "Exact",
+			email: "exact@example.com",
+			message: "Exact 32KiB boundary test payload.",
+			pad: "p".repeat(padLen),
+		});
+		expect(new TextEncoder().encode(exact32kJson).byteLength).toBe(32 * 1024);
+		const exact32kRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"Content-Length": String(32 * 1024),
+					Origin: "https://kyosuke.dev",
+				},
+				body: exact32kJson,
+			}),
+			stubBindings,
+		);
+		expect(exact32kRes.status).toBe(200);
+		expect(sentPayloads.length).toBe(6);
+
+		// 3c. Exact 32 KiB form wire payload is accepted (not 413)
+		const exactForm = new URLSearchParams({
+			name: "ExactForm",
+			email: "exactform@example.com",
+			message: "Exact 32KiB form payload boundary check.",
+			pad: "",
+		});
+		const baseFormWireBytes = new TextEncoder().encode(
+			exactForm.toString(),
+		).byteLength;
+		exactForm.set("pad", "x".repeat(32 * 1024 - baseFormWireBytes));
+		expect(new TextEncoder().encode(exactForm.toString()).byteLength).toBe(
+			32 * 1024,
+		);
+		const exactFormRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/x-www-form-urlencoded",
+					Origin: "https://kyosuke.dev",
+				},
+				body: exactForm.toString(),
+			}),
+			stubBindings,
+		);
+		expect(exactFormRes.status).toBe(200);
+		expect(sentPayloads.length).toBe(7);
+
+		// 4. Rejections leave EMAIL.send completely untouched (zero side effects)
+		const countBeforeRejections = sentPayloads.length;
+
+		// Cross-origin CSRF -> 403 with ok:false
+		const crossOriginRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "https://evil.example",
+				},
+				body: JSON.stringify({
+					name: "Evil",
+					email: "evil@example.com",
+					message: "This cross-origin POST must be rejected immediately.",
+				}),
+			}),
+			stubBindings,
+		);
+		expect(crossOriginRes.status).toBe(403);
+		expect(await crossOriginRes.json()).toMatchObject({ ok: false });
+
+		// Unsupported Content-Type -> 415 with ok:false
+		const unsupportedTypeRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "text/plain",
+					Origin: "https://kyosuke.dev",
+				},
+				body: "plain text",
+			}),
+			stubBindings,
+		);
+		expect(unsupportedTypeRes.status).toBe(415);
+		expect(await unsupportedTypeRes.json()).toMatchObject({ ok: false });
+
+		// Malformed JSON and non-object JSON (array, null, primitive) -> 400 with ok:false
+		for (const rawBody of ["{not-json", "[]", "null", '"hello"', "123"]) {
+			const badJsonRes = await app.fetch(
+				new Request("https://kyosuke.dev/api/contact", {
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						Origin: "https://kyosuke.dev",
+					},
+					body: rawBody,
+				}),
+				stubBindings,
+			);
+			expect(badJsonRes.status).toBe(400);
+			expect(await badJsonRes.json()).toMatchObject({ ok: false });
+		}
+
+		// Negative or non-numeric Content-Length does not trigger 413; Content-Length: 0 on empty JSON triggers 400
+		const zeroLengthRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"Content-Length": "0",
+					Origin: "https://kyosuke.dev",
+				},
+				body: "",
+			}),
+			stubBindings,
+		);
+		expect(zeroLengthRes.status).toBe(400);
+
+		const negativeLengthRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"Content-Length": "-1",
+					Origin: "https://kyosuke.dev",
+				},
+				body: "{}",
+			}),
+			stubBindings,
+		);
+		expect(negativeLengthRes.status).toBe(400);
+
+		// Oversized JSON payload (32KiB + 1) -> 413 with ok:false
+		const oversizedRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "https://kyosuke.dev",
+				},
+				body: JSON.stringify({
+					name: "Huge",
+					email: "huge@example.com",
+					message: "a".repeat(35 * 1024),
+				}),
+			}),
+			stubBindings,
+		);
+		expect(oversizedRes.status).toBe(413);
+		expect(await oversizedRes.json()).toMatchObject({ ok: false });
+
+		// Oversized Content-Length header (32KiB + 1) -> 413 with ok:false
+		const oversizedHeaderRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"Content-Length": String(32 * 1024 + 1),
+					Origin: "https://kyosuke.dev",
+				},
+				body: "{}",
+			}),
+			stubBindings,
+		);
+		expect(oversizedHeaderRes.status).toBe(413);
+		expect(await oversizedHeaderRes.json()).toMatchObject({ ok: false });
+
+		// Oversized form submission (> 32KiB) -> 413 with ok:false
+		const hugeForm = new URLSearchParams({
+			name: "HugeForm",
+			email: "huge@example.com",
+			message: "x".repeat(33 * 1024),
+		});
+		const oversizedFormRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/x-www-form-urlencoded",
+					Origin: "https://kyosuke.dev",
+				},
+				body: hugeForm.toString(),
+			}),
+			stubBindings,
+		);
+		expect(oversizedFormRes.status).toBe(413);
+		expect(await oversizedFormRes.json()).toMatchObject({ ok: false });
+
+		// Malformed multipart payload -> 400 with ok:false
+		const badMultipartRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "multipart/form-data; boundary=broken",
+					Origin: "https://kyosuke.dev",
+				},
+				body: "not valid multipart body",
+			}),
+			stubBindings,
+		);
+		expect(badMultipartRes.status).toBe(400);
+		expect(await badMultipartRes.json()).toMatchObject({ ok: false });
+
+		// Multipart file upload -> 400 with ok:false
+		const multipartWithFile = new FormData();
+		multipartWithFile.set("name", "Uploader");
+		multipartWithFile.set(
+			"file",
+			new File(["hello"], "test.txt", { type: "text/plain" }),
+		);
+		const fileUploadRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: { Origin: "https://kyosuke.dev" },
+				body: multipartWithFile,
+			}),
+			stubBindings,
+		);
+		expect(fileUploadRes.status).toBe(400);
+		expect(await fileUploadRes.json()).toMatchObject({ ok: false });
+
+		// Validation error -> 400 with fieldErrors
+		const invalidFieldsRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "https://kyosuke.dev",
+				},
+				body: JSON.stringify({
+					name: "",
+					email: "invalid-email",
+					phone: "abc",
+					message: "short",
+				}),
+			}),
+			stubBindings,
+		);
+		expect(invalidFieldsRes.status).toBe(400);
+		const invalidJson = (await invalidFieldsRes.json()) as {
+			ok: boolean;
+			fieldErrors?: Record<string, string>;
+		};
+		expect(invalidJson.ok).toBe(false);
+		expect(invalidJson.fieldErrors?.name).toBeTruthy();
+		expect(invalidJson.fieldErrors?.email).toBeTruthy();
+		expect(invalidJson.fieldErrors?.phone).toBeTruthy();
+		expect(invalidJson.fieldErrors?.message).toBeTruthy();
+
+		// Honeypot spam trap -> 200 silently, zero EMAIL.send calls
+		const honeypotRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "https://kyosuke.dev",
+				},
+				body: JSON.stringify({
+					name: "Spam Bot",
+					email: "bot@spam.example",
+					message: "Buy cheap links now from our automated bot!",
+					website: "https://spam.example",
+				}),
+			}),
+			stubBindings,
+		);
+		expect(honeypotRes.status).toBe(200);
+		expect(await honeypotRes.json()).toMatchObject({ ok: true });
+
+		// Duplicate trailing empty honeypot value must not erase earlier trap value
+		const dupHoneypot = new URLSearchParams();
+		dupHoneypot.append("name", "Bot");
+		dupHoneypot.append("email", "bot@example.com");
+		dupHoneypot.append(
+			"message",
+			"Trying to overwrite honeypot with duplicate empty field.",
+		);
+		dupHoneypot.append("website", "https://spam.example");
+		dupHoneypot.append("website", "");
+		const dupHoneypotRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/x-www-form-urlencoded",
+					Origin: "https://kyosuke.dev",
+				},
+				body: dupHoneypot.toString(),
+			}),
+			stubBindings,
+		);
+		expect(dupHoneypotRes.status).toBe(200);
+		expect(await dupHoneypotRes.json()).toMatchObject({ ok: true });
+
+		// Chunked stream without Content-Length stops reading and returns 413 once > 32 KiB
+		let chunksRead = 0;
+		const oversizedStream = new ReadableStream<Uint8Array>({
+			pull(controller) {
+				chunksRead++;
+				if (chunksRead <= 10) {
+					controller.enqueue(new Uint8Array(8 * 1024).fill(0x61));
+				} else {
+					controller.close();
+				}
+			},
+		});
+		const chunkedRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "https://kyosuke.dev",
+				},
+				body: oversizedStream,
+			}),
+			stubBindings,
+		);
+		expect(chunkedRes.status).toBe(413);
+		expect(await chunkedRes.json()).toMatchObject({ ok: false });
+		expect(chunksRead).toBeLessThan(10);
+
+		// Turnstile fail-closed over HTTP when TURNSTILE_SECRET_KEY is configured without token
+		const turnstileRequiredRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "https://kyosuke.dev",
+				},
+				body: JSON.stringify({
+					name: "Human",
+					email: "human@example.com",
+					message: "Submitting without a Turnstile token when secret is set.",
+					lang: "en",
+				}),
+			}),
+			{
+				...stubBindings,
+				TURNSTILE_SECRET_KEY: "0x4AAAAA_SECRET",
+			},
+		);
+		expect(turnstileRequiredRes.status).toBe(400);
+		expect(await turnstileRequiredRes.json()).toMatchObject({
+			ok: false,
+			fieldErrors: { turnstileToken: expect.any(String) },
+		});
+
+		// Accept-Language: en-US localizes 403 cross-origin error message
+		const enCrossOriginRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"Accept-Language": "en-US,en;q=0.9",
+					Origin: "https://evil.example",
+				},
+				body: "{}",
+			}),
+			stubBindings,
+		);
+		expect(enCrossOriginRes.status).toBe(403);
+		expect(await enCrossOriginRes.json()).toMatchObject({
+			ok: false,
+			message: expect.stringContaining("invalid origin"),
+		});
+
+		// Missing EMAIL binding -> 503 with ok:false
+		const noBindingRes = await app.fetch(
+			new Request("https://kyosuke.dev/api/contact", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "https://kyosuke.dev",
+				},
+				body: JSON.stringify({
+					name: "No Binding",
+					email: "user@example.com",
+					message: "Testing graceful 503 when EMAIL binding is unavailable.",
+				}),
+			}),
+			{ SITE_URL: "https://kyosuke.dev" },
+		);
+		expect(noBindingRes.status).toBe(503);
+		expect(await noBindingRes.json()).toMatchObject({ ok: false });
+
+		expect(sentPayloads.length).toBe(countBeforeRejections);
+
+		// Open-redirect guard on 303 form fallback: malicious pagePath falls back to /work?contact=sent#contact
+		for (const badPath of ["https://evil.example", "//evil.example/phish"]) {
+			const openRedirectBody = new URLSearchParams({
+				name: "Safe User",
+				email: "safe@example.com",
+				message: "Testing 303 open-redirect defense on non-JS form submit.",
+				pagePath: badPath,
+				lang: "ja",
+			});
+			const redirectRes = await app.fetch(
+				new Request("https://kyosuke.dev/api/contact", {
+					method: "POST",
+					headers: {
+						"Content-Type": "application/x-www-form-urlencoded",
+						Accept: "text/html",
+						Origin: "https://kyosuke.dev",
+					},
+					body: openRedirectBody.toString(),
+				}),
+				stubBindings,
+			);
+			expect(redirectRes.status).toBe(303);
+			expect(redirectRes.headers.get("location")).toBe(
+				"/work?contact=sent#contact",
+			);
 		}
 	});
 });
 
 describe("Web scenario: legacy redirects, asset caching, and Worker env overrides", () => {
-	test("legacy GitHub Pages, playbook, setup, and product URLs issue 301 redirects and reject unknown/mismatched targets", async () => {
+	test("legacy GitHub Pages, playbook, contact, setup, and product URLs issue 301 redirects and reject unknown/mismatched targets", async () => {
 		const redirectCases: Array<[string, string]> = [
+			["/contact", "/work#contact"],
+			["/contact?lang=en", "/work?lang=en#contact"],
+			["/contact?lang=invalid", "/work#contact"],
 			["/playbook", "/docs#playbook"],
 			["/playbook?lang=en", "/docs?lang=en#playbook"],
 			["/playbook?lang=invalid", "/docs#playbook"],

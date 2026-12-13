@@ -13,6 +13,7 @@ import {
 	renderPrincipleCard,
 	renderTagRow,
 } from "./components";
+import { renderContactForm, renderContactFormScript } from "./contact-form";
 import { renderLayout } from "./layout";
 
 function renderHeroHeadlineLines(): string {
@@ -285,7 +286,10 @@ function renderAboutCareerSection(): string {
 		</section>`;
 }
 
-function renderAboutCapabilitiesAndContactSections(): string {
+function renderAboutCapabilitiesAndContactSections(
+	lang: SupportedLang,
+	options: { turnstileSiteKey?: string; contactSent?: boolean },
+): string {
 	const layersHtml = PROFILE.capabilityLayers
 		.map(renderCapabilityLayer)
 		.join("\n");
@@ -346,6 +350,14 @@ function renderAboutCapabilitiesAndContactSections(): string {
 						}
 					</div>
 
+					${renderContactForm({
+						pageId: "about",
+						pagePath: "/about",
+						lang,
+						turnstileSiteKey: options.turnstileSiteKey,
+						contactSent: options.contactSent,
+					})}
+
 					<div class="contact-grid about-contact-grid">
 						${contactHtml}
 					</div>
@@ -357,12 +369,13 @@ function renderAboutCapabilitiesAndContactSections(): string {
 export function renderAboutPage(
 	lang: SupportedLang = DEFAULT_LANG,
 	env: ResolvedWebEnv = resolveWebEnv(),
+	options: { turnstileSiteKey?: string; contactSent?: boolean } = {},
 ): string {
 	const bodyHtml = `
 		${renderAboutHeroAndPhilosophySections()}
 		${renderAboutStanceAndActivitiesSections()}
 		${renderAboutCareerSection()}
-		${renderAboutCapabilitiesAndContactSections()}
+		${renderAboutCapabilitiesAndContactSections(lang, options)}
 	`;
 
 	return renderLayout({
@@ -377,5 +390,6 @@ export function renderAboutPage(
 		bufferName: "kyosuke/about.md",
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
+		extraScripts: renderContactFormScript(options.turnstileSiteKey),
 	});
 }

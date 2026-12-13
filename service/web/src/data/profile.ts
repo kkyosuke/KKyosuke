@@ -374,7 +374,7 @@ export const PROFILE = {
 		accelhack: ACCELHACK_URL,
 		email: CONTACT_EMAIL_HREF,
 	},
-	// TODO: X・お問い合わせフォーム URL を追加する場合はここを更新してください
+	// TODO: X などの SNS リンクを追加する場合はここを更新してください
 	contactChannels: [
 		{
 			id: "github",

@@ -4,7 +4,12 @@ import {
 	DEFAULT_MCP_URL,
 	DEFAULT_SITE_URL,
 } from "../src/config/constants";
-import { resolveWebEnv } from "../src/config/env";
+import {
+	type ContactEmailPayload,
+	resolveContactEnv,
+	resolvePublicTurnstileSiteKey,
+	resolveWebEnv,
+} from "../src/config/env";
 import {
 	findGuidelineDoc,
 	findSetupDoc,
@@ -21,6 +26,17 @@ import {
 	PRODUCTS,
 } from "../src/data/products";
 import { PROFILE } from "../src/data/profile";
+import { extractClientIp } from "../src/handlers/contact";
+import {
+	buildContactEmailPayload,
+	buildForbiddenOriginOutcome,
+	isAllowedContactOrigin,
+	isValidEmailAddress,
+	isValidOptionalPhone,
+	submitContactInquiry,
+	validateContactInput,
+	verifyTurnstileToken,
+} from "../src/lib/contact";
 import {
 	EXTERNAL_LINK_ATTRS,
 	escapeHtml,
@@ -211,5 +227,640 @@ describe("Web unit: env, assets, and data lookups", () => {
 		expect(emailChannel?.note.ja).not.toContain("実アドレス");
 		expect(emailChannel?.note.en).not.toContain("placeholder");
 		expect(emailChannel?.note.en).not.toContain("editable in profile.ts");
+	});
+});
+
+describe("Web unit: contact form validation, origin guard, and email submission", () => {
+	test("resolveContactEnv and resolvePublicTurnstileSiteKey isolate secrets and apply defaults", () => {
+		const prevRecipient = process.env.CONTACT_RECIPIENT_EMAIL;
+		const prevSender = process.env.CONTACT_SENDER_EMAIL;
+		const prevSiteKey = process.env.TURNSTILE_SITE_KEY;
+		const prevSecretKey = process.env.TURNSTILE_SECRET_KEY;
+		try {
+			delete process.env.CONTACT_RECIPIENT_EMAIL;
+			delete process.env.CONTACT_SENDER_EMAIL;
+			delete process.env.TURNSTILE_SITE_KEY;
+			delete process.env.TURNSTILE_SECRET_KEY;
+
+			expect(resolveContactEnv({})).toEqual({
+				SITE_URL: DEFAULT_SITE_URL,
+				CONTACT_RECIPIENT_EMAIL: CONTACT_EMAIL,
+				CONTACT_SENDER_EMAIL: CONTACT_EMAIL,
+				TURNSTILE_SITE_KEY: undefined,
+				TURNSTILE_SECRET_KEY: undefined,
+				EMAIL: undefined,
+			});
+			expect(resolvePublicTurnstileSiteKey({})).toBeUndefined();
+			expect(
+				resolvePublicTurnstileSiteKey({ TURNSTILE_SITE_KEY: "site-only" }),
+			).toBeUndefined();
+			expect(
+				resolvePublicTurnstileSiteKey({ TURNSTILE_SECRET_KEY: "secret-only" }),
+			).toBeUndefined();
+			expect(
+				resolvePublicTurnstileSiteKey({
+					TURNSTILE_SITE_KEY: "  site-key  ",
+					TURNSTILE_SECRET_KEY: "secret-key",
+				}),
+			).toBe("site-key");
+
+			const sendFn = async () => ({ messageId: "ok" });
+			const resolved = resolveContactEnv({
+				SITE_URL: "https://preview.kyosuke.dev/",
+				CONTACT_RECIPIENT_EMAIL: "  inbox@example.com  ",
+				CONTACT_SENDER_EMAIL: "  noreply@kyosuke.dev  ",
+				EMAIL: { send: sendFn },
+			});
+			expect(resolved.SITE_URL).toBe("https://preview.kyosuke.dev");
+			expect(resolved.CONTACT_RECIPIENT_EMAIL).toBe("inbox@example.com");
+			expect(resolved.CONTACT_SENDER_EMAIL).toBe("noreply@kyosuke.dev");
+			expect(resolved.EMAIL?.send).toBe(sendFn);
+
+			expect(
+				resolveContactEnv({ EMAIL: { send: "not-a-function" } }).EMAIL,
+			).toBeUndefined();
+			expect(resolveContactEnv({ EMAIL: null }).EMAIL).toBeUndefined();
+		} finally {
+			if (prevRecipient === undefined)
+				delete process.env.CONTACT_RECIPIENT_EMAIL;
+			else process.env.CONTACT_RECIPIENT_EMAIL = prevRecipient;
+			if (prevSender === undefined) delete process.env.CONTACT_SENDER_EMAIL;
+			else process.env.CONTACT_SENDER_EMAIL = prevSender;
+			if (prevSiteKey === undefined) delete process.env.TURNSTILE_SITE_KEY;
+			else process.env.TURNSTILE_SITE_KEY = prevSiteKey;
+			if (prevSecretKey === undefined) delete process.env.TURNSTILE_SECRET_KEY;
+			else process.env.TURNSTILE_SECRET_KEY = prevSecretKey;
+		}
+	});
+
+	test("isValidEmailAddress and isValidOptionalPhone enforce format, length, and header-injection boundaries", () => {
+		expect(isValidEmailAddress("user+tag@example.co.jp")).toBe(true);
+		expect(isValidEmailAddress("a@b.io")).toBe(true);
+		expect(isValidEmailAddress("ab")).toBe(false);
+		expect(isValidEmailAddress(`${"a".repeat(65)}@example.com`)).toBe(false);
+		expect(isValidEmailAddress(`${"a".repeat(64)}@example.com`)).toBe(true);
+		const domain200 = `${"a".repeat(60)}.${"b".repeat(60)}.${"c".repeat(60)}.example.com`;
+		const exact254 = `${"u".repeat(254 - 1 - domain200.length)}@${domain200}`;
+		expect(exact254.length).toBe(254);
+		expect(isValidEmailAddress(exact254)).toBe(true);
+		expect(isValidEmailAddress(`x${exact254}`)).toBe(false);
+		expect(isValidEmailAddress("user@example.com\r\nBcc:evil@x.com")).toBe(
+			false,
+		);
+		expect(isValidEmailAddress("user\u001f@example.com")).toBe(false);
+		expect(isValidEmailAddress("user\u007f@example.com")).toBe(false);
+		expect(isValidEmailAddress("user\t@example.com")).toBe(false);
+		expect(isValidEmailAddress("user name@example.com")).toBe(false);
+		expect(isValidEmailAddress("@example.com")).toBe(false);
+		expect(isValidEmailAddress("a@b@example.com")).toBe(false);
+		expect(isValidEmailAddress(".user@example.com")).toBe(false);
+		expect(isValidEmailAddress("user.@example.com")).toBe(false);
+		expect(isValidEmailAddress("us..er@example.com")).toBe(false);
+		expect(isValidEmailAddress("user@localhost")).toBe(false);
+		expect(isValidEmailAddress("user@example.c")).toBe(false);
+		expect(isValidEmailAddress("user@example.123")).toBe(false);
+		expect(isValidEmailAddress("user@-example.com")).toBe(false);
+
+		expect(isValidOptionalPhone("")).toBe(true);
+		expect(isValidOptionalPhone("090-1234-5678")).toBe(true);
+		expect(isValidOptionalPhone("+81 (03) 1234-5678")).toBe(true);
+		expect(isValidOptionalPhone("123456")).toBe(true);
+		expect(isValidOptionalPhone("12345")).toBe(false);
+		expect(isValidOptionalPhone("1".repeat(20))).toBe(true);
+		expect(isValidOptionalPhone("1".repeat(21))).toBe(false);
+		const exact40Phone = `${"1".repeat(20)}${"-".repeat(20)}`;
+		expect(exact40Phone.length).toBe(40);
+		expect(isValidOptionalPhone(exact40Phone)).toBe(true);
+		expect(isValidOptionalPhone(`${exact40Phone}-`)).toBe(false);
+		expect(isValidOptionalPhone("090-abcd-5678")).toBe(false);
+		expect(isValidOptionalPhone("090-1234\n5678")).toBe(false);
+		expect(isValidOptionalPhone("090-1234\u007f5678")).toBe(false);
+	});
+
+	test("validateContactInput handles valid inputs, optional phone, honeypot trap, and boundary failures", () => {
+		const valid = validateContactInput({
+			name: "  山田 太郎  ",
+			email: "  taro@example.com  ",
+			phone: "",
+			message:
+				"  AI 活用と業務改善の伴走について相談したいです。\r\nよろしくお願いします。\t詳細あり  ",
+			pagePath: "/about",
+			lang: "ja",
+		});
+		expect(valid).toEqual({
+			ok: true,
+			isSpamTrap: false,
+			data: {
+				name: "山田 太郎",
+				email: "taro@example.com",
+				phone: "",
+				message:
+					"AI 活用と業務改善の伴走について相談したいです。\nよろしくお願いします。\t詳細あり",
+				pagePath: "/about",
+				lang: "ja",
+			},
+		});
+
+		expect(
+			validateContactInput({
+				name: "a".repeat(100),
+				email: "ok@example.com",
+				message: "1234567890",
+			}).ok,
+		).toBe(true);
+		expect(
+			validateContactInput({
+				name: "Ok",
+				email: "ok@example.com",
+				message: "b".repeat(4000),
+			}).ok,
+		).toBe(true);
+
+		// Unsafe pagePath falls back to /work
+		const fallbackPath = validateContactInput({
+			name: "Jane",
+			email: "jane@example.com",
+			message: "Hello from an English inquiry form submission.",
+			pagePath: "https://evil.example/phish",
+			lang: "en",
+		});
+		expect(
+			fallbackPath.ok && !fallbackPath.isSpamTrap && fallbackPath.data.pagePath,
+		).toBe("/work");
+
+		// Honeypot triggers spam trap immediately without validation errors
+		const trap = validateContactInput({
+			name: "",
+			email: "",
+			message: "",
+			website: "https://spam.example",
+			lang: "en",
+		});
+		expect(trap).toEqual({ ok: true, isSpamTrap: true, lang: "en" });
+
+		// Boundary validation errors (distinct required vs invalid messages)
+		const emptyRes = validateContactInput({
+			name: "   ",
+			email: "",
+			phone: "bad!",
+			message: "",
+		});
+		expect(emptyRes.ok).toBe(false);
+		if (!emptyRes.ok) {
+			expect(emptyRes.fieldErrors.name?.ja).toBe("お名前を入力してください。");
+			expect(emptyRes.fieldErrors.email?.ja).toBe(
+				"メールアドレスを入力してください。",
+			);
+			expect(emptyRes.fieldErrors.phone?.ja).toContain("電話番号");
+			expect(emptyRes.fieldErrors.message?.ja).toBe("要件を入力してください。");
+		}
+
+		const controlAndLengthRes = validateContactInput({
+			name: "Line1\nLine2",
+			email: "not-an-email",
+			message: "123456789",
+		});
+		expect(controlAndLengthRes.ok).toBe(false);
+		if (!controlAndLengthRes.ok) {
+			expect(controlAndLengthRes.fieldErrors.name?.ja).toContain("100");
+			expect(controlAndLengthRes.fieldErrors.email?.ja).toContain("形式");
+			expect(controlAndLengthRes.fieldErrors.message?.ja).toContain("10");
+		}
+
+		const tooLongRes = validateContactInput({
+			name: "a".repeat(101),
+			email: "ok@example.com",
+			message: "a".repeat(4001),
+		});
+		expect(tooLongRes.ok).toBe(false);
+		if (!tooLongRes.ok) {
+			expect(tooLongRes.fieldErrors.name).toBeDefined();
+			expect(tooLongRes.fieldErrors.message?.ja).toContain("4000");
+		}
+
+		const nullByteMessage = validateContactInput({
+			name: "Ok",
+			email: "ok@example.com",
+			message: "hello world\u0000injected",
+		});
+		expect(nullByteMessage.ok).toBe(false);
+
+		const delByteMessage = validateContactInput({
+			name: "Ok",
+			email: "ok@example.com",
+			message: "hello world\u007finjected",
+		});
+		expect(delByteMessage.ok).toBe(false);
+	});
+
+	test("isAllowedContactOrigin enforces Sec-Fetch-Site, Origin, and Referer rules", () => {
+		const req = (
+			headers: Record<string, string>,
+			url = "https://kyosuke.dev/api/contact",
+		) =>
+			new Request(url, {
+				method: "POST",
+				headers,
+			});
+
+		// Matches configured siteUrl origin even when request URL differs
+		expect(
+			isAllowedContactOrigin(
+				req({ Origin: "https://kyosuke.dev" }, "http://localhost/api/contact"),
+				"https://kyosuke.dev",
+			),
+		).toBe(true);
+		// Matches request URL origin even when siteUrl differs (e.g. preview host)
+		expect(
+			isAllowedContactOrigin(
+				req(
+					{ Origin: "https://preview.workers.dev" },
+					"https://preview.workers.dev/api/contact",
+				),
+				"https://kyosuke.dev",
+			),
+		).toBe(true);
+		// Invalid siteUrl falls back safely to request URL origin
+		expect(
+			isAllowedContactOrigin(
+				req({ Origin: "https://kyosuke.dev" }),
+				"not-a-valid-site-url",
+			),
+		).toBe(true);
+		expect(
+			isAllowedContactOrigin(
+				req({ Origin: "https://evil.example" }),
+				"https://kyosuke.dev",
+			),
+		).toBe(false);
+		expect(
+			isAllowedContactOrigin(req({ Origin: "null" }), "https://kyosuke.dev"),
+		).toBe(false);
+		expect(
+			isAllowedContactOrigin(
+				req({ Origin: "not-a-url" }),
+				"https://kyosuke.dev",
+			),
+		).toBe(false);
+		expect(
+			isAllowedContactOrigin(
+				req({ "Sec-Fetch-Site": "cross-site", Origin: "https://kyosuke.dev" }),
+				"https://kyosuke.dev",
+			),
+		).toBe(false);
+		expect(
+			isAllowedContactOrigin(
+				req({ "Sec-Fetch-Site": "  SAME-SITE  " }),
+				"https://kyosuke.dev",
+			),
+		).toBe(false);
+		expect(
+			isAllowedContactOrigin(
+				req({ "Sec-Fetch-Site": "same-origin" }),
+				"https://kyosuke.dev",
+			),
+		).toBe(true);
+		expect(
+			isAllowedContactOrigin(
+				req({ "Sec-Fetch-Site": "none" }),
+				"https://kyosuke.dev",
+			),
+		).toBe(true);
+		expect(
+			isAllowedContactOrigin(
+				req({ Referer: "https://kyosuke.dev/work#contact" }),
+				"https://kyosuke.dev",
+			),
+		).toBe(true);
+		expect(
+			isAllowedContactOrigin(
+				req({ Referer: "https://evil.example/form" }),
+				"https://kyosuke.dev",
+			),
+		).toBe(false);
+		expect(
+			isAllowedContactOrigin(
+				req({ Referer: "invalid" }),
+				"https://kyosuke.dev",
+			),
+		).toBe(false);
+		expect(isAllowedContactOrigin(req({}), "https://kyosuke.dev")).toBe(true);
+
+		// extractClientIp prefers cf-connecting-ip and picks only the first X-Forwarded-For IP
+		expect(
+			extractClientIp(
+				req({
+					"cf-connecting-ip": "198.51.100.1",
+					"x-forwarded-for": "203.0.113.10, 10.0.0.1",
+				}),
+			),
+		).toBe("198.51.100.1");
+		expect(
+			extractClientIp(req({ "x-forwarded-for": " 203.0.113.10 , 10.0.0.1" })),
+		).toBe("203.0.113.10");
+		expect(extractClientIp(req({}))).toBeNull();
+	});
+
+	test("buildContactEmailPayload escapes HTML/XSS, encodes mailto query params, and truncates subject code-point-safely", () => {
+		const exact80Name = "N".repeat(80);
+		const exact80Payload = buildContactEmailPayload(
+			{
+				name: exact80Name,
+				email: "a?subject=phish&body=evil@example.com",
+				phone: "090-1234-5678",
+				message: "Exact 80-character name must not be truncated.",
+				pagePath: "/work",
+				lang: "en",
+			},
+			{
+				senderEmail: "contact@kyosuke.dev",
+				recipientEmail: "inbox@example.com",
+				sentAt: new Date("2026-12-13T12:00:00.000Z"),
+			},
+		);
+		expect(exact80Payload.subject).toBe(
+			`[kyosuke.dev] お問い合わせ: ${exact80Name}`,
+		);
+		expect(exact80Payload.subject.endsWith("...")).toBe(false);
+		expect(exact80Payload.html).toContain(
+			'href="mailto:a%3Fsubject%3Dphish%26body%3Devil@example.com"',
+		);
+
+		// Surrogate-pair emoji truncation must never split UTF-16 pairs
+		const emojiLongName = `${"A".repeat(79)}😀😀`;
+		const emojiPayload = buildContactEmailPayload(
+			{
+				name: emojiLongName,
+				email: "emoji@example.com",
+				phone: "",
+				message: "Testing surrogate-pair safe subject truncation.",
+				pagePath: "/work",
+				lang: "ja",
+			},
+			{
+				senderEmail: "contact@kyosuke.dev",
+				recipientEmail: "inbox@example.com",
+			},
+		);
+		expect(emojiPayload.subject).toBe(
+			`[kyosuke.dev] お問い合わせ: ${"A".repeat(79)}😀...`,
+		);
+
+		const longName = `<script>"${"A".repeat(90)}"</script>`;
+		const payload = buildContactEmailPayload(
+			{
+				name: longName,
+				email: "alice@example.com",
+				phone: "",
+				message: "Line 1 <img onerror=alert(1)>\nLine 2 & 'quote'",
+				pagePath: "/work",
+				lang: "ja",
+			},
+			{
+				senderEmail: "contact@kyosuke.dev",
+				recipientEmail: "inbox@example.com",
+				sentAt: new Date("2026-12-13T12:00:00.000Z"),
+			},
+		);
+
+		expect(payload.from).toEqual({
+			name: "kyosuke.dev Contact Form",
+			email: "contact@kyosuke.dev",
+		});
+		expect(payload.to).toBe("inbox@example.com");
+		expect(payload.replyTo).toBe("alice@example.com");
+		expect(payload.subject.endsWith("...")).toBe(true);
+		expect(payload.text).toContain("未入力 / Not provided");
+		expect(payload.text).toContain("2026-12-13T12:00:00.000Z");
+		expect(payload.html).not.toContain("<script>");
+		expect(payload.html).not.toContain("<img");
+		expect(payload.html).toContain("&lt;script&gt;");
+		expect(payload.html).toContain(
+			"Line 1 &lt;img onerror=alert(1)&gt;<br />Line 2 &amp; &#39;quote&#39;",
+		);
+	});
+
+	test("verifyTurnstileToken and submitContactInquiry handle Turnstile, rate limits, and delivery errors with zero side effects on rejection", async () => {
+		let fetchCalls = 0;
+		expect(
+			await verifyTurnstileToken({
+				token: "   ",
+				secretKey: "sec",
+				fetchImpl: async () => {
+					fetchCalls++;
+					return new Response(JSON.stringify({ success: true }));
+				},
+			}),
+		).toBe(false);
+		expect(fetchCalls).toBe(0);
+
+		expect(
+			await verifyTurnstileToken({
+				token: "valid-token",
+				secretKey: "sec",
+				remoteIp: "203.0.113.10",
+				fetchImpl: async (_url, init) => {
+					expect(String(init?.body)).toContain("remoteip=203.0.113.10");
+					return new Response(JSON.stringify({ success: true }), {
+						status: 200,
+					});
+				},
+			}),
+		).toBe(true);
+
+		expect(
+			await verifyTurnstileToken({
+				token: "valid-no-ip",
+				secretKey: "sec",
+				fetchImpl: async (_url, init) => {
+					expect(String(init?.body)).not.toContain("remoteip=");
+					return new Response(JSON.stringify({ success: true }), {
+						status: 200,
+					});
+				},
+			}),
+		).toBe(true);
+
+		expect(
+			await verifyTurnstileToken({
+				token: "bad-token",
+				secretKey: "sec",
+				fetchImpl: async () =>
+					new Response(JSON.stringify({ success: false }), { status: 200 }),
+			}),
+		).toBe(false);
+
+		// Non-2xx response must fail even if body claims success:true
+		expect(
+			await verifyTurnstileToken({
+				token: "http-fail",
+				secretKey: "sec",
+				fetchImpl: async () =>
+					new Response(JSON.stringify({ success: true }), { status: 500 }),
+			}),
+		).toBe(false);
+
+		expect(
+			await verifyTurnstileToken({
+				token: "network-fail",
+				secretKey: "sec",
+				fetchImpl: async () => {
+					throw new Error("network down");
+				},
+			}),
+		).toBe(false);
+
+		const sent: ContactEmailPayload[] = [];
+		const baseEnv = {
+			SITE_URL: "https://kyosuke.dev",
+			CONTACT_RECIPIENT_EMAIL: "inbox@example.com",
+			CONTACT_SENDER_EMAIL: "contact@kyosuke.dev",
+			EMAIL: {
+				async send(payload: ContactEmailPayload) {
+					sent.push(payload);
+					return { messageId: "m1" };
+				},
+			},
+		};
+		const validRaw = {
+			name: "Ken",
+			email: "ken@example.com",
+			phone: "090-1111-2222",
+			message: "Checking Turnstile and delivery error handling behavior.",
+			lang: "en",
+		};
+
+		// Shared localized 403 origin rejection outcome
+		const originFailEn = buildForbiddenOriginOutcome("en");
+		expect(originFailEn.status).toBe(403);
+		expect(originFailEn.body.ok).toBe(false);
+		expect(originFailEn.body.message).toContain("invalid origin");
+
+		const originFailJa = buildForbiddenOriginOutcome("ja");
+		expect(originFailJa.status).toBe(403);
+		expect(originFailJa.body.ok).toBe(false);
+		expect(originFailJa.body.message).toContain("不正な送信元");
+
+		// Honeypot returns ok:true with localized message and zero sends
+		const spamOutcome = await submitContactInquiry({
+			raw: { ...validRaw, website: "https://spam.example" },
+			contactEnv: baseEnv,
+		});
+		expect(spamOutcome.status).toBe(200);
+		expect(spamOutcome.body.ok).toBe(true);
+		expect(spamOutcome.body.message).toContain("inquiry has been sent");
+		expect(sent.length).toBe(0);
+
+		// Turnstile required when secret configured: missing token -> 400 without calling fetch, zero sends
+		let turnstileCalls = 0;
+		const missingToken = await submitContactInquiry({
+			raw: validRaw,
+			contactEnv: { ...baseEnv, TURNSTILE_SECRET_KEY: "sec" },
+			fetchImpl: async () => {
+				turnstileCalls++;
+				return new Response(JSON.stringify({ success: true }));
+			},
+		});
+		expect(missingToken.status).toBe(400);
+		expect(missingToken.body.ok).toBe(false);
+		expect(missingToken.body.fieldErrors?.turnstileToken).toContain(
+			"complete the verification",
+		);
+		expect(turnstileCalls).toBe(0);
+		expect(sent.length).toBe(0);
+
+		// Turnstile verification failed -> 400, zero sends
+		const badToken = await submitContactInquiry({
+			raw: { ...validRaw, turnstileToken: "invalid" },
+			contactEnv: { ...baseEnv, TURNSTILE_SECRET_KEY: "sec" },
+			fetchImpl: async () =>
+				new Response(JSON.stringify({ success: false }), { status: 200 }),
+		});
+		expect(badToken.status).toBe(400);
+		expect(badToken.body.ok).toBe(false);
+		expect(badToken.body.fieldErrors?.turnstileToken).toContain(
+			"Verification failed",
+		);
+		expect(sent.length).toBe(0);
+
+		// Turnstile verification passed -> 200, 1 send
+		const turnstileOk = await submitContactInquiry({
+			raw: { ...validRaw, turnstileToken: "good" },
+			contactEnv: { ...baseEnv, TURNSTILE_SECRET_KEY: "sec" },
+			fetchImpl: async () =>
+				new Response(JSON.stringify({ success: true }), { status: 200 }),
+		});
+		expect(turnstileOk.status).toBe(200);
+		expect(turnstileOk.body.ok).toBe(true);
+		expect(sent.length).toBe(1);
+
+		// Rate limit error -> 429
+		const rateLimited = await submitContactInquiry({
+			raw: validRaw,
+			contactEnv: {
+				...baseEnv,
+				EMAIL: {
+					async send() {
+						const err = new Error("quota exceeded") as Error & { code: string };
+						err.code = "E_RATE_LIMIT_EXCEEDED";
+						throw err;
+					},
+				},
+			},
+		});
+		expect(rateLimited.status).toBe(429);
+		expect(rateLimited.body.ok).toBe(false);
+		expect(rateLimited.body.message).not.toContain("inbox@example.com");
+
+		// Daily limit error -> 429
+		const dailyLimited = await submitContactInquiry({
+			raw: validRaw,
+			contactEnv: {
+				...baseEnv,
+				EMAIL: {
+					async send() {
+						const err = new Error("daily limit") as Error & { code: string };
+						err.code = "E_DAILY_LIMIT_EXCEEDED";
+						throw err;
+					},
+				},
+			},
+		});
+		expect(dailyLimited.status).toBe(429);
+		expect(dailyLimited.body.ok).toBe(false);
+
+		// Generic delivery error (Error & non-Error throw) -> 502 without leaking internal message or recipient
+		for (const thrown of [
+			new Error("internal secret inbox@example.com failure"),
+			"raw string error",
+		]) {
+			const deliveryError = await submitContactInquiry({
+				raw: validRaw,
+				contactEnv: {
+					...baseEnv,
+					EMAIL: {
+						async send() {
+							throw thrown;
+						},
+					},
+				},
+			});
+			expect(deliveryError.status).toBe(502);
+			expect(deliveryError.body.ok).toBe(false);
+			expect(deliveryError.body.message).not.toContain("inbox@example.com");
+			expect(deliveryError.body.message).not.toContain("internal secret");
+		}
+
+		// Invalid sender/recipient env config -> 503 without calling send
+		const badConfig = await submitContactInquiry({
+			raw: validRaw,
+			contactEnv: {
+				...baseEnv,
+				CONTACT_RECIPIENT_EMAIL: "not-valid-email",
+			},
+		});
+		expect(badConfig.status).toBe(503);
+		expect(badConfig.body.ok).toBe(false);
+		expect(sent.length).toBe(1);
 	});
 });

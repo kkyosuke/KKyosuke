@@ -19,3 +19,8 @@ enabled = false
 [vars]
 SITE_URL = "https://kyosuke.dev"
 MCP_URL = "https://mcp.kyosuke.dev"
+
+# Cloudflare Email Service binding for the contact form (POST /api/contact)
+# Configure recipient via Workers secret `CONTACT_RECIPIENT_EMAIL` when using Free plan verified destination addresses.
+[[send_email]]
+name = "EMAIL"
