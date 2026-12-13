@@ -4,7 +4,12 @@ import { PRODUCTS } from "../src/data/products";
 import { describe, expect, test } from "bun:test";
 
 describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
-	test("all public pages, internal links, stylesheets, and legacy redirect targets resolve over live HTTP", async () => {
+	test("all public pages, internal links, stylesheets, legacy redirects, and contact API resolve over live HTTP", async () => {
+		const deliveredEmails: Array<{
+			to: unknown;
+			replyTo: unknown;
+			subject: string;
+		}> = [];
 		const server = Bun.serve({
 			port: 0,
 			fetch(request) {
@@ -12,6 +17,16 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 				return app.fetch(request, {
 					SITE_URL: origin,
 					MCP_URL: "https://mcp.kyosuke.dev",
+					EMAIL: {
+						async send(message) {
+							deliveredEmails.push({
+								to: message.to,
+								replyTo: message.replyTo,
+								subject: message.subject,
+							});
+							return { messageId: "e2e-msg-1" };
+						},
+					},
 				});
 			},
 		});
@@ -63,6 +78,8 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 
 			// Verify live 301 redirect chains follow through to HTTP 200
 			const redirectOrigins = [
+				"/contact",
+				"/contact?lang=en",
 				"/playbook",
 				"/playbook?lang=en",
 				"/ja/",
@@ -85,6 +102,46 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 				});
 				expect(followedRes.status).toBe(200);
 			}
+
+			// Live POST /api/contact succeeds for same-origin and blocks cross-origin with zero side effects
+			const validSubmit = await fetch(`${baseUrl}/api/contact`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: baseUrl,
+				},
+				body: JSON.stringify({
+					name: "E2E Tester",
+					email: "e2e@example.com",
+					phone: "03-1234-5678",
+					message:
+						"Live HTTP E2E verification for the kyosuke.dev contact form.",
+					pagePath: "/work",
+					lang: "ja",
+				}),
+			});
+			expect(validSubmit.status).toBe(200);
+			expect(deliveredEmails.length).toBe(1);
+			expect(deliveredEmails[0]).toEqual({
+				to: "contact@kyosuke.dev",
+				replyTo: "e2e@example.com",
+				subject: "[kyosuke.dev] お問い合わせ: E2E Tester",
+			});
+
+			const blockedSubmit = await fetch(`${baseUrl}/api/contact`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "https://evil.example",
+				},
+				body: JSON.stringify({
+					name: "Blocked",
+					email: "blocked@example.com",
+					message: "Cross-origin submission must not invoke EMAIL.send.",
+				}),
+			});
+			expect(blockedSubmit.status).toBe(403);
+			expect(deliveredEmails.length).toBe(1);
 
 			// Unknown path returns 404
 			const notFoundRes = await fetch(`${baseUrl}/does-not-exist`);

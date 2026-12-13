@@ -4,9 +4,14 @@ import { isSupportedLang, resolveLang } from "../../../shared/lang";
 import {
 	ASSET_IMMUTABLE_CACHE_CONTROL,
 	ASSET_REVALIDATE_CACHE_CONTROL,
+	CONTACT_API_PATH,
 	FAVICON_CACHE_CONTROL,
 } from "../config/constants";
-import { resolveWebEnv, type WebAppBindings } from "../config/env";
+import {
+	resolvePublicTurnstileSiteKey,
+	resolveWebEnv,
+	type WebAppBindings,
+} from "../config/env";
 import { findGuidelineDoc, findSetupDoc } from "../data/docs";
 import { findProductBySlug, LEGACY_PRODUCT_SLUGS } from "../data/products";
 import { renderAboutPage } from "../views/about";
@@ -27,6 +32,7 @@ import {
 import { renderHomePage } from "../views/home";
 import { renderProductDetailPage, renderProductsPage } from "../views/products";
 import { renderWorkPage } from "../views/work";
+import { handleContactSubmit } from "./contact";
 
 const PERMANENT_REDIRECT_STATUS = 301;
 
@@ -94,7 +100,12 @@ webApp.get("/", (context) => {
 
 webApp.get("/about", (context) => {
 	const lang = resolveLang(context.req.query("lang"));
-	return context.html(renderAboutPage(lang, resolveWebEnv(context.env)));
+	return context.html(
+		renderAboutPage(lang, resolveWebEnv(context.env), {
+			turnstileSiteKey: resolvePublicTurnstileSiteKey(context.env),
+			contactSent: context.req.query("contact") === "sent",
+		}),
+	);
 });
 
 webApp.get("/products", (context) => {
@@ -124,8 +135,20 @@ webApp.get("/products/:slug", (context) => {
 
 webApp.get("/work", (context) => {
 	const lang = resolveLang(context.req.query("lang"));
-	return context.html(renderWorkPage(lang, resolveWebEnv(context.env)));
+	return context.html(
+		renderWorkPage(lang, resolveWebEnv(context.env), {
+			turnstileSiteKey: resolvePublicTurnstileSiteKey(context.env),
+			contactSent: context.req.query("contact") === "sent",
+		}),
+	);
 });
+
+webApp.get("/contact", (context) => {
+	const query = buildLangQuery(context.req.query("lang"));
+	return context.redirect(`/work${query}#contact`, PERMANENT_REDIRECT_STATUS);
+});
+
+webApp.post(CONTACT_API_PATH, handleContactSubmit);
 
 webApp.get("/styles.css", (context) =>
 	respondStaticAsset(

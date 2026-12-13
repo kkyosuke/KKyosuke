@@ -2157,6 +2157,195 @@ html.js-ready .spotlight-char.is-locked-flash {
 	color: var(--ink-secondary);
 }
 
+/* Contact Inquiry Form (Terminal Craft) */
+.contact-form-panel {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	overflow: hidden;
+	box-shadow: var(--shadow-sm);
+	margin-bottom: 1.5rem;
+}
+
+.about-cta-panel .contact-form-panel {
+	margin-top: 1.85rem;
+	margin-bottom: 0;
+	background: var(--bg-elevated);
+	box-shadow: none;
+}
+
+.contact-form-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+	padding: 0.65rem 1.25rem;
+	background: var(--surface-2);
+	border-bottom: 1px solid var(--border);
+	font-family: var(--font-mono);
+	font-size: 0.76rem;
+}
+
+.contact-form-cmd {
+	color: var(--ink);
+	font-weight: 500;
+}
+
+.contact-form-badge {
+	color: var(--green);
+	font-size: 0.73rem;
+}
+
+.contact-form {
+	padding: 1.5rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1.1rem;
+}
+
+.contact-hp {
+	position: absolute;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.contact-form-row {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.1rem;
+}
+
+.contact-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.contact-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	font-size: 0.86rem;
+	font-weight: 600;
+	color: var(--ink);
+}
+
+.contact-req {
+	color: var(--amber);
+	font-family: var(--font-mono);
+	font-size: 0.85rem;
+	line-height: 1;
+}
+
+.contact-opt {
+	font-family: var(--font-mono);
+	font-size: 0.7rem;
+	font-weight: 500;
+	color: var(--ink-secondary);
+	padding: 0.1rem 0.45rem;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	background: var(--surface-2);
+}
+
+.contact-input {
+	width: 100%;
+	padding: 0.72rem 0.9rem;
+	font-family: var(--font-sans);
+	font-size: 0.94rem;
+	line-height: 1.5;
+	color: var(--ink);
+	background: var(--bg);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-sm);
+	transition:
+		border-color 0.16s var(--ease-out),
+		box-shadow 0.16s var(--ease-out),
+		background-color 0.16s var(--ease-out);
+}
+
+.contact-input::placeholder {
+	color: var(--ink-muted);
+}
+
+.contact-input:focus {
+	outline: none;
+	border-color: var(--green);
+	box-shadow: 0 0 0 3px var(--green-soft);
+}
+
+.contact-input[aria-invalid="true"] {
+	border-color: var(--amber);
+	box-shadow: 0 0 0 3px var(--amber-soft);
+}
+
+.contact-textarea {
+	resize: vertical;
+	min-height: 8.5rem;
+}
+
+.contact-field-error {
+	margin: 0;
+	font-size: 0.8rem;
+	color: var(--amber-hover);
+}
+
+.contact-turnstile {
+	margin-top: 0.15rem;
+}
+
+.contact-form-actions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	flex-wrap: wrap;
+	padding-top: 0.25rem;
+}
+
+.contact-submit-btn {
+	cursor: pointer;
+}
+
+.contact-submit-btn:disabled {
+	opacity: 0.65;
+	cursor: wait;
+}
+
+.contact-form-hint {
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: 0.76rem;
+	color: var(--ink-secondary);
+}
+
+.contact-form-status {
+	padding: 0.85rem 1rem;
+	border-radius: var(--radius-sm);
+	font-size: 0.88rem;
+	line-height: 1.6;
+	border: 1px solid var(--border);
+	background: var(--surface-2);
+	color: var(--ink-secondary);
+}
+
+.contact-form-status[data-state="success"] {
+	border-color: var(--green-border);
+	background: var(--green-soft);
+	color: var(--ink);
+}
+
+.contact-form-status[data-state="error"] {
+	border-color: var(--amber-border);
+	background: var(--amber-soft);
+	color: var(--ink);
+}
+
 /* =========================================================
    Upper-Layer About & Work Editorial Components
    ========================================================= */
@@ -2803,6 +2992,19 @@ html.js-ready .spotlight-char.is-locked-flash {
 	.career-entry:not(:last-child)::before {
 		top: calc(1.2rem + 5px);
 		bottom: calc(-1.2rem - 5px);
+	}
+
+	.contact-form {
+		padding: 1.15rem;
+	}
+
+	.contact-form-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.contact-form-actions {
+		flex-direction: column;
+		align-items: stretch;
 	}
 
 	.hero-has-spotlight {

@@ -6,9 +6,11 @@ GitHub Pages から Cloudflare Workers へ移行し、Jiku 単一正本（`docs/
 ## ルート一覧
 
 - `/` — バイリンガル（JA / EN）トップハブ（プロフィール・6サービス一覧プレビュー・お仕事メニュー・開発規約）
-- `/about` — ミッション・フィロソフィー・3つのスタンス・取り組み（Vision in Action）・経歴（Career）・レイヤ別 Capabilities・連絡先
+- `/about` — ミッション・フィロソフィー・3つのスタンス・取り組み（Vision in Action）・経歴（Career）・レイヤ別 Capabilities・お問い合わせフォーム・連絡先
 - `/products` & `/products/:slug` — サービス・制作物一覧＆詳細（自社 AccelHack：`ADeT X`・`Tenpla`・`AI Pal`／個人開発：`usagi`・`tora`・`gutara arcade`）＋ Remote MCP / その他 OSS
-- `/work` — 最適解検討とデリバリー伴走（検討軸・伴走型開発・IT顧問・Claude Code などの AI 勉強会）＋連絡先
+- `/work` — 最適解検討とデリバリー伴走（検討軸・伴走型開発・IT顧問・Claude Code などの AI 勉強会）＋お問い合わせフォーム・連絡先
+- `/contact` — `/work#contact` へのショートカットリダイレクト
+- `POST /api/contact` — お問い合わせフォーム送信 API（Cloudflare Email Service `send_email` バインディング経由で配信）
 - `/docs` — Engineering Handbook & Playbook インデックス（MCP 連携ガイド付き）
 - `/playbook` — `/docs#playbook` へのショートカットリダイレクト
 - `/docs/:lang/:slug` — Jiku レンダラーで描画された開発プレイブック・規約リーダー（`ja` / `en` × `workflow` / `directory-structure` / `quality-and-testing` / `ci-cd-and-security` / `implementation` / `documentation` / `commit` / `issue` / `pull-request` / `review`）
@@ -73,3 +75,19 @@ bun run deploy:prod
 4. **Routing rules** で `contact@kyosuke.dev` → 認証済み転送先アドレスの転送ルールを作成する。
 
 > 将来的に `contact@kyosuke.dev` から直接返信したい場合は、`_dmarc.kyosuke.dev` が厳格設定（`p=reject; adkim=s; aspf=s`）のため、独自ドメインの DKIM 署名に対応した外部送信専用 SMTP（Email Routing と共存可）を利用するか、メールホスティング（iCloud+ / Google Workspace 等）へ移行してください（メールホスティングへ移行する場合は MX レコード自体を Email Routing から切り替える必要があります）。
+
+## お問い合わせフォーム（Cloudflare Email Service）
+
+`/work#contact` と `/about#contact` に埋め込んだお問い合わせフォーム（名前・メール・任意電話番号・要件）は、`POST /api/contact` から [Cloudflare Email Service Workers API](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/)（`wrangler.toml` の `[[send_email]]` バインディング `EMAIL`）経由で配信します。
+
+1. Cloudflare Dashboard → **Compute → Email Service → Email Sending** を開き、`kyosuke.dev` を **Onboard Domain** する（`cf-bounce.kyosuke.dev` の MX / SPF / DKIM が自動追加されます）。
+2. **送信先（`CONTACT_RECIPIENT_EMAIL`）の設定**:
+   - **Workers Free プラン**: 送信先はアカウントで認証済みの Destination Address に限定されるため、Workers Secret に転送先メールアドレスを設定します（公開リポジトリには記載しません）：
+     ```bash
+     bun x wrangler secret put CONTACT_RECIPIENT_EMAIL
+     ```
+   - **Workers Paid プラン**: `CONTACT_RECIPIENT_EMAIL` を未設定のままにすると `contact@kyosuke.dev` 宛てへ送信されます（または `CONTACT_RECIPIENT_EMAIL` で任意の送信先を上書き可能）。
+   - 送信元は既定で `From: contact@kyosuke.dev`（必要時は `CONTACT_SENDER_EMAIL` で上書き可）・`Reply-To: フォーム入力者のメールアドレス` で届くため、メールクライアントからそのまま返信できます。
+3. **Cloudflare Turnstile（任意）**: 標準の Honeypot・Origin 検証に加えて Turnstile を有効にする場合は、以下 2 つを Workers 環境変数 / Secret に設定してください（両方設定した場合のみ自動で有効化されます）：
+   - `TURNSTILE_SITE_KEY`（公開サイトキー）
+   - `TURNSTILE_SECRET_KEY`（秘密キー、`wrangler secret put` 推奨）
