@@ -249,6 +249,12 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 		});
 		expect(specKeyHits.some((hit) => hit.topic === "firebase")).toBe(true);
 
+		const jikuBlueprints = searchRules("jiku", {
+			category: "blueprint",
+			lang: "en",
+		});
+		expect(jikuBlueprints.length).toBe(5);
+
 		const noHits = searchRules("nonexistent-token-xyz-999");
 		expect(noHits).toEqual([]);
 	});
@@ -256,6 +262,12 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 	test("buildSessionBundle renders persona, blueprint pointers, and guideline pointers in ja and en", () => {
 		const jaBundle = buildSessionBundle("ja");
 		expect(jaBundle).toContain(PERSONA_CONTENT.trim());
+		expect(jaBundle).toContain("## kyosuke 標準の開発進め方・ディレクトリ構成");
+		expect(jaBundle).not.toContain(
+			"## kyosuke Standard Workflow & Directory Blueprints",
+		);
+		expect(jaBundle).toContain("Jiku");
+		expect(jaBundle).toContain(".jiku");
 		expect(jaBundle).toContain(
 			'get_project_blueprint(projectType: "fullstack-monorepo", lang: "ja")',
 		);
@@ -266,7 +278,15 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 		expect(jaBundle).toContain('get_guideline(topic: "review", lang: "ja")');
 
 		const enBundle = buildSessionBundle("en");
+		expect(enBundle).toContain(
+			"## kyosuke Standard Workflow & Directory Blueprints",
+		);
+		expect(enBundle).not.toContain(
+			"## kyosuke 標準の開発進め方・ディレクトリ構成",
+		);
 		expect(enBundle).toContain("Implementation Patterns & Rules");
+		expect(enBundle).toContain("Jiku");
+		expect(enBundle).toContain(".jiku");
 		expect(enBundle).toContain(
 			'get_project_blueprint(projectType: "rust-cli", lang: "en")',
 		);
@@ -275,6 +295,7 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 		);
 		expect(SERVER_INSTRUCTIONS).toContain("get_project_blueprint");
 		expect(SERVER_INSTRUCTIONS).toContain("SSoT");
+		expect(SERVER_INSTRUCTIONS).toContain("@jiku-lang/jiku");
 	});
 
 	test("renderSessionStartScript and renderInstallScript replace all placeholders cleanly", () => {
@@ -372,7 +393,7 @@ describe("MCP unit: hook setup command & payload builder", () => {
 });
 
 describe("MCP unit: project blueprints", () => {
-	test("exposes all 5 project blueprints with canonical URIs, bilingual rendering, pure English output, and throws on unknown type", () => {
+	test("exposes all 5 project blueprints with canonical URIs, Jiku doc defaults, bilingual rendering, pure English output, and throws on unknown type", () => {
 		expect(PROJECT_BLUEPRINTS.map((bp) => bp.type)).toEqual([
 			...PROJECT_BLUEPRINT_TYPES,
 		]);
@@ -391,8 +412,14 @@ describe("MCP unit: project blueprints", () => {
 			const enMarkdown = renderProjectBlueprintMarkdown(type, "en");
 			expect(jaMarkdown).toContain(blueprint.title.ja);
 			expect(jaMarkdown).toContain("## 標準ディレクトリ構成");
+			expect(jaMarkdown).toContain(".jiku");
+			expect(jaMarkdown).toContain("@jiku-lang/jiku");
+			expect(jaMarkdown).toContain("AGENTS.md");
 			expect(enMarkdown).toContain(blueprint.title.en);
 			expect(enMarkdown).toContain("## Standard Directory Structure");
+			expect(enMarkdown).toContain(".jiku");
+			expect(enMarkdown).toContain("@jiku-lang/jiku");
+			expect(enMarkdown).toContain("AGENTS.md");
 			expect(enMarkdown).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
 		}
 

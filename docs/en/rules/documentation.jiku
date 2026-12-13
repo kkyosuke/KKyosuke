@@ -18,10 +18,18 @@ body = """markdown
    - Provide copy-pasteable commands and config snippets with clear placeholders (e.g. `<YOUR_TOKEN>`).
 """
 
+[[table #format-selection]] "Markdown vs. Jiku (.jiku) Format Policy"
+display.menu_group = "Principles"
+caption = "In new projects, keep root entrypoints in Markdown and author all structured docs under doc/ in Jiku (@jiku-lang/jiku)."
+| "Target" | "Default Format" | "Rationale & Verification" |
+| --- | --- | --- |
+| "Root `README.md`, `AGENTS.md` (and `.agents/workflow.md`)" | "**Markdown (`.md`)**" | "Native GitHub landing page and AI agent entrypoint. Keep `AGENTS.md` as a thin pointer to `doc/*.jiku`." |
+| "Design docs, rules, specs, ADRs & runbooks under `doc/` / `document/` / `docs/`" | "**Jiku (`.jiku`)**" | "Typed blocks (`[[diagram]]`, `[[decision_record]]`, `[[permission_matrix]]`, `[[runbook]]`) and `spec://` cross-references verified mechanically in CI via `@jiku-lang/jiku`." |
+
 [[code_tabs #templates]] "Standard Document Templates"
 display.menu_group = "Templates"
 
-[tab] "1. Service / Project README"
+[tab] "1. Service / Project README (Markdown)"
 language = markdown
 caption = "Concise operational entrypoint covering overview, architecture, local dev, config, and deploy."
 code = """markdown
@@ -34,50 +42,83 @@ code = """markdown
 - **Deployment**: Production deploy command and post-deploy verification.
 """
 
-[tab] "2. Design Doc"
-language = markdown
-caption = "Capture scope boundaries, flows, alternatives, and blast radius before major changes."
-code = """markdown
-# <Design Title>
+[tab] "2. Design Doc (Jiku)"
+language = jiku
+caption = "Standard Jiku (.jiku) template capturing scope boundaries, data flow, and rollback plan."
+code = """"jiku
+[spec DESIGN-001] "<Design Title>"
+version = 1
+doc_status = active
+description = "State the conclusion and purpose in 1-2 sentences."
+lang = "en"
 
-- **Background & Problem**: Why this change is needed.
-- **Goals & Non-Goals**: Explicit scope boundaries.
-- **Architecture & Data Flow**: Use concise tables or Mermaid diagrams (`flowchart` / `sequenceDiagram`) for complex flows.
-- **Trade-offs**: Chosen design, alternatives considered, and rationale.
-- **Impact & Rollback**: Blast radius and safe rollback steps.
+[[markdown #context]] "Context, Goals & Non-Goals"
+display.menu_group = "Overview"
+body = """markdown
+- **Context**: Why this change is needed
+- **Goals**: What this design delivers
+- **Non-Goals**: Explicit scope exclusions
 """
 
-[tab] "3. ADR (Architecture Decision Record)"
-language = markdown
-caption = "Record major architectural decisions with metadata, alternatives, and consequences (or use Jiku's decision_record block)."
-code = """markdown
-# ADR-XXX: <Decision Title>
-
-- **Date**: YYYY-MM-DD
-- **Status**: Proposed / Accepted / Superseded
-
-## Context
-(Problem and constraints)
-
-## Decision
-(What was chosen)
-
-## Alternatives Considered
-- Option A: ...
-- Option B: ...
-
-## Consequences
-(Benefits and accepted trade-offs)
+[[diagram #data-flow]] "Architecture & Data Flow"
+display.menu_group = "Design"
+description = "High-level component boundaries and data flow."
+source = """mermaid
+flowchart LR
+  client[Client] --> api[API]
+  api --> db[Database]
 """
+
+[[markdown #rollout]] "Impact & Rollback"
+display.menu_group = "Operations"
+body = """markdown
+- **Blast Radius**: Impact on existing features and compatibility
+- **Rollback**: Safe steps to revert
+"""
+
+[[links #related]] "Related Documents"
+display.menu_group = "References"
+
+[link] "Documentation Index" { href = &DOC-INDEX }
+""""
+
+[tab] "3. ADR (Jiku decision_record)"
+language = jiku
+caption = "Record major architectural decisions in doc/decisions/*.jiku using Jiku's decision_record block."
+code = """"jiku
+[spec ADR-001] "ADR-001: <Decision Title>"
+version = 1
+doc_status = active
+description = "Concise summary of the decision and rationale."
+lang = "en"
+
+[[decision_record #decision]] "<Decision Title>"
+display.menu_group = "Decision"
+status = accepted
+date = "2026-01-01"
+context = "Problem and constraints"
+decision = "Chosen option"
+consequences = ["Primary benefit", "Accepted trade-off and revisit condition"]
+
+[alternative] "Alternative Option A"
+pros = "Strength"
+cons = "Drawback"
+reason = "Why it was not chosen"
+
+[[links #related]] "Related Documents"
+display.menu_group = "References"
+
+[link] "Documentation Index" { href = &DOC-INDEX }
+""""
 
 [[markdown #style-rules]] "Writing & Diagram Style"
 display.menu_group = "Style"
 body = """markdown
-- Use a single `#` (H1) per document and keep heading levels sequential (`##` → `###`), or use structured Jiku blocks.
-- Use self-contained editable `.drawio.svg` as the single source of truth for system, ER, and navigation diagrams; use ASCII or Mermaid for lightweight text flows.
+- Use a single `#` (H1) per Markdown file with sequential headings (`##` → `###`), and structure Jiku docs with typed `[[block]]` sections and `display.menu_group`.
+- Choose the matching Jiku block for the content: `table` / `compare` for comparisons, `runbook` for procedures, `checklist` for verification gates, `permission_matrix` for authz, `decision_record` for ADRs, and `links` (`spec://`) for cross-references.
+- Use self-contained editable `.drawio.svg` as the single source of truth for system, ER, and navigation diagrams; use Jiku `[[diagram]]` (Mermaid) or ASCII for lightweight text flows.
 - Keep canonical specs strictly present-tense for shipped behavior; separate unshipped plans or history into `planning/` or `decisions/` / `proposals/`.
 - Wrap commands, file paths, identifiers, and environment variables in backticks.
-- Use tables for side-by-side comparisons, numbered lists for ordered steps, and bullet lists for checklists/constraints.
 - Never commit secrets, real tokens, or sensitive internal credentials.
 """
 

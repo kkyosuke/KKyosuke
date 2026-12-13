@@ -175,7 +175,7 @@ function registerPersonaAndPlaybookTools(server: McpServer): void {
 		{
 			title: "Get Standard Project Directory Blueprint & AGENTS.md",
 			description:
-				"Returns a ready-to-apply kyosuke project blueprint — directory tree, DAG layer boundaries, doc/ structure, recommended toolchain, starter AGENTS.md template, and PR verification checklist — so any AI produces the exact same structure and workflow.",
+				"Returns a ready-to-apply kyosuke project blueprint — directory tree, DAG layer boundaries, Jiku (.jiku) doc/ structure, recommended toolchain, starter Markdown AGENTS.md template, and PR verification checklist — so any AI produces the exact same structure and workflow.",
 			inputSchema: {
 				projectType: z
 					.enum(PROJECT_BLUEPRINT_TYPES)

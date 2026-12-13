@@ -66,8 +66,8 @@ Clarify the following before writing code:
 - **Definition of Done (DoD)**: List concrete acceptance scenarios to verify.
 - **Authorization Matrix**: For every operation, define who can perform what action on which data scope (organization / project / owner), checking every alternate entrypoint (list, detail, update, delete, bulk).
 - **Specification SSoT Mode**:
-  - **Repository-hosted specs**: Update canonical `doc/specs/` in the same PR as the code change.
-  - **External spec platform (e.g., ADeT X)**: Never duplicate spec Markdown in the repo; update specs via platform change requests (MCP / CLI) and link the change request or issue key in the PR body.
+  - **Repository-hosted specs**: Update canonical `doc/specs/*.jiku` in the same PR as the code change.
+  - **External spec platform (e.g., ADeT X)**: Never duplicate spec files (Markdown/Jiku) in the repo; update specs via platform change requests (MCP / CLI) and link the change request or issue key in the PR body.
 
 ### Step 2: Architecture, Layer Boundaries & Compatibility
 
@@ -143,17 +143,17 @@ display.menu_group = "Templates"
 
 [tab] "AGENTS.md (Standard)"
 language = markdown
-caption = "Place a thin 5–15 line AGENTS.md at repository root and delegate all canonical rules to doc/."
+caption = "Place a thin 5–15 line Markdown AGENTS.md at repository root and delegate canonical rules to Jiku (.jiku) docs under doc/."
 code = """markdown
 # Engineering Entrypoint
 
-Before making changes, read and follow these canonical documents.
+Before making changes, read and follow these canonical Jiku documents.
 Do not duplicate detailed rules here; treat the linked files as the single source of truth.
 
-- Development workflow & rules: [doc/guides/development.md](doc/guides/development.md)
-- Architecture & directory layout: [doc/architecture/overview.md](doc/architecture/overview.md)
-- Testing & quality gates: [doc/guides/testing.md](doc/guides/testing.md)
-- Documentation index: [doc/README.md](doc/README.md)
+- Development workflow & rules: [doc/guides/development.jiku](doc/guides/development.jiku)
+- Architecture & directory layout: [doc/architecture/overview.jiku](doc/architecture/overview.jiku)
+- Testing & quality gates: [doc/guides/testing.jiku](doc/guides/testing.jiku)
+- Documentation index: [doc/index.jiku](doc/index.jiku)
 
 ## Top-Priority Constraints
 - Do not modify cross-cutting overview docs for routine small changes.
@@ -169,7 +169,7 @@ code = """markdown
 Follow the canonical workflow and conventions linked below. Do not duplicate rules here.
 
 @.agents/workflow.md
-@doc/guides/development.md
+@doc/guides/development.jiku
 """
 
 [[links #related]] "Related Documents"
