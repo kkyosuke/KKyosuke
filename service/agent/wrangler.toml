@@ -2,10 +2,10 @@ name = "ai-kyosuke"
 main = "index.ts"
 compatibility_date = "2024-04-01"
 
-# Automatically bundle text files imported with `.md` extension
+# Automatically bundle text files imported with `.md`, `.html`, or `.css` extension
 [[rules]]
 type = "Text"
-globs = ["**/*.md", "**/*.html"]
+globs = ["**/*.md", "**/*.html", "**/*.css"]
 fallbacks = []
 fallthrough = true
 
