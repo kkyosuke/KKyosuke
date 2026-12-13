@@ -1,6 +1,7 @@
-import { GUIDELINE_DOCS, SETUP_DOCS } from "../../data/docs";
-import { PRODUCTS } from "../../data/products";
-import { type LocalizedText, PROFILE } from "../../data/profile";
+import type { LocalizedText } from "../../../shared/lang";
+import { GUIDELINE_CATALOG, SETUP_CATALOG } from "../data/docs";
+import { PRODUCTS } from "../data/products";
+import { PROFILE } from "../data/profile";
 
 export interface VimPaletteEntry {
 	id: string;
@@ -18,7 +19,7 @@ export interface VimPaletteEntry {
 const CORE_PAGE_ENTRIES: readonly VimPaletteEntry[] = [
 	{
 		id: "page-home",
-		path: { ja: "kyosuke.dev", en: "kyosuke.dev" },
+		path: { ja: PROFILE.domain, en: PROFILE.domain },
 		badge: { ja: "ページ", en: "Page" },
 		title: { ja: "ホーム (Hub)", en: "Home (Hub)" },
 		summary: PROFILE.heroLead,
@@ -30,7 +31,7 @@ const CORE_PAGE_ENTRIES: readonly VimPaletteEntry[] = [
 		id: "page-about",
 		path: { ja: "kyosuke/about.md", en: "kyosuke/about.md" },
 		badge: { ja: "ページ", en: "Page" },
-		title: { ja: "自己紹介・経歴・スキル", en: "About, Career & Skills" },
+		title: { ja: "私について・スタンス", en: "About & Philosophy" },
 		summary: PROFILE.heroHeadline,
 		meta: "shortcut: 1 · :about",
 		href: "/about",
@@ -80,7 +81,7 @@ const CORE_PAGE_ENTRIES: readonly VimPaletteEntry[] = [
 const EXTERNAL_ENTRIES: readonly VimPaletteEntry[] = [
 	{
 		id: "ext-mcp",
-		path: { ja: "mcp.kyosuke.dev", en: "mcp.kyosuke.dev" },
+		path: { ja: PROFILE.mcpDomain, en: PROFILE.mcpDomain },
 		badge: { ja: "外部", en: "MCP" },
 		title: { ja: "Personal Remote MCP", en: "Personal Remote MCP" },
 		summary: {
@@ -127,27 +128,27 @@ export function buildVimPaletteEntries(): readonly VimPaletteEntry[] {
 		command: product.slug,
 	}));
 
-	const guidelineEntries: VimPaletteEntry[] = GUIDELINE_DOCS.map((doc) => ({
-		id: `doc-${doc.slug}`,
-		path: doc.githubPath,
+	const guidelineEntries: VimPaletteEntry[] = GUIDELINE_CATALOG.map((doc) => ({
+		id: `doc-${doc.topic}`,
+		path: doc.sourcePath,
 		badge:
 			doc.category === "playbook"
 				? { ja: "プレイブック", en: "Playbook" }
 				: { ja: "開発規約", en: "Guideline" },
 		title: doc.title,
-		summary: doc.summary,
-		meta: `docs/${doc.slug}`,
-		docSlug: doc.slug,
+		summary: doc.description,
+		meta: `docs/${doc.topic}`,
+		docSlug: doc.topic,
 	}));
 
-	const setupEntries: VimPaletteEntry[] = SETUP_DOCS.map((setup) => ({
-		id: `setup-${setup.slug}`,
-		path: { ja: setup.githubPath, en: setup.githubPath },
+	const setupEntries: VimPaletteEntry[] = SETUP_CATALOG.map((setup) => ({
+		id: `setup-${setup.topic}`,
+		path: { ja: setup.sourcePath, en: setup.sourcePath },
 		badge: { ja: "環境メモ", en: "Setup" },
 		title: { ja: setup.title, en: setup.title },
-		summary: setup.summary,
-		meta: `docs/setup/${setup.slug}`,
-		href: `/docs/setup/${setup.slug}`,
+		summary: setup.description,
+		meta: `docs/setup/${setup.topic}`,
+		href: `/docs/setup/${setup.topic}`,
 	}));
 
 	return [

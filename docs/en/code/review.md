@@ -45,6 +45,7 @@ Focus on the following items.
 - [Confirmation of Input and Output](#confirmation-of-input-and-output)
 - [Logic Confirmation](#logic-confirmation)
 - [Test Coverage](#test-coverage)
+- [SSoT, Dependency Direction & DRY](#ssot-dependency-direction--dry)
 - [Style Consistency](#style-consistency)
 - [Naming Conventions](#naming-conventions)
 - [Granularity of Classes and Functions](#granularity-of-classes-and-functions)
@@ -73,19 +74,33 @@ Verify that testing is sufficient.
 
 - **If test code exists**:
   - Is the writing style correct?
-  - Are all necessary patterns covered?
+  - Are all necessary patterns covered (happy paths, edge cases, error paths, auth failures, fallbacks)?
+  - Are **unit tests, scenario tests, and E2E tests** appropriately combined for the scope and risk?
+  - For core logic and security boundaries, is assertion strength verified via **mutation testing** (ensuring injected mutants are killed)?
   - Does it negatively impact test execution speed?
 - **If test code does not exist**:
   - Is there a description of how the code was tested?
   - Is the execution result (evidence) provided?
   - Are all necessary patterns covered?
 
+### SSoT, Dependency Direction & DRY
+
+Verify that no structural debt is being introduced.
+
+- **Single Source of Truth (SSoT)**:
+  - Are types, enums, constants, URLs, catalogs, and schemas defined once and derived elsewhere rather than duplicated?
+- **Dependency Direction**:
+  - Are there zero circular dependencies (e.g., `handlers/` → `index.ts`) and zero upward imports from lower layers (e.g., `lib/` → `data/`)?
+  - Is cross-service knowledge placed in `shared/` without unnecessary cross-service coupling?
+- **No Duplicate Code (DRY)**:
+  - Is repeated logic, template markup, or handler boilerplate extracted into shared helpers/components?
+
 ### Style Consistency
 
 Verify compliance with project standards.
 
-- Is the implementation flow consistent (e.g., controller → transaction → service → repository)?
-- Is there consistency in naming conventions?
+- Is the implementation flow consistent (e.g., `index.ts` → `handlers` → `services/views/mcp` → `data` → `lib/config` → `shared`)?
+- Is there consistency in naming conventions and domain terminology?
 - Is there consistency in the granularity of file separation?
 
 ### Naming Conventions
@@ -95,6 +110,7 @@ Verify that naming clearly conveys intent.
 - **Entities (Classes, Fields, etc.)**:
   - Does the name clearly represent the entity?
   - Can the values stored in fields be inferred?
+  - Are cryptic abbreviations or single-letter variables (outside trivial loop indices) avoided?
 - **Actions (Functions, Methods, etc.)**:
   - Does the name start with a verb?
   - Does the name briefly represent the internal processing?
@@ -117,12 +133,14 @@ Ideally, intent should be conveyed by naming alone, but comments are recommended
 
 Ensure the following items are not present.
 
-- **Direct Use of Magic Numbers**:
-  - Define meaningful numbers or strings as constants.
+- **Direct Use of Magic Numbers or Meaningful Literals**:
+  - Define meaningful numbers or strings (URLs, storage keys, enum lists) as named constants.
 - **Bloated Functions or Classes**:
   - Consider separation if a function exceeds 100 lines or if a class has too many responsibilities (violating the Single Responsibility Principle).
-- **Inclusion of Debug Code**:
-  - Ensure `console.log`, temporary comments, or unused variables are not left behind.
+- **Dead Code & Debug Code**:
+  - Ensure unused functions, types, exports, variables, env bindings, CSS classes/variables, `console.log`, and temporary commented-out blocks are removed.
+- **Circular Dependencies & Copy-Paste Logic**:
+  - Do not leave inverted layer dependencies or duplicated logic behind; organize into clean boundaries.
 - **Emotional Reviews**:
   - Reviews are for the "code," not the person. Avoid language that could be seen as a personal attack.
   - Avoid aggressive language and provide constructive feedback.
@@ -133,4 +151,5 @@ Related Documents:
 - [Issue Creation Policy](./issue.md)
 - [Pull Request Creation Policy](./pull-request.md)
 - [Commit Conventions](./commit.md)
+- [Implementation Patterns & Rules](../rules/implementation.md)
 

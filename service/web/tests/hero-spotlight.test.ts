@@ -5,7 +5,7 @@ import {
 	renderHeroWordmark,
 	SPOTLIGHT_CONFIG,
 	SPOTLIGHT_PALETTES,
-} from "../src/views/web/hero-spotlight";
+} from "../src/views/hero-spotlight";
 import { describe, expect, test } from "bun:test";
 
 interface MockRect {

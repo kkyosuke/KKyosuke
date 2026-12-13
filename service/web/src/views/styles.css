@@ -218,10 +218,6 @@ pre,
 	animation: cursor-blink 1.05s steps(1, end) infinite;
 }
 
-.cursor-block-amber {
-	background: var(--amber);
-}
-
 .hero-stagger > * {
 	opacity: 0;
 	animation: term-line-in 0.48s var(--ease-out) forwards;
@@ -900,59 +896,10 @@ html.js-ready .spotlight-char.is-locked-flash {
 /* =========================================================
    About & Skills
    ========================================================= */
-.about-grid {
-	display: grid;
-	grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-	gap: 3rem;
-	align-items: start;
-}
-
 .about-copy p {
 	margin: 0 0 1.2rem;
 	color: var(--ink-secondary);
 	font-size: 0.96rem;
-}
-
-.career-list {
-	margin-top: 1.85rem;
-	padding-left: 1.25rem;
-	border-left: 1px dashed var(--border-strong);
-	display: grid;
-	gap: 1.4rem;
-}
-
-.career-item {
-	position: relative;
-}
-
-.career-item::before {
-	content: "";
-	position: absolute;
-	left: -1.52rem;
-	top: 0.48rem;
-	width: 7px;
-	height: 7px;
-	border-radius: 2px;
-	background: var(--green);
-}
-
-.career-period {
-	font-family: var(--font-mono);
-	font-size: 0.74rem;
-	color: var(--amber);
-	margin-bottom: 0.2rem;
-}
-
-.career-heading {
-	font-size: 0.98rem;
-	font-weight: 600;
-	margin: 0 0 0.25rem;
-	color: var(--ink);
-}
-
-.career-org {
-	color: var(--ink-secondary);
-	font-weight: 400;
 }
 
 .career-org-link {
@@ -966,34 +913,6 @@ html.js-ready .spotlight-char.is-locked-flash {
 .career-org-link:hover {
 	color: var(--amber-hover);
 	text-decoration-color: var(--amber-hover);
-}
-
-.career-summary {
-	margin: 0;
-	font-size: 0.89rem;
-	color: var(--ink-secondary);
-}
-
-.skills-panel {
-	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-md);
-	overflow: hidden;
-	box-shadow: var(--shadow-sm);
-}
-
-.skills-body {
-	padding: 1.35rem 1.45rem;
-	display: grid;
-	gap: 1.25rem;
-}
-
-.skill-group-title {
-	font-family: var(--font-mono);
-	font-size: 0.74rem;
-	font-weight: 600;
-	color: var(--amber);
-	margin: 0 0 0.55rem;
 }
 
 .tag-row {
@@ -1214,7 +1133,7 @@ html.js-ready .spotlight-char.is-locked-flash {
 /* =========================================================
    Personal MCP Section
    ========================================================= */
-.mcp-pillars {
+.pillars-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 1.15rem;
@@ -1250,13 +1169,6 @@ html.js-ready .spotlight-char.is-locked-flash {
 	margin: 0;
 }
 
-.mcp-workbench {
-	display: grid;
-	grid-template-columns: minmax(0, 0.98fr) minmax(0, 1.02fr);
-	gap: 1.35rem;
-	align-items: start;
-}
-
 .panel {
 	background: var(--surface);
 	border: 1px solid var(--border);
@@ -1274,37 +1186,6 @@ html.js-ready .spotlight-char.is-locked-flash {
 	border-bottom: 1px solid var(--border);
 	background: var(--surface-2);
 	flex-wrap: wrap;
-}
-
-.tab-group {
-	display: inline-flex;
-	gap: 0.25rem;
-	flex-wrap: wrap;
-}
-
-.tab-btn {
-	border: 1px solid transparent;
-	background: transparent;
-	color: var(--ink-muted);
-	font-family: var(--font-mono);
-	font-size: 0.74rem;
-	font-weight: 500;
-	padding: 0.3rem 0.6rem;
-	border-radius: 4px;
-	transition:
-		background-color 0.16s var(--ease-out),
-		color 0.16s var(--ease-out),
-		border-color 0.16s var(--ease-out);
-}
-
-.tab-btn:hover {
-	color: var(--ink);
-}
-
-.tab-btn[aria-selected="true"] {
-	background: var(--surface);
-	color: var(--amber);
-	border-color: var(--border-strong);
 }
 
 .copy-btn {
@@ -1341,72 +1222,6 @@ html.js-ready .spotlight-char.is-locked-flash {
 	font-size: 0.8rem;
 	line-height: 1.68;
 	white-space: pre;
-}
-
-.code-panel-note {
-	padding: 0.8rem 1.1rem;
-	font-size: 0.82rem;
-	color: var(--ink-secondary);
-	border-top: 1px solid var(--border);
-	background: var(--surface);
-}
-
-.code-panel-note code {
-	background: var(--inline-code-bg);
-	padding: 0.1rem 0.35rem;
-	border-radius: 4px;
-	font-size: 0.76rem;
-	color: var(--amber);
-}
-
-.catalog-list {
-	padding: 0.25rem 0;
-}
-
-.catalog-item {
-	padding: 0.88rem 1.15rem;
-	border-bottom: 1px solid var(--border);
-	transition: background-color 0.15s var(--ease-out);
-}
-
-.catalog-item:hover {
-	background: var(--surface-hover);
-}
-
-.catalog-item:last-child {
-	border-bottom: none;
-}
-
-.catalog-head {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 0.75rem;
-	margin-bottom: 0.22rem;
-	flex-wrap: wrap;
-}
-
-.catalog-name {
-	font-family: var(--font-mono);
-	font-size: 0.84rem;
-	font-weight: 600;
-	color: var(--green);
-}
-
-.catalog-args {
-	font-family: var(--font-mono);
-	font-size: 0.72rem;
-	color: var(--ink-muted);
-}
-
-.catalog-desc {
-	margin: 0;
-	font-size: 0.85rem;
-	color: var(--ink-secondary);
-}
-
-.tab-panel[hidden] {
-	display: none;
 }
 
 /* =========================================================
@@ -2468,7 +2283,6 @@ html.js-ready .spotlight-char.is-locked-flash {
 }
 
 .work-proof-title,
-.about-career-title,
 .docs-notes-heading {
 	margin-top: 2.4rem;
 }
@@ -2477,10 +2291,6 @@ html.js-ready .spotlight-char.is-locked-flash {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 0.9rem;
-}
-
-.career-highlights {
-	margin: 0.65rem 0 0.8rem;
 }
 
 .contact-grid {
@@ -2993,15 +2803,13 @@ html.js-ready .spotlight-char.is-locked-flash {
 	}
 
 	.hero-grid,
-	.about-grid,
 	.about-philosophy-grid,
 	.stance-grid,
 	.activity-cards,
 	.capability-layer,
 	.services-grid,
 	.services-grid-three,
-	.mcp-pillars,
-	.mcp-workbench,
+	.pillars-grid,
 	.docs-grid,
 	.work-grid,
 	.case-layout,

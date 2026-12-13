@@ -1,4 +1,11 @@
-import type { LocalizedText } from "./profile";
+import type { LocalizedText } from "../../../shared/lang";
+import {
+	DEFAULT_MCP_DOMAIN,
+	DEFAULT_MCP_URL,
+	GITHUB_PROFILE_URL,
+	GITHUB_REPO_URL,
+} from "../../../shared/url";
+import { ACCELHACK_URL } from "../config/constants";
 
 export type ProductGroupId = "accelhack" | "personal";
 
@@ -153,7 +160,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
 			},
 			{
 				label: { ja: "株式会社AccelHack", en: "AccelHack Inc." },
-				url: "https://www.accelhack.com",
+				url: ACCELHACK_URL,
 				external: true,
 			},
 		],
@@ -205,7 +212,7 @@ Day 6-7: [ Review, Release & Feedback ]`,
 			// TODO: Tenpla 専用ページ URL がある場合は差し替えてください
 			{
 				label: { ja: "株式会社AccelHack", en: "AccelHack Inc." },
-				url: "https://www.accelhack.com",
+				url: ACCELHACK_URL,
 				external: true,
 			},
 			{
@@ -263,7 +270,7 @@ Day 6-7: [ Review, Release & Feedback ]`,
 			// TODO: AI Pal の公開 URL が確定したら追加してください
 			{
 				label: { ja: "株式会社AccelHack", en: "AccelHack Inc." },
-				url: "https://www.accelhack.com",
+				url: ACCELHACK_URL,
 				external: true,
 			},
 			{
@@ -421,7 +428,7 @@ $ tora aws tunnel dev     # Bastion port forward`,
 			// TODO: gutara arcade の公式サイトやストア URL が確定したら追加してください
 			{
 				label: { ja: "GitHub プロフィール", en: "GitHub Profile" },
-				url: "https://github.com/kkyosuke",
+				url: GITHUB_PROFILE_URL,
 				external: true,
 			},
 		],
@@ -430,9 +437,9 @@ $ tora aws tunnel dev     # Bastion port forward`,
 
 export const OTHER_REPOSITORIES: readonly OtherRepositoryEntry[] = [
 	{
-		name: "mcp.kyosuke.dev",
+		name: DEFAULT_MCP_DOMAIN,
 		language: "MCP / Workers",
-		url: "https://mcp.kyosuke.dev",
+		url: DEFAULT_MCP_URL,
 		summary: {
 			ja: "接続するだけで任意の LLM を kyosuke 専用にカスタマイズする個人用リモート MCP サーバー（Streamable HTTP）。",
 			en: "Personal remote MCP server (Streamable HTTP) injecting kyosuke's persona, prompts, and guidelines into any LLM client.",
@@ -441,7 +448,7 @@ export const OTHER_REPOSITORIES: readonly OtherRepositoryEntry[] = [
 	{
 		name: "KKyosuke",
 		language: "TypeScript",
-		url: "https://github.com/kkyosuke/KKyosuke",
+		url: GITHUB_REPO_URL,
 		summary: {
 			ja: "本サイト（kyosuke.dev）・開発規約・個人用 MCP（service/mcp）・環境構築メモを統合管理するモノレポ。",
 			en: "Monorepo uniting this site (kyosuke.dev), dev guidelines, Personal MCP (service/mcp), and setup memos.",

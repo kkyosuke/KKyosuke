@@ -1,10 +1,8 @@
-import {
-	type LocalizedText,
-	PROFILE,
-	type SupportedLang,
-} from "../../data/profile";
-import { escapeHtml } from "../../lib/markdown";
-import { STYLES_HREF } from "./assets";
+import type { SupportedLang } from "../../../shared/lang";
+import { DEFAULT_MCP_URL } from "../config/constants";
+import { PROFILE } from "../data/profile";
+import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
+import { FAVICON_DATA_URI, STYLES_HREF } from "./assets";
 import { renderVimPaletteHtml } from "./vim-palette";
 import { renderVimClientScript } from "./vim-script";
 
@@ -26,6 +24,8 @@ export interface PageLayoutOptions {
 		ja: string;
 		en: string;
 	};
+	/** Base URL for the Personal MCP server */
+	mcpUrl?: string;
 	/** Optional page-specific inline scripts rendered after shared layout script */
 	extraScripts?: string;
 }
@@ -43,10 +43,6 @@ const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
 	{ id: "work", href: "/work", label: "work", accent: true },
 	{ id: "docs", href: "/docs", label: "docs" },
 ] as const;
-
-export function renderBilingual(text: LocalizedText, tag = "span"): string {
-	return `<${tag} data-i18n="ja">${escapeHtml(text.ja)}</${tag}><${tag} data-i18n="en">${escapeHtml(text.en)}</${tag}>`;
-}
 
 function renderNavLinks(
 	activeNav: ActiveNavSection,
@@ -66,63 +62,17 @@ function renderNavLinks(
 	}).join("\n");
 }
 
-export function renderLayout(options: PageLayoutOptions): string {
-	const {
-		title,
-		description,
-		lang,
-		bodyHtml,
-		activeNav = "home",
-		modeLabel = "NORMAL",
-		bufferName = "kyosuke.dev",
-		langUrls,
-		extraScripts = "",
-	} = options;
-	const jaUrlAttr = langUrls
-		? ` data-lang-href="${escapeHtml(langUrls.ja)}"`
-		: "";
-	const enUrlAttr = langUrls
-		? ` data-lang-href="${escapeHtml(langUrls.en)}"`
-		: "";
-
-	return `<!DOCTYPE html>
-<html lang="${lang}" data-lang="${lang}" data-theme="dark">
-<head>
-	<meta charset="UTF-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>${escapeHtml(title)}</title>
-	<meta name="description" content="${escapeHtml(description)}" />
-	<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d0f0e'/%3E%3Crect x='1.5' y='1.5' width='29' height='29' rx='4.5' fill='none' stroke='%2357c596' stroke-opacity='0.5'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%2357c596' font-family='monospace' font-weight='700' font-size='16'%3E%3E_%3C/text%3E%3C/svg%3E" />
-	<link rel="preconnect" href="https://fonts.googleapis.com" />
-	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-	<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
-	<link rel="stylesheet" href="${STYLES_HREF}" />
-	<script>
-		(function () {
-			try {
-				document.documentElement.classList.add("js-ready");
-				var savedTheme = localStorage.getItem("kyosuke-theme");
-				var theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
-				document.documentElement.setAttribute("data-theme", theme);
-
-				var params = new URLSearchParams(window.location.search);
-				var paramLang = params.get("lang");
-				var hasDocRoute = ${langUrls ? "true" : "false"};
-				if (!hasDocRoute) {
-					var savedLang = localStorage.getItem("kyosuke-lang");
-					var effectiveLang = paramLang === "en" || paramLang === "ja"
-						? paramLang
-						: (savedLang === "en" || savedLang === "ja" ? savedLang : "${lang}");
-					document.documentElement.setAttribute("data-lang", effectiveLang);
-					document.documentElement.setAttribute("lang", effectiveLang);
-				}
-			} catch (_) {}
-		})();
-	</script>
-</head>
-<body>
-	<a class="skip-link" href="#main-content">Skip to content</a>
-
+function renderSiteHeader(options: {
+	activeNav: ActiveNavSection;
+	modeLabel: string;
+	bufferName: string;
+	lang: SupportedLang;
+	jaUrlAttr: string;
+	enUrlAttr: string;
+}): string {
+	const { activeNav, modeLabel, bufferName, lang, jaUrlAttr, enUrlAttr } =
+		options;
+	return `
 	<header class="site-header">
 		<div class="container header-inner">
 			<a href="/" class="brand" id="nav-brand">
@@ -184,12 +134,11 @@ export function renderLayout(options: PageLayoutOptions): string {
 				</ul>
 			</div>
 		</nav>
-	</header>
+	</header>`;
+}
 
-	<main id="main-content">
-		${bodyHtml}
-	</main>
-
+function renderSiteFooter(mcpUrl: string): string {
+	return `
 	<footer class="site-footer">
 		<div class="container footer-inner">
 			<div>© ${new Date().getFullYear()} ${escapeHtml(PROFILE.name)} (${escapeHtml(PROFILE.handle)})</div>
@@ -205,11 +154,78 @@ export function renderLayout(options: PageLayoutOptions): string {
 				<a href="/products">products</a>
 				<a href="/work">work</a>
 				<a href="/docs">docs</a>
-				<a href="${escapeHtml(PROFILE.links.github)}" target="_blank" rel="noopener noreferrer">github</a>
-				<a href="${escapeHtml(PROFILE.links.mcp)}" target="_blank" rel="noopener noreferrer">mcp.kyosuke.dev</a>
+				<a href="${escapeHtml(PROFILE.links.github)}"${EXTERNAL_LINK_ATTRS}>github</a>
+				<a href="${escapeHtml(mcpUrl)}"${EXTERNAL_LINK_ATTRS}>${escapeHtml(PROFILE.mcpDomain)}</a>
 			</div>
 		</div>
-	</footer>
+	</footer>`;
+}
+
+export function renderLayout(options: PageLayoutOptions): string {
+	const {
+		title,
+		description,
+		lang,
+		bodyHtml,
+		activeNav = "home",
+		modeLabel = "NORMAL",
+		bufferName = PROFILE.domain,
+		langUrls,
+		mcpUrl = DEFAULT_MCP_URL,
+		extraScripts = "",
+	} = options;
+	const jaUrlAttr = langUrls
+		? ` data-lang-href="${escapeHtml(langUrls.ja)}"`
+		: "";
+	const enUrlAttr = langUrls
+		? ` data-lang-href="${escapeHtml(langUrls.en)}"`
+		: "";
+
+	return `<!DOCTYPE html>
+<html lang="${lang}" data-lang="${lang}" data-theme="dark">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>${escapeHtml(title)}</title>
+	<meta name="description" content="${escapeHtml(description)}" />
+	<link rel="icon" type="image/svg+xml" href="${FAVICON_DATA_URI}" />
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+	<link rel="stylesheet" href="${STYLES_HREF}" />
+	<script>
+		(function () {
+			try {
+				document.documentElement.classList.add("js-ready");
+				var savedTheme = localStorage.getItem("kyosuke-theme");
+				var theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+				document.documentElement.setAttribute("data-theme", theme);
+
+				var params = new URLSearchParams(window.location.search);
+				var paramLang = params.get("lang");
+				var hasDocRoute = ${langUrls ? "true" : "false"};
+				if (!hasDocRoute) {
+					var savedLang = localStorage.getItem("kyosuke-lang");
+					var effectiveLang = paramLang === "en" || paramLang === "ja"
+						? paramLang
+						: (savedLang === "en" || savedLang === "ja" ? savedLang : "${lang}");
+					document.documentElement.setAttribute("data-lang", effectiveLang);
+					document.documentElement.setAttribute("lang", effectiveLang);
+				}
+			} catch (_) {}
+		})();
+	</script>
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to content</a>
+
+	${renderSiteHeader({ activeNav, modeLabel, bufferName, lang, jaUrlAttr, enUrlAttr })}
+
+	<main id="main-content">
+		${bodyHtml}
+	</main>
+
+	${renderSiteFooter(mcpUrl)}
 
 	${renderVimPaletteHtml()}
 	${renderVimClientScript()}

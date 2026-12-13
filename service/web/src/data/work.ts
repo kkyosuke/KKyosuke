@@ -1,4 +1,4 @@
-import type { LocalizedText } from "./profile";
+import type { LocalizedText } from "../../../shared/lang";
 
 export interface DecisionAxis {
 	code: string;
