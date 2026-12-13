@@ -156,7 +156,7 @@ function renderAboutHeroAndPhilosophySections(): string {
 		.join("\n");
 
 	return `
-		<section class="page-hero about-hero">
+		<section class="page-hero about-hero" data-blame="kkyosuke · kyosuke/about.md · Mission &amp; Stances">
 			<div class="container">
 				<p class="eyebrow-label">ABOUT — KYOSUKE (${escapeHtml(PROFILE.handle)})</p>
 				<h1 class="page-title about-hero-title">${renderHeroHeadlineLines()}</h1>

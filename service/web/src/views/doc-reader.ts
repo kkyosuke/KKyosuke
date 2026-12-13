@@ -10,6 +10,11 @@ import {
 	type SetupGuideMetadata,
 } from "../data/docs";
 import { PROFILE } from "../data/profile";
+import {
+	estimateReadingMetaFromHtml,
+	extractJikuSections,
+	type JikuSection,
+} from "../lib/doc-index";
 import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
 import { renderBilingual, renderGuidelineCards } from "./components";
 import { renderLayout } from "./layout";
@@ -217,6 +222,34 @@ function renderReaderTocBar(
 		<div class="reader-toc-backdrop" id="reader-toc-backdrop" hidden></div>`;
 }
 
+function renderOutlineSidebar(sections: readonly JikuSection[]): string {
+	if (sections.length < 2) {
+		return "";
+	}
+	const itemsHtml = sections
+		.map((section) => {
+			const prefix = section.num
+				? `<span class="outline-num">${escapeHtml(section.num)}</span> `
+				: "";
+			return `<li><a href="#${escapeHtml(section.id)}" class="outline-link" data-outline-id="${escapeHtml(section.id)}">${prefix}${escapeHtml(section.title)}</a></li>`;
+		})
+		.join("\n");
+
+	return `
+		<aside class="reader-outline" aria-label="Document outline">
+			<div class="outline-head">
+				<span class="outline-title">Outline · aerial</span>
+				<span class="outline-dot" aria-hidden="true">●</span>
+			</div>
+			<div class="outline-track">
+				<span id="outline-smear" class="outline-smear" aria-hidden="true"></span>
+				<ul class="outline-list">
+					${itemsHtml}
+				</ul>
+			</div>
+		</aside>`;
+}
+
 function renderMcpSyncPanel(env: ResolvedWebEnv): string {
 	const oneLiner = `curl -fsSL ${joinUrlPath(env.MCP_URL, "/install.sh")} | sh`;
 	const mcpEndpoint = joinUrlPath(env.MCP_URL, "/mcp");
@@ -289,21 +322,33 @@ function renderDocumentReaderShell(options: {
 	const docsHref = lang === "en" ? "/docs?lang=en" : "/docs";
 	const githubUrl = `${PROFILE.links.repo}/blob/main/${sourcePath}`;
 	const tocItems = extractDocumentTocItems(articleHtml);
+	const sections = extractJikuSections(articleHtml);
+	const readingMeta = estimateReadingMetaFromHtml(articleHtml);
+	const outlineHtml = renderOutlineSidebar(sections);
+	const layoutOpenTag = outlineHtml
+		? '<div class="container reader-layout has-outline">'
+		: '<div class="container reader-layout">';
 
 	const bodyHtml = `
 		${renderReaderTocBar(lang, docTitle, tocItems.length > 0)}
-		<div class="container reader-layout">
+		${layoutOpenTag}
 			${renderSidebar(lang, activePath, tocItems)}
-			<article class="reader-article reader-article-jiku">
+			<article class="reader-article reader-article-jiku" data-blame="kkyosuke · Jiku SSoT synced with ${escapeHtml(PROFILE.mcpDomain)}">
 				<div class="reader-toolbar">
-					<span>${escapeHtml(sourcePath)}</span>
+					<div class="reader-toolbar-meta">
+						<span>${escapeHtml(sourcePath)}</span>
+						<span class="reader-reading-meta">~${readingMeta.minutes} min · ${readingMeta.sections} sections</span>
+					</div>
 					<div class="reader-toolbar-links">
+						<button type="button" class="reader-tool-btn" data-open-inpage-search="true">/ search</button>
+						<button type="button" class="reader-tool-btn" data-toggle-zen="true">:zen</button>
 						<a href="${docsHref}">${lang === "en" ? "← All Docs" : "← ドキュメント一覧"}</a>
 						<a href="${escapeHtml(githubUrl)}"${EXTERNAL_LINK_ATTRS}>GitHub (.jiku) ↗</a>
 					</div>
 				</div>
 				${articleHtml}
 			</article>
+			${outlineHtml}
 		</div>
 	`;
 

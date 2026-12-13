@@ -286,16 +286,35 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		).toBe(404);
 	});
 
-	test("embeds valid Vim motion enhancements, searchable palette JSON index, and syntactically valid inline scripts", async () => {
+	test("embeds valid Vim motion enhancements, Option A which-key, Live Grep JSON index, Jiku outline, and syntactically valid inline scripts", async () => {
 		const homeHtml = await (
 			await app.fetch(new Request("http://localhost/"))
 		).text();
 
+		expect(homeHtml).toContain(
+			'<meta name="view-transition" content="same-origin" />',
+		);
+		expect(homeHtml).toContain('id="nav-about"');
+		expect(homeHtml).toContain('id="nav-products"');
+		expect(homeHtml).toContain('id="nav-work"');
+		expect(homeHtml).toContain('id="nav-docs"');
+		expect(homeHtml).toContain('id="which-key-toggle"');
+		expect(homeHtml).toContain('id="reading-progress"');
 		expect(homeHtml).toContain('id="term-cursor-pos"');
+		expect(homeHtml).toContain("data-interactive-buffer");
 		expect(homeHtml).toContain('id="vim-palette-backdrop"');
+		expect(homeHtml).toContain('id="vim-mode-grep"');
+		expect(homeHtml).toContain('id="vim-search-bar"');
+		expect(homeHtml).toContain('id="vim-whichkey"');
+		expect(homeHtml).toContain('id="vim-flash-layer"');
+		expect(homeHtml).toContain('id="vim-showcmd"');
+		expect(homeHtml).toContain('id="vim-zen-exit"');
 		expect(homeHtml).toContain('id="vim-echo-toast"');
 		expect(homeHtml).toContain('data-open-palette="command"');
 		expect(homeHtml).toContain('data-open-palette="find"');
+		expect(homeHtml).toContain('data-open-inpage-search="true"');
+		expect(homeHtml).toContain('data-open-flash="true"');
+		expect(homeHtml).toContain('data-open-whichkey="true"');
 
 		const jsonMatch = homeHtml.match(
 			/<script type="application\/json" id="vim-palette-data">([\s\S]*?)<\/script>/,
@@ -321,6 +340,26 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 			true,
 		);
 
+		const grepMatch = homeHtml.match(
+			/<script type="application\/json" id="vim-grep-data">([\s\S]*?)<\/script>/,
+		);
+		expect(grepMatch?.[1]).toBeTruthy();
+		const grepEntries = JSON.parse(grepMatch?.[1] ?? "[]") as Array<{
+			path: string;
+			section: string;
+			badge: string;
+			title: string;
+			snippet: string;
+			href: string;
+		}>;
+		expect(grepEntries.length).toBeGreaterThan(40);
+		expect(
+			grepEntries.some((entry) => entry.href.startsWith("/docs/ja/workflow#")),
+		).toBe(true);
+		expect(grepEntries.some((entry) => entry.href === "/products/adet-x")).toBe(
+			true,
+		);
+
 		const inlineScripts = [
 			...homeHtml.matchAll(/<script>([\s\S]*?)<\/script>/g),
 		];
@@ -329,6 +368,32 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 			const code = match[1] ?? "";
 			expect(() => new Function(code)).not.toThrow();
 		}
+
+		// Docs reader IDE enhancements integrated cleanly alongside Jiku renderer
+		const workflowHtml = await (
+			await app.fetch(new Request("http://localhost/docs/ja/workflow"))
+		).text();
+		expect(workflowHtml).toContain(
+			'class="container reader-layout has-outline"',
+		);
+		expect(workflowHtml).toContain('class="reader-outline"');
+		expect(workflowHtml).toContain('id="outline-smear"');
+		expect(workflowHtml).toContain('class="reader-reading-meta"');
+		expect(workflowHtml).toContain(
+			'data-open-inpage-search="true">/ search</button>',
+		);
+		expect(workflowHtml).toContain('data-toggle-zen="true">:zen</button>');
+		expect(workflowHtml).toContain('class="spec-document jiku-embedded"');
+
+		// Product detail architecture panel & view-transition title
+		const adetxHtml = await (
+			await app.fetch(new Request("http://localhost/products/adet-x"))
+		).text();
+		expect(adetxHtml).toContain("view-transition-name: product-adet-x");
+		expect(adetxHtml).toContain('class="panel arch-panel"');
+		expect(adetxHtml).toContain('class="arch-node"');
+		expect(adetxHtml).toContain('class="arch-arrow"');
+		expect(adetxHtml).toContain(">yy copy</button>");
 	});
 
 	test("renders finalized contact@kyosuke.dev links and copy targets without placeholder wording across hub, about, and work", async () => {
@@ -1064,6 +1129,12 @@ describe("Web scenario: legacy redirects, asset caching, and Worker env override
 		expect(cssBody).toContain(".buffer-cursorline");
 		expect(cssBody).toContain("@keyframes yank-flash");
 		expect(cssBody).toContain(".vim-palette-dialog");
+		expect(cssBody).toContain(".vim-search-bar");
+		expect(cssBody).toContain(".vim-whichkey");
+		expect(cssBody).toContain(".vim-flash-label");
+		expect(cssBody).toContain(".reader-outline");
+		expect(cssBody).toContain("@view-transition");
+		expect(cssBody).toContain("@keyframes theme-ripple");
 		expect(cssBody).toContain(".product-card::before");
 		expect(cssBody).toContain(".product-card::after");
 

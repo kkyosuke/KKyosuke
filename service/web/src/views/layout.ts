@@ -124,6 +124,16 @@ function renderSiteHeader(options: {
 
 				<button
 					type="button"
+					class="theme-btn keymap-btn"
+					id="which-key-toggle"
+					aria-label="Open keyboard shortcuts and Vim commands"
+					aria-haspopup="dialog"
+					aria-controls="vim-whichkey"
+					title="Keyboard shortcuts &amp; Vim commands (shortcut: ?)"
+				>?</button>
+
+				<button
+					type="button"
 					class="mobile-nav-btn"
 					id="mobile-nav-toggle"
 					aria-label="Toggle navigation menu"
@@ -141,6 +151,10 @@ function renderSiteHeader(options: {
 				</ul>
 			</div>
 		</nav>
+
+		<div class="header-progress-track" aria-hidden="true">
+			<div class="header-progress-bar" id="reading-progress"></div>
+		</div>
 	</header>`;
 }
 
@@ -151,10 +165,10 @@ function renderSiteFooter(mcpUrl: string): string {
 			<div>© ${new Date().getFullYear()} ${escapeHtml(PROFILE.name)} (${escapeHtml(PROFILE.handle)})</div>
 			<div class="footer-hints">
 				<button type="button" class="footer-hint-btn" data-open-palette="command"><span class="kbd">:</span> cmd</button>
-				<button type="button" class="footer-hint-btn" data-open-palette="find"><span class="kbd">/</span> find</button>
-				<span aria-hidden="true"><span class="kbd">t</span> theme</span>
-				<span aria-hidden="true"><span class="kbd">l</span> lang</span>
-				<span aria-hidden="true"><span class="kbd">0</span>-<span class="kbd">4</span> pages</span>
+				<button type="button" class="footer-hint-btn" data-open-palette="find"><span class="kbd">⌘K</span> find</button>
+				<button type="button" class="footer-hint-btn" data-open-inpage-search="true"><span class="kbd">/</span> search</button>
+				<button type="button" class="footer-hint-btn" data-open-flash="true"><span class="kbd">f</span> flash</button>
+				<button type="button" class="footer-hint-btn" data-open-whichkey="true"><span class="kbd">?</span> keys</button>
 			</div>
 			<div class="footer-links">
 				<a href="/about">about</a>
@@ -200,6 +214,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 <head>
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="view-transition" content="same-origin" />
 	<title>${escapeHtml(title)}</title>
 	<meta name="description" content="${escapeHtml(description)}" />
 	<link rel="icon" type="image/svg+xml" href="${FAVICON_DATA_URI}" />

@@ -21,48 +21,111 @@ import {
 } from "./hero-spotlight";
 import { renderLayout } from "./layout";
 
-function renderNumberedLines(lines: readonly string[]): string {
+interface BufferLineSpec {
+	html: string;
+	yank?: string;
+}
+
+function renderNumberedLines(
+	lines: readonly (string | BufferLineSpec)[],
+): string {
 	return lines
-		.map(
-			(content, idx) =>
-				`<div class="buffer-line"><span class="ln">${String(idx + 1).padStart(2, "0")}</span><span>${content}</span></div>`,
-		)
+		.map((entry, idx) => {
+			const html = typeof entry === "string" ? entry : entry.html;
+			const yankAttr =
+				typeof entry !== "string" && entry.yank
+					? ` data-yank="${escapeHtml(entry.yank)}"`
+					: "";
+			return `<div class="buffer-line"${yankAttr}><span class="ln">${String(idx + 1).padStart(2, "0")}</span><span>${html}</span></div>`;
+		})
 		.join("\n");
 }
 
-function renderHeroBuffers(env: ResolvedWebEnv): string {
+function renderProfileTomlBuffer(): string {
+	return renderNumberedLines([
+		{ html: '<span class="syn-sec">[identity]</span>', yank: "[identity]" },
+		{
+			html: `<span class="syn-key">handle</span>       = <span class="syn-str">"${escapeHtml(PROFILE.handle)}"</span>`,
+			yank: `handle = "${PROFILE.handle}"`,
+		},
+		{
+			html: `<span class="syn-key">role</span>         = <span class="syn-str">"${escapeHtml(PROFILE.role.en)}"</span>`,
+			yank: `role = "${PROFILE.role.en}"`,
+		},
+		{
+			html: `<span class="syn-key">company</span>      = <a class="syn-link" href="${escapeHtml(PROFILE.links.accelhack)}"${EXTERNAL_LINK_ATTRS}>"${renderBilingual(PROFILE.affiliation)}"</a>`,
+			yank: `company = "${PROFILE.affiliation.en}"`,
+		},
+		{
+			html: `<span class="syn-key">location</span>     = <span class="syn-str">"${renderBilingual(PROFILE.location)}"</span>`,
+			yank: `location = "${PROFILE.location.en}"`,
+		},
+		{
+			html: `<span class="syn-key">availability</span> = <span class="syn-val">"${escapeHtml(PROFILE.availability.code)}"</span>`,
+			yank: `availability = "${PROFILE.availability.code}"`,
+		},
+		"",
+		{ html: '<span class="syn-sec">[mission]</span>', yank: "[mission]" },
+		{
+			html: '<span class="syn-key">provide</span>      = [<span class="syn-val">"Ease"</span>, <span class="syn-val">"Freedom"</span>, <span class="syn-val">"Dreams"</span>]',
+			yank: 'provide = ["Ease", "Freedom", "Dreams"]',
+		},
+		{
+			html: '<span class="syn-key">style</span>        = <span class="syn-str">"Optimal Framing → Delivery"</span>',
+			yank: 'style = "Optimal Framing → Delivery"',
+		},
+		{
+			html: '<span class="syn-key">work</span>         = [<span class="syn-val">"Dev"</span>, <span class="syn-val">"IT Advisory"</span>, <span class="syn-val">"AI Workshops"</span>]',
+			yank: 'work = ["Dev", "IT Advisory", "AI Workshops"]',
+		},
+	]);
+}
+
+function renderLinksJsonBuffer(env: ResolvedWebEnv): string {
 	const productsUrl = joinUrlPath(env.SITE_URL, "/products");
 	const workUrl = joinUrlPath(env.SITE_URL, "/work");
 	const docsUrl = joinUrlPath(env.SITE_URL, "/docs");
 
-	const profileTomlHtml = renderNumberedLines([
-		'<span class="syn-sec">[identity]</span>',
-		`<span class="syn-key">handle</span>       = <span class="syn-str">"${escapeHtml(PROFILE.handle)}"</span>`,
-		`<span class="syn-key">role</span>         = <span class="syn-str">"${escapeHtml(PROFILE.role.en)}"</span>`,
-		`<span class="syn-key">company</span>      = <a class="syn-link" href="${escapeHtml(PROFILE.links.accelhack)}"${EXTERNAL_LINK_ATTRS}>"${renderBilingual(PROFILE.affiliation)}"</a>`,
-		`<span class="syn-key">location</span>     = <span class="syn-str">"${renderBilingual(PROFILE.location)}"</span>`,
-		`<span class="syn-key">availability</span> = <span class="syn-val">"${escapeHtml(PROFILE.availability.code)}"</span>`,
-		"",
-		'<span class="syn-sec">[mission]</span>',
-		'<span class="syn-key">provide</span>      = [<span class="syn-val">"Ease"</span>, <span class="syn-val">"Freedom"</span>, <span class="syn-val">"Dreams"</span>]',
-		'<span class="syn-key">style</span>        = <span class="syn-str">"Optimal Framing → Delivery"</span>',
-		'<span class="syn-key">work</span>         = [<span class="syn-val">"Dev"</span>, <span class="syn-val">"IT Advisory"</span>, <span class="syn-val">"AI Workshops"</span>]',
-	]);
-
-	const linksJsonHtml = renderNumberedLines([
+	return renderNumberedLines([
 		"{",
-		`  <span class="syn-key">"home"</span>:     <a class="syn-link" href="/">"${escapeHtml(env.SITE_URL)}"</a>,`,
-		`  <span class="syn-key">"products"</span>: <a class="syn-link" href="/products">"${escapeHtml(productsUrl)}"</a>,`,
-		`  <span class="syn-key">"work"</span>:     <a class="syn-link" href="/work">"${escapeHtml(workUrl)}"</a>,`,
-		`  <span class="syn-key">"docs"</span>:     <a class="syn-link" href="/docs">"${escapeHtml(docsUrl)}"</a>,`,
-		`  <span class="syn-key">"mcp"</span>:      <a class="syn-link" href="${escapeHtml(env.MCP_URL)}"${EXTERNAL_LINK_ATTRS}>"${escapeHtml(env.MCP_URL)}"</a>,`,
-		`  <span class="syn-key">"github"</span>:   <a class="syn-link" href="${escapeHtml(PROFILE.links.github)}"${EXTERNAL_LINK_ATTRS}>"${escapeHtml(PROFILE.links.github)}"</a>,`,
-		`  <span class="syn-key">"email"</span>:    <a class="syn-link" href="${escapeHtml(PROFILE.links.email)}">"${escapeHtml(PROFILE.contactEmail)}"</a>`,
+		{
+			html: `  <span class="syn-key">"home"</span>:     <a class="syn-link" href="/">"${escapeHtml(env.SITE_URL)}"</a>,`,
+			yank: env.SITE_URL,
+		},
+		{
+			html: `  <span class="syn-key">"products"</span>: <a class="syn-link" href="/products">"${escapeHtml(productsUrl)}"</a>,`,
+			yank: productsUrl,
+		},
+		{
+			html: `  <span class="syn-key">"work"</span>:     <a class="syn-link" href="/work">"${escapeHtml(workUrl)}"</a>,`,
+			yank: workUrl,
+		},
+		{
+			html: `  <span class="syn-key">"docs"</span>:     <a class="syn-link" href="/docs">"${escapeHtml(docsUrl)}"</a>,`,
+			yank: docsUrl,
+		},
+		{
+			html: `  <span class="syn-key">"mcp"</span>:      <a class="syn-link" href="${escapeHtml(env.MCP_URL)}"${EXTERNAL_LINK_ATTRS}>"${escapeHtml(env.MCP_URL)}"</a>,`,
+			yank: env.MCP_URL,
+		},
+		{
+			html: `  <span class="syn-key">"github"</span>:   <a class="syn-link" href="${escapeHtml(PROFILE.links.github)}"${EXTERNAL_LINK_ATTRS}>"${escapeHtml(PROFILE.links.github)}"</a>,`,
+			yank: PROFILE.links.github,
+		},
+		{
+			html: `  <span class="syn-key">"email"</span>:    <a class="syn-link" href="${escapeHtml(PROFILE.links.email)}">"${escapeHtml(PROFILE.contactEmail)}"</a>`,
+			yank: PROFILE.contactEmail,
+		},
 		"}",
 	]);
+}
+
+function renderHeroBuffers(env: ResolvedWebEnv): string {
+	const profileTomlHtml = renderProfileTomlBuffer();
+	const linksJsonHtml = renderLinksJsonBuffer(env);
 
 	return `
-		<aside class="term-window" aria-label="Profile buffer" data-tabs>
+		<aside class="term-window" aria-label="Profile buffer" tabindex="0" data-tabs data-interactive-buffer>
 			<div class="term-bar">
 				<div class="term-tabs" role="tablist" aria-label="Terminal buffers">
 					<button type="button" class="term-tab" role="tab" id="buf-tab-profile" aria-controls="buf-panel-profile" aria-selected="true" data-buffer-cmd="cat profile.toml">profile.toml</button>
@@ -94,7 +157,7 @@ function renderProductPreviewCard(product: ProductEntry): string {
 				<span class="product-category">${renderBilingual(product.categoryLabel)}</span>
 				<span class="product-status">${renderBilingual(product.status)}</span>
 			</div>
-			<h4 class="product-card-title">${escapeHtml(product.name)}</h4>
+			<h4 class="product-card-title" style="view-transition-name: product-${escapeHtml(product.slug)}">${escapeHtml(product.name)}</h4>
 			<p class="product-card-desc">${renderBilingual(product.tagline)}</p>
 			<div class="product-card-footer">
 				${renderTagRow(product.stack.slice(0, 3))}
@@ -123,7 +186,7 @@ function renderProductsPreview(): string {
 	}).join("\n");
 
 	return `
-		<section class="section reveal" id="products">
+		<section class="section reveal" id="products" data-blame="kkyosuke · Terminal Craft · 6 products">
 			<div class="container">
 				<div class="section-header">
 					<div>
@@ -164,7 +227,7 @@ function renderWorkPreview(): string {
 		.join("\n");
 
 	return `
-		<section class="section reveal" id="work">
+		<section class="section reveal" id="work" data-blame="kkyosuke · Delivery Partner · open_for_work">
 			<div class="container">
 				<div class="section-header">
 					<div>
@@ -192,7 +255,7 @@ function renderDocsPreview(lang: SupportedLang): string {
 	const guidelinesHtml = renderGuidelineCards(GUIDELINE_CATALOG, lang, "h3");
 
 	return `
-		<section class="section reveal" id="docs">
+		<section class="section reveal" id="docs" data-blame="kkyosuke · Jiku SSoT synced with ${escapeHtml(PROFILE.mcpDomain)}">
 			<div class="container">
 				<div class="section-header">
 					<div>

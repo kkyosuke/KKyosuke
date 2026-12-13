@@ -3938,8 +3938,14 @@ html.js-ready .spotlight-char.is-locked-flash {
 	gap: 0.15rem;
 }
 
+.vim-palette-list > li {
+	min-width: 0;
+}
+
 .vim-palette-item {
 	width: 100%;
+	min-width: 0;
+	overflow: hidden;
 	border: none;
 	background: transparent;
 	color: var(--ink-secondary);
@@ -4112,6 +4118,831 @@ html.js-ready .spotlight-char.is-locked-flash {
 	font-size: 0.68rem;
 }
 
+/* =========================================================
+   Terminal Craft Polish & Vim Suite v2
+   ========================================================= */
+
+@view-transition {
+	navigation: auto;
+}
+
+html[data-transition="theme"]::view-transition-old(root),
+html[data-transition="theme"]::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+html[data-transition="theme"]::view-transition-new(root) {
+	animation: theme-ripple 0.48s var(--ease-out) both;
+}
+
+@keyframes theme-ripple {
+	from {
+		clip-path: circle(0px at var(--ripple-x, 50%) var(--ripple-y, 50%));
+	}
+	to {
+		clip-path: circle(
+			var(--ripple-r, 140vmax) at var(--ripple-x, 50%) var(--ripple-y, 50%)
+		);
+	}
+}
+
+/* Header Option A '?' keymap trigger & 1.5px reading progress line */
+.keymap-btn {
+	font-family: var(--font-mono);
+	font-size: 0.78rem;
+	font-weight: 700;
+}
+
+.keymap-btn[aria-expanded="true"] {
+	border-color: var(--amber);
+	background: var(--amber-soft);
+	color: var(--amber);
+}
+
+.header-progress-track {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: -1px;
+	height: 1.5px;
+	background: transparent;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+.header-progress-bar {
+	height: 100%;
+	width: 0%;
+	background: linear-gradient(90deg, var(--green), var(--amber));
+	transform-origin: left center;
+	transition: width 0.08s linear;
+}
+
+/* Additional Lualine mode badges */
+.mode-badge[data-mode="flash"] {
+	background: var(--amber);
+	color: var(--amber-ink);
+}
+
+.mode-badge[data-mode="whichkey"] {
+	background: var(--cyan);
+	color: var(--cyan-ink);
+	font-size: 0.65rem;
+	padding-inline: 0.25rem;
+}
+
+.mode-badge[data-mode="buffer"] {
+	background: var(--amber);
+	color: var(--amber-ink);
+}
+
+.mode-badge[data-mode="zen"] {
+	background: var(--green);
+	color: var(--green-ink);
+}
+
+/* Interactive Hero Buffer focus ring */
+.term-window.is-buffer-focused {
+	border-color: var(--amber);
+	box-shadow:
+		0 0 0 1px var(--amber-border),
+		var(--shadow-md);
+}
+
+/* Cursor-tracking 1px Hairline Spotlight enhancement on interactive cards */
+.product-card:hover,
+.service-card:hover,
+.doc-card:hover,
+.pillar-card:hover,
+.case-nav-link:hover {
+	background:
+		radial-gradient(
+			320px circle at var(--mx, 50%) var(--my, 50%),
+			var(--green-soft),
+			transparent 70%
+		),
+		var(--surface-hover);
+}
+
+.setup-card:hover,
+.contact-card:hover {
+	background:
+		radial-gradient(
+			320px circle at var(--mx, 50%) var(--my, 50%),
+			var(--amber-soft),
+			transparent 70%
+		),
+		var(--surface-hover);
+}
+
+/* Telescope 3rd tab: Live Grep & Fuzzy Match Highlights */
+.vim-palette-dialog[data-palette-mode="grep"] {
+	max-width: 780px;
+	border-color: var(--green-border);
+}
+
+.vim-palette-dialog[data-palette-mode="grep"] .vim-palette-sigil {
+	color: var(--green);
+}
+
+.vim-palette-dialog[data-palette-mode="grep"]
+	.vim-palette-mode-btn[aria-selected="true"] {
+	background: var(--green);
+	border-color: var(--green);
+	color: var(--green-ink);
+}
+
+.vim-fuzzy-match {
+	background: var(--amber-soft);
+	color: var(--amber);
+	border-radius: 2px;
+	padding: 0 1px;
+	font-weight: 700;
+}
+
+.vim-grep-preview {
+	display: block;
+	font-family: var(--font-mono);
+	font-size: 0.78rem;
+	line-height: 1.7;
+	color: #cfd6ce;
+}
+
+.vim-grep-ln {
+	color: var(--amber);
+	font-size: 0.7rem;
+	margin-right: 0.4rem;
+}
+
+/* 08: In-Page Vim Search ('/' incsearch + hlsearch + Amber Beacon) */
+::highlight(vim-search-all) {
+	background-color: rgba(226, 164, 77, 0.28);
+	color: inherit;
+}
+
+::highlight(vim-search-active) {
+	background-color: #e2a44d;
+	color: #171209;
+}
+
+.vim-hl {
+	background: var(--amber-soft);
+	color: var(--ink);
+	border-radius: 2px;
+	padding: 0 1px;
+}
+
+.vim-hl.is-active {
+	background: var(--amber);
+	color: var(--amber-ink);
+}
+
+.vim-beacon {
+	position: fixed;
+	z-index: 105;
+	border-radius: 4px;
+	border: 2px solid var(--amber);
+	background: var(--amber-soft);
+	pointer-events: none;
+	animation: vim-beacon-pulse 0.65s var(--ease-out) forwards;
+}
+
+@keyframes vim-beacon-pulse {
+	0% {
+		opacity: 0.95;
+		transform: scale(0.96);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.22);
+	}
+}
+
+.vim-search-bar {
+	position: fixed;
+	left: 50%;
+	bottom: 1.25rem;
+	transform: translateX(-50%);
+	z-index: 115;
+	width: min(640px, calc(100vw - 1.75rem));
+	background: color-mix(in srgb, var(--surface) 96%, transparent);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	border: 1.5px solid var(--amber-border);
+	border-radius: var(--radius-md);
+	box-shadow: var(--shadow-md);
+	overflow: hidden;
+	font-family: var(--font-mono);
+}
+
+.vim-search-bar[hidden] {
+	display: none;
+}
+
+.vim-search-row {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	padding: 0.55rem 0.75rem;
+}
+
+.vim-search-sigil {
+	color: var(--amber);
+	font-size: 0.95rem;
+	font-weight: 700;
+	flex-shrink: 0;
+}
+
+.vim-search-input {
+	flex: 1;
+	min-width: 0;
+	border: none;
+	outline: none;
+	background: transparent;
+	color: var(--ink);
+	font-family: var(--font-mono);
+	font-size: 0.85rem;
+}
+
+.vim-search-input::placeholder {
+	color: var(--ink-muted);
+}
+
+.vim-search-count {
+	font-size: 0.72rem;
+	color: var(--amber);
+	background: var(--amber-soft);
+	border: 1px solid var(--amber-border);
+	border-radius: 4px;
+	padding: 0.14rem 0.42rem;
+	font-variant-numeric: tabular-nums;
+	flex-shrink: 0;
+}
+
+.vim-search-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.28rem;
+	flex-shrink: 0;
+}
+
+.vim-search-btn {
+	border: 1px solid var(--border);
+	background: var(--surface-2);
+	color: var(--ink-secondary);
+	font-family: var(--font-mono);
+	font-size: 0.69rem;
+	font-weight: 600;
+	padding: 0.2rem 0.45rem;
+	border-radius: 4px;
+	transition:
+		border-color 0.14s var(--ease-out),
+		color 0.14s var(--ease-out),
+		background-color 0.14s var(--ease-out);
+}
+
+.vim-search-btn:hover,
+.vim-search-btn:focus-visible {
+	border-color: var(--border-strong);
+	color: var(--ink);
+}
+
+.vim-search-btn-accent {
+	border-color: var(--green-border);
+	background: var(--green-soft);
+	color: var(--green);
+}
+
+.vim-search-btn-accent:hover,
+.vim-search-btn-accent:focus-visible {
+	border-color: var(--green);
+	background: var(--green);
+	color: var(--green-ink);
+}
+
+.vim-search-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.32rem 0.75rem;
+	border-top: 1px solid var(--border);
+	background: var(--bg-elevated);
+	font-size: 0.68rem;
+	color: var(--ink-muted);
+}
+
+/* 09: Option A 'which-key.nvim' Floating Shortcut Sheet */
+.vim-whichkey {
+	position: fixed;
+	left: 50%;
+	bottom: 1.25rem;
+	transform: translate(-50%, 10px);
+	z-index: 118;
+	width: min(820px, calc(100vw - 1.75rem));
+	background: color-mix(in srgb, var(--surface) 97%, transparent);
+	backdrop-filter: blur(16px);
+	-webkit-backdrop-filter: blur(16px);
+	border: 1.5px solid var(--border-strong);
+	border-radius: var(--radius-md);
+	box-shadow: var(--shadow-md);
+	overflow: hidden;
+	font-family: var(--font-mono);
+	opacity: 0;
+	transition:
+		opacity 0.18s var(--ease-out),
+		transform 0.18s var(--ease-out);
+}
+
+.vim-whichkey[hidden] {
+	display: none;
+}
+
+.vim-whichkey.is-open {
+	opacity: 1;
+	transform: translate(-50%, 0);
+}
+
+.vim-whichkey-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.52rem 0.9rem;
+	background: var(--surface-2);
+	border-bottom: 1px solid var(--border);
+}
+
+.vim-whichkey-title {
+	font-size: 0.74rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	color: var(--cyan);
+}
+
+.vim-whichkey-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.75rem;
+	padding: 0.85rem 0.9rem;
+}
+
+.vim-whichkey-col {
+	display: grid;
+	align-content: start;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.vim-whichkey-group {
+	font-size: 0.67rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	padding: 0 0.45rem 0.35rem;
+	margin-bottom: 0.1rem;
+	border-bottom: 1px dashed var(--border);
+}
+
+.vim-whichkey-group-amber {
+	color: var(--amber);
+}
+
+.vim-whichkey-group-green {
+	color: var(--green);
+}
+
+.vim-whichkey-group-cyan {
+	color: var(--cyan);
+}
+
+.vim-whichkey-item {
+	width: 100%;
+	min-width: 0;
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--ink-secondary);
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
+	padding: 0.38rem 0.45rem;
+	border-radius: 5px;
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	text-align: left;
+	transition:
+		background-color 0.14s var(--ease-out),
+		border-color 0.14s var(--ease-out),
+		color 0.14s var(--ease-out);
+}
+
+.vim-whichkey-item:hover,
+.vim-whichkey-item:focus-visible {
+	background: var(--surface-2);
+	border-color: var(--border);
+	color: var(--ink);
+}
+
+.vim-whichkey-static {
+	cursor: default;
+}
+
+.vim-whichkey-static:hover {
+	background: transparent;
+	border-color: transparent;
+	color: var(--ink-secondary);
+}
+
+.vim-wk-key {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 3.1rem;
+	padding: 0.12rem 0.35rem;
+	border-radius: 4px;
+	font-size: 0.69rem;
+	font-weight: 700;
+	flex-shrink: 0;
+}
+
+.vim-wk-amber {
+	background: var(--amber-soft);
+	border: 1px solid var(--amber-border);
+	color: var(--amber);
+}
+
+.vim-wk-green {
+	background: var(--green-soft);
+	border: 1px solid var(--green-border);
+	color: var(--green);
+}
+
+.vim-wk-cyan {
+	background: color-mix(in srgb, var(--cyan) 14%, transparent);
+	border: 1px solid color-mix(in srgb, var(--cyan) 32%, transparent);
+	color: var(--cyan);
+}
+
+.vim-wk-desc {
+	font-family: var(--font-sans);
+	font-size: 0.77rem;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* 10: 'flash.nvim' Visual Link Jump Layer */
+.vim-flash-layer {
+	position: fixed;
+	inset: 0;
+	z-index: 125;
+	pointer-events: none;
+}
+
+.vim-flash-layer[hidden] {
+	display: none;
+}
+
+.vim-flash-backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(6, 8, 7, 0.34);
+	pointer-events: auto;
+}
+
+.vim-flash-banner {
+	position: fixed;
+	left: 50%;
+	bottom: 1.25rem;
+	transform: translateX(-50%);
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.5rem 0.85rem;
+	border-radius: var(--radius-md);
+	background: var(--surface);
+	border: 1.5px solid var(--amber);
+	box-shadow: var(--shadow-md);
+	font-family: var(--font-mono);
+	pointer-events: auto;
+}
+
+.vim-flash-title {
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	color: var(--amber);
+}
+
+.vim-flash-hint {
+	font-family: var(--font-sans);
+	font-size: 0.78rem;
+	color: var(--ink-secondary);
+}
+
+.vim-flash-label {
+	position: fixed;
+	z-index: 3;
+	min-width: 22px;
+	height: 22px;
+	padding: 0 5px;
+	border: 1px solid var(--amber-ink);
+	border-radius: 4px;
+	background: var(--amber);
+	color: var(--amber-ink);
+	font-family: var(--font-mono);
+	font-size: 0.74rem;
+	font-weight: 700;
+	line-height: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+	pointer-events: auto;
+	animation: vim-flash-pop 0.14s var(--ease-out) both;
+}
+
+@keyframes vim-flash-pop {
+	from {
+		opacity: 0;
+		transform: scale(0.75);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+/* 11: Showcmd HUD, Zen Exit Pill & Inline Git Blame */
+.vim-showcmd {
+	position: fixed;
+	right: 1.25rem;
+	bottom: 1.25rem;
+	z-index: 90;
+	padding: 0.34rem 0.65rem;
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	border: 1px solid var(--border-strong);
+	box-shadow: var(--shadow-sm);
+	font-family: var(--font-mono);
+	font-size: 0.74rem;
+	font-weight: 700;
+	color: var(--green);
+	pointer-events: none;
+}
+
+.vim-showcmd[hidden] {
+	display: none;
+}
+
+.vim-zen-exit {
+	position: fixed;
+	top: 1rem;
+	right: 1rem;
+	z-index: 110;
+	padding: 0.38rem 0.72rem;
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--green-border);
+	background: var(--surface);
+	color: var(--green);
+	font-family: var(--font-mono);
+	font-size: 0.72rem;
+	font-weight: 600;
+	box-shadow: var(--shadow-md);
+	transition:
+		background-color 0.16s var(--ease-out),
+		color 0.16s var(--ease-out);
+}
+
+.vim-zen-exit[hidden] {
+	display: none;
+}
+
+.vim-zen-exit:hover,
+.vim-zen-exit:focus-visible {
+	background: var(--green);
+	color: var(--green-ink);
+}
+
+html.is-blame [data-blame] {
+	position: relative;
+}
+
+html.is-blame [data-blame]::after {
+	content: "git blame · " attr(data-blame);
+	display: inline-block;
+	margin-top: 0.45rem;
+	padding: 0.18rem 0.55rem;
+	border-radius: 4px;
+	border: 1px dashed var(--border-strong);
+	background: var(--bg-elevated);
+	font-family: var(--font-mono);
+	font-size: 0.69rem;
+	color: var(--cyan);
+}
+
+/* 12: Docs Reader IDE Enhancements (Jiku + aerial.nvim Sticky Outline) */
+.reader-layout.has-outline {
+	grid-template-columns: 224px minmax(0, 1fr) 204px;
+	gap: 1.75rem;
+}
+
+.reader-toolbar-meta {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.65rem;
+	flex-wrap: wrap;
+}
+
+.reader-reading-meta {
+	font-size: 0.7rem;
+	padding: 0.12rem 0.48rem;
+	border-radius: 4px;
+	background: var(--green-soft);
+	border: 1px solid var(--green-border);
+	color: var(--green);
+}
+
+.reader-tool-btn {
+	border: 1px solid var(--border);
+	background: var(--surface-2);
+	color: var(--ink-secondary);
+	font-family: var(--font-mono);
+	font-size: 0.71rem;
+	font-weight: 600;
+	padding: 0.18rem 0.5rem;
+	border-radius: 4px;
+	transition:
+		border-color 0.16s var(--ease-out),
+		color 0.16s var(--ease-out),
+		background-color 0.16s var(--ease-out);
+}
+
+.reader-tool-btn:hover,
+.reader-tool-btn:focus-visible {
+	border-color: var(--amber);
+	background: var(--amber-soft);
+	color: var(--amber);
+}
+
+.reader-outline {
+	position: sticky;
+	top: 80px;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	padding: 1rem 0.85rem;
+	max-height: calc(100vh - 104px);
+	overflow-y: auto;
+}
+
+.outline-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	margin-bottom: 0.7rem;
+	padding-bottom: 0.5rem;
+	border-bottom: 1px solid var(--border);
+	font-family: var(--font-mono);
+	font-size: 0.7rem;
+}
+
+.outline-title {
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	color: var(--ink-secondary);
+	text-transform: uppercase;
+}
+
+.outline-dot {
+	color: var(--green);
+	font-size: 0.6rem;
+}
+
+.outline-track {
+	position: relative;
+	padding-left: 0.65rem;
+	border-left: 1px solid var(--border);
+}
+
+.outline-smear {
+	position: absolute;
+	left: -1.5px;
+	top: 0;
+	width: 2.5px;
+	height: 20px;
+	border-radius: 2px;
+	background: var(--amber);
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		transform 0.22s var(--ease-out),
+		height 0.22s var(--ease-out),
+		opacity 0.16s var(--ease-out);
+}
+
+.outline-smear.is-ready {
+	opacity: 1;
+}
+
+.outline-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 0.22rem;
+}
+
+.outline-link {
+	display: block;
+	font-size: 0.78rem;
+	line-height: 1.45;
+	color: var(--ink-muted);
+	padding: 0.24rem 0.35rem;
+	border-radius: 4px;
+	transition:
+		color 0.16s var(--ease-out),
+		background-color 0.16s var(--ease-out);
+}
+
+.outline-link:hover,
+.outline-link:focus-visible {
+	color: var(--ink);
+	background: var(--surface-2);
+}
+
+.outline-link.is-active {
+	color: var(--amber);
+	font-weight: 600;
+}
+
+.outline-num {
+	font-family: var(--font-mono);
+	font-size: 0.68rem;
+	color: var(--ink-muted);
+	margin-right: 0.12rem;
+}
+
+.reader-article-jiku section[id] {
+	scroll-margin-top: 84px;
+}
+
+/* 13: Product Architecture Diagram Colorizing & Yank Feedback */
+.arch-panel .arch-pre.is-yanked {
+	animation: yank-flash 0.62s var(--ease-out);
+	border-radius: 4px;
+}
+
+.arch-node {
+	color: var(--green);
+	font-weight: 600;
+}
+
+.arch-arrow {
+	color: var(--amber);
+}
+
+.syn-cm {
+	color: #79847c;
+	font-style: italic;
+}
+
+@media (max-width: 1120px) {
+	.reader-layout.has-outline {
+		grid-template-columns: 224px minmax(0, 1fr);
+	}
+
+	.reader-outline {
+		display: none;
+	}
+}
+
+@media (max-width: 960px) {
+	.reader-layout.has-outline {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* Zen reading mode overrides placed after responsive layout rules */
+html.is-zen .site-header,
+html.is-zen .site-footer,
+html.is-zen .reader-toc-bar,
+html.is-zen .reader-sidebar,
+html.is-zen .reader-outline {
+	display: none;
+}
+
+html.is-zen .reader-layout,
+html.is-zen .reader-layout.has-outline {
+	grid-template-columns: minmax(0, 1fr);
+	max-width: 820px;
+	margin-inline: auto;
+	padding-top: 2rem;
+}
+
 @media (max-width: 680px) {
 	.project-row {
 		grid-template-columns: 1fr auto;
@@ -4136,6 +4967,16 @@ html.js-ready .spotlight-char.is-locked-flash {
 	.vim-palette-keys {
 		display: none;
 	}
+
+	.vim-search-btn-accent {
+		display: none;
+	}
+
+	.vim-whichkey-grid {
+		grid-template-columns: 1fr;
+		max-height: 62vh;
+		overflow-y: auto;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4148,6 +4989,9 @@ html.js-ready .spotlight-char.is-locked-flash {
 	.vim-echo-toast,
 	.vim-palette-backdrop,
 	.vim-palette-dialog,
+	.vim-whichkey,
+	.outline-smear,
+	.header-progress-bar,
 	.product-card::before,
 	.product-card::after,
 	.service-card::before,
@@ -4168,7 +5012,14 @@ html.js-ready .spotlight-char.is-locked-flash {
 
 	.yank-target.is-yanked,
 	.mcp-cmd-pre.is-yanked,
+	.arch-panel .arch-pre.is-yanked,
+	.vim-beacon,
+	.vim-flash-label,
 	html.js-ready .reader-sidebar.is-open {
+		animation: none;
+	}
+
+	html[data-transition="theme"]::view-transition-new(root) {
 		animation: none;
 	}
 }

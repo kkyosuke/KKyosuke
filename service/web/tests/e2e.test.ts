@@ -143,6 +143,21 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 			expect(blockedSubmit.status).toBe(403);
 			expect(deliveredEmails.length).toBe(1);
 
+			// Verify Live Grep target query route (?q=...) and product architecture panel over live HTTP
+			const docQueryRes = await fetch(`${baseUrl}/docs/ja/workflow?q=SSoT`);
+			expect(docQueryRes.status).toBe(200);
+			const docQueryHtml = await docQueryRes.text();
+			expect(docQueryHtml).toContain('id="which-key-toggle"');
+			expect(docQueryHtml).toContain('id="vim-search-bar"');
+			expect(docQueryHtml).toContain('class="reader-outline"');
+			expect(docQueryHtml).toContain('class="spec-document jiku-embedded"');
+
+			const productDetailRes = await fetch(`${baseUrl}/products/adet-x`);
+			expect(productDetailRes.status).toBe(200);
+			const productDetailHtml = await productDetailRes.text();
+			expect(productDetailHtml).toContain('class="panel arch-panel"');
+			expect(productDetailHtml).toContain('class="arch-node"');
+
 			// Unknown path returns 404
 			const notFoundRes = await fetch(`${baseUrl}/does-not-exist`);
 			expect(notFoundRes.status).toBe(404);

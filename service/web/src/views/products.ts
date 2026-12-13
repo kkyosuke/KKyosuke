@@ -8,6 +8,7 @@ import {
 	type ProductEntry,
 } from "../data/products";
 import { PROFILE } from "../data/profile";
+import { formatArchitectureDiagram } from "../lib/doc-index";
 import {
 	EXTERNAL_LINK_ATTRS,
 	escapeHtml,
@@ -24,7 +25,7 @@ function renderProductCard(product: ProductEntry): string {
 				<span class="service-status">${renderBilingual(product.status)}</span>
 			</div>
 			<div class="service-body">
-				<h3 class="service-title">${escapeHtml(product.name)}</h3>
+				<h3 class="service-title" style="view-transition-name: product-${escapeHtml(product.slug)}">${escapeHtml(product.name)}</h3>
 				<p class="service-desc">${renderBilingual(product.tagline)}</p>
 				<ul class="service-highlights">
 					${product.highlights
@@ -54,7 +55,7 @@ function renderProductsHeroSection(): string {
 	}).join("\n");
 
 	return `
-		<section class="page-hero">
+		<section class="page-hero" data-blame="kkyosuke · AccelHack + Personal OSS catalog">
 			<div class="container">
 				<p class="section-cmd"><span class="section-cmd-dim">$</span> ls -la ./products ./oss</p>
 				<h1 class="page-title">
@@ -158,7 +159,7 @@ function renderProductDetailHero(product: ProductEntry): string {
 		.join("\n");
 
 	return `
-		<section class="page-hero">
+		<section class="page-hero" data-blame="kkyosuke · products/${escapeHtml(product.slug)}.md">
 			<div class="container">
 				<nav class="breadcrumb" aria-label="Breadcrumb">
 					<a href="/">home</a>
@@ -174,7 +175,7 @@ function renderProductDetailHero(product: ProductEntry): string {
 							<span class="product-category">${renderBilingual(product.categoryLabel)}</span>
 							<span class="service-status">${renderBilingual(product.status)}</span>
 						</div>
-						<h1 class="page-title">${escapeHtml(product.name)}</h1>
+						<h1 class="page-title" style="view-transition-name: product-${escapeHtml(product.slug)}">${escapeHtml(product.name)}</h1>
 						<p class="page-lead">${renderBilingual(product.tagline)}</p>
 					</div>
 					<div class="case-actions">
@@ -201,6 +202,7 @@ function renderProductDetailHero(product: ProductEntry): string {
 }
 
 function renderProductDetailBody(product: ProductEntry): string {
+	const diagramHtml = formatArchitectureDiagram(product.architectureDiagram);
 	return `
 		<div class="container case-layout">
 			<div class="case-body">
@@ -235,13 +237,13 @@ function renderProductDetailBody(product: ProductEntry): string {
 			</div>
 
 			<aside class="case-aside">
-				<div class="panel">
+				<div class="panel arch-panel">
 					<div class="panel-bar">
 						<span class="mono">${escapeHtml(product.architectureTitle)}</span>
-						<span class="term-badge">preview</span>
+						<button type="button" class="copy-btn" data-copy-text="${escapeHtml(product.architectureDiagram)}">yy copy</button>
 					</div>
 					<div class="code-panel-body">
-						<pre><code>${escapeHtml(product.architectureDiagram)}</code></pre>
+						<pre class="arch-pre"><code>${diagramHtml}</code></pre>
 					</div>
 				</div>
 
