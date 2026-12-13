@@ -12,7 +12,7 @@ This directory contains English engineering documentation authored in [Jiku](htt
 - **[Development Workflow & AI Collaboration](playbook/workflow.jiku)** (`PB-WORKFLOW-EN`)
   - End-to-end 7-step workflow from worktree isolation and auth modeling through Draft PRs, independent AI diff reviews, Stacked PRs, and Squash Merge.
 - **[Standard Directory Structure & Layer Architecture](playbook/directory-structure.jiku)** (`PB-STRUCTURE-EN`)
-  - Canonical blueprints for Full-stack Monorepos, Next.js SaaS, Workers/MCP services, Rust CLIs/Workspaces, TS Libraries/DSLs, DAG boundaries, and `doc/` layout.
+  - Canonical blueprints for Full-stack Monorepos, Next.js SaaS, Workers/MCP services, Rust CLIs/Workspaces, TS Libraries/DSLs, DAG boundaries, and Jiku (`.jiku`) `doc/` layout.
 - **[Quality Assurance, Testing & Mechanical Enforcement](playbook/quality-and-testing.jiku)** (`PB-QUALITY-EN`)
   - Architecture/cycle guard tests, 4-case authorization matrix, targeted mutation testing, CLS checks, and coverage debt ledgers.
 - **[CI/CD, Infrastructure & Security Operations](playbook/ci-cd-and-security.jiku)** (`PB-CICD-EN`)
@@ -23,7 +23,7 @@ This directory contains English engineering documentation authored in [Jiku](htt
 - **[Implementation Patterns & Rules](rules/implementation.jiku)** (`RULE-IMPL-EN`)
   - Layering, naming, TypeScript/Cloudflare Workers defaults, validation, and testing standards.
 - **[Documentation Guidelines](rules/documentation.jiku)** (`RULE-DOC-EN`)
-  - Principles and templates for writing READMEs, design docs, and ADRs.
+  - Conclusion-first principles, primary-source citations, Markdown root entrypoints vs Jiku (`.jiku`) `doc/` templates for design docs and ADRs.
 
 ### Development Process & Conventions (`code/`)
 

@@ -43,13 +43,13 @@ language = text
 caption = "Fast, lightweight modern standard built on Hono (API Worker) + React/Vite (SPA) + Cloudflare Workers / D1 / R2."
 code = """text
 <repo>/
-├── AGENTS.md                       # Thin pointer (5–15 lines delegating to doc/)
-├── README.md                       # Overview & shortest local quickstart
+├── AGENTS.md                       # Thin pointer (5–15 lines delegating to doc/*.jiku)
+├── README.md                       # Overview & shortest local quickstart (GitHub Markdown)
 ├── package.json                    # Bun Workspaces + catalog for shared deps
 ├── bun.lock
 ├── bunfig.toml                     # Preload Bun version guard, test defaults
 ├── biome.json                      # Formatter & linter (incl. noRestrictedElements)
-├── tsconfig.json                   # strict + noUncheckedIndexedAccess
+├── tsconfig.json                   # strict + noUncheckedIndexedAccess + noUnused*
 ├── .nvmrc                          # Node.js version SSoT
 ├── apps/
 │   ├── api/                        # Hono Worker API + DB schema/migrations + CLI
@@ -83,18 +83,18 @@ code = """text
 │   ├── browser/                    # Real Chrome regression + CLS layout checks
 │   └── mutation/                   # Targeted mutation test suite
 ├── infra/                          # Pulumi (dev/stg/prd) + YAML-SSoT Wrangler (+ optional prod WAF Terraform)
-├── tools/                          # Cross-repo verification, generation & deploy scripts
-├── doc/                            # Principles, architecture & ops by lifecycle
-│   ├── README.md
-│   ├── guides/                     # development.md, ui-design.md, performance.md
-│   ├── architecture/               # data-model.md, screen-list.md, diagrams/*.drawio.svg
-│   ├── operations/                 # infrastructure.md, deployment-pipeline.md
-│   └── planning/                   # roadmap.md
+├── tools/                          # Cross-repo verification, generation & deploy scripts (incl. tools/jiku/)
+├── doc/                            # Canonical structured Jiku (.jiku) docs by lifecycle
+│   ├── index.jiku                  # Documentation index, SSoT registry & spec:// hub
+│   ├── guides/                     # development.jiku, ui-design.jiku, performance.jiku
+│   ├── architecture/               # data-model.jiku, screen-list.jiku, diagrams/*.drawio.svg
+│   ├── operations/                 # infrastructure.jiku, deployment-pipeline.jiku
+│   └── planning/                   # roadmap.jiku
 └── .github/
     ├── pull_request_template.md
     ├── rulesets/                   # Release tag rulesets as code
     ├── actions/                    # Composite Actions
-    └── workflows/                  # ci | PR - Check, ci | App - Check, deploy | ...
+    └── workflows/                  # ci | PR - Check, ci | App - Check, ci | Jiku Docs, deploy | ...
 """
 
 [tab] "2. Next.js SaaS"
@@ -103,6 +103,7 @@ caption = "For Next.js App Router applications, strictly isolate framework entry
 code = """text
 <repo>/
 ├── AGENTS.md
+├── README.md
 ├── src/
 │   ├── app/                        # Next.js App Router (URL & HTTP entrypoints only)
 │   │   ├── (authentication)/       # Public / unauthenticated route group
@@ -116,20 +117,20 @@ code = """text
 │   └── generated/                  # Generated ORM/client outputs (never hand-edit)
 ├── __tests__/                      # Shared fixtures/support (colocate *.test.ts(x) next to source)
 ├── e2e/                            # Playwright E2E tests
-├── .config/                        # architecture.ts, tsconfig bases, static checks + self-tests
+├── .config/                        # architecture.ts, jiku-docs.test.ts, tsconfig bases, static checks
 ├── prisma/                         # schema, migrations, typedSql, seed
 ├── infra/                          # Terraform / Pulumi
 ├── docker/                         # Role-specific Dockerfiles
-└── doc/
-    ├── README.md
-    ├── rules/                      # develop.md, tests.md, document.md
+└── doc/                            # Canonical structured Jiku (.jiku) docs
+    ├── index.jiku                  # Documentation index, SSoT registry & spec:// hub
+    ├── rules/                      # develop.jiku, tests.jiku, document.jiku
     ├── spec/
-    │   ├── application/            # Business specs, screens, permissions
-    │   └── repository/             # Architecture, testing infra, CI, security
-    ├── develop/                    # setup.md, migration plans
-    ├── decisions/                  # ADRs
-    ├── operations/                 # release.md, monitoring.md, batch/
-    └── reference/                  # Adopted library usage guides
+    │   ├── application/            # Business specs, screens, permissions (*.jiku / permission_matrix)
+    │   └── repository/             # architecture.jiku, testing.jiku, ci.jiku, security.jiku
+    ├── develop/                    # setup.jiku, migration plans
+    ├── decisions/                  # ADRs (*.jiku / decision_record)
+    ├── operations/                 # release.jiku, monitoring.jiku, batch/ (runbook)
+    └── reference/                  # Adopted library usage guides (*.jiku)
 """
 
 [tab] "3. Workers / MCP"
@@ -137,8 +138,12 @@ language = text
 caption = "For personal web apps, remote MCP servers, or focused edge APIs (public KKyosuke/service/* pattern)."
 code = """text
 <service>/
+├── AGENTS.md                       # Thin pointer to README.md & doc/index.jiku
+├── README.md
+├── doc/                            # Canonical Jiku (.jiku) docs (or repo-root docs/**/*.jiku in monorepos)
+├── tools/jiku/                     # Jiku lint/ref checks + build-time pre-renderer
 ├── index.ts                        # Hono router, middleware, Worker default export
-├── wrangler.toml                   # [[rules]] Text bundling for .md / .css / .sh / .jiku
+├── wrangler.toml                   # [[rules]] Text bundling for .css / .txt / .sh
 ├── biome.json
 ├── package.json
 ├── tsconfig.json
@@ -146,10 +151,11 @@ code = """text
 │   ├── config/                     # Constants & env resolution (Workers bindings + local Bun)
 │   ├── handlers/                   # HTTP validation & response formatting
 │   ├── mcp/ or services/           # Use cases / MCP tools, prompts, resources, server
-│   ├── data/ or datasource/        # Static docs, DB / KV / external API I/O
-│   ├── lib/                        # Pure boundary helpers (auth, formatting, etc.)
-│   └── views/                      # HTML templates & CSS assets
-└── tests/                          # Unit, integration & E2E tests
+│   ├── data/ or datasource/        # Pre-rendered Jiku JSON, DB / KV / external API I/O
+│   ├── generated/                  # Build-time tools/jiku outputs (never hand-edit)
+│   ├── lib/                        # Pure boundary helpers (auth, HTML escaping, etc.)
+│   └── views/                      # HTML templates & CSS assets (incl. jiku-bridge.css)
+└── tests/                          # Unit, architecture, scenario & E2E tests
 """
 
 [tab] "4A. Rust CLI (Small)"
@@ -169,7 +175,7 @@ code = """text
 │   ├── check.sh                    # Single verification script shared across local/CI/release
 │   ├── run-dev.sh                  # Redirects HOME/config into .cache/dev/
 │   └── tests/                      # Automated tests for shell/python scripts
-└── docs/                           # Deep command references (keep README crisp)
+└── docs/                           # Structured Jiku (.jiku) command guides (keep README crisp)
 """
 
 [tab] "4B. Rust Workspace (Large)"
@@ -195,10 +201,10 @@ code = """text
 │   ├── architecture.rs             # syn AST enforcement of crate/layer boundaries
 │   └── support/                    # Isolated fixtures & exact process cleanup
 ├── scripts/                        # coverage.sh / mutants.sh / recommend-tests.sh / ci/*
-└── document/
-    ├── README.md
-    ├── 01-overview.md .. NN-*.md   # Current-build canonical specs only
-    └── proposals/                  # Design proposals & rationale (Status / Baseline SHA)
+└── document/                       # Canonical Jiku (.jiku) specs (current-build truth)
+    ├── index.jiku                  # Documentation index & spec:// hub
+    ├── 01-overview.jiku .. 06-conventions.jiku  # Current-build canonical specs only
+    └── proposals/                  # Design proposals & rationale (*.jiku / decision_record + Status / Baseline SHA)
 """
 
 [tab] "5. TS Library / DSL"
@@ -206,8 +212,8 @@ language = text
 caption = "Zero-dependency pure core 4-layer architecture for shared DSLs, parsers, SDKs, or rendering engines."
 code = """text
 <repo>/
+├── AGENTS.md                       # Thin pointer to docs/index.jiku & spec/
 ├── README.md / README.jp.md / README.en.md
-├── ARCHITECTURE.jp.md / ARCHITECTURE.en.md
 ├── package.json                    # Granular exports + sideEffects: false + pinned bun
 ├── bun.lock
 ├── tsconfig.json                   # strict + noUncheckedIndexedAccess + noUnused*
@@ -216,17 +222,19 @@ code = """text
 │   ├── specs/                      # Layer 2-3: protocol, isolated packs, manifest composition
 │   ├── tools/                      # Layer 4: CLI (fmt / lint / convert / lsp)
 │   └── renderer/                   # Layer 4: SSR / DOM & diagram renderers
-├── spec/                           # Language-neutral normative specs (canonical + translation + generated index)
-│   ├── grammar.jp.md / layers.jp.md / governance.jp.md / rationale.jp.md
+├── spec/                           # Normative specs (*.jiku default; *.md only when bootstrapping a standalone grammar)
+│   ├── grammar.jiku / layers.jiku / governance.jiku / rationale.jiku
 │   ├── document.schema.json        # Auto-generated from schema definitions
 │   └── conformance/                # Language-neutral conformance suites by layer (JSON)
-├── docs/
-│   └── layer-review-guide.en.md    # Practical PR layer review guide shared by humans & AI
+├── docs/                           # Structured Jiku (.jiku) engineering & review guides
+│   ├── index.jiku                  # Documentation index & spec:// hub
+│   ├── architecture.jiku           # Layer architecture, DAG & public exports policy
+│   └── layer-review-guide.jiku     # Practical PR layer review guide shared by humans & AI
 ├── test/
 │   ├── code-health.test.ts         # Exhaustive file layer map, DAG, zero cycles, no unused exports
 │   ├── boundaries.test.ts          # Enforces zero external deps in core/ via Bun.Transpiler
 │   ├── layer-guards.test.ts        # Frozen L1 syntax, manifest parity, closed schemas
-│   ├── spec-docs.test.ts           # Normative purity, link integrity, diagnostic code parity
+│   ├── spec-docs.test.ts           # Jiku syntax/lint/spec:// refs, normative purity & diagnostic parity
 │   └── mutation.test.ts            # Alerts when refactoring orphans a mutation target
 ├── scripts/
 │   ├── mutation.ts                 # Custom mutation runner (0 survived enforced)
@@ -285,24 +293,26 @@ body = """markdown
 - Adopt specification changes atomically in one PR combining normative text, conformance tests, reference implementation, and CHANGELOG.
 """
 
-[[table #doc-layout]] "doc/ Structure & SSoT Discipline"
+[[table #doc-layout]] "doc/ Structure & Jiku (.jiku) SSoT Discipline"
 display.menu_group = "Documentation Layout"
-caption = "Organize documentation by reader purpose and change cadence, maintaining a single canonical path index in doc/README.md."
-| "Directory" | "Contents" | "Change Cadence" |
+caption = "Keep root AGENTS.md and README.md in Markdown; author all structured docs under doc/ in Jiku (.jiku / @jiku-lang/jiku) organized by reader purpose and change cadence, indexed from doc/index.jiku."
+| "Directory / File" | "Contents (Recommended Jiku Blocks)" | "Change Cadence" |
 | --- | --- | --- |
-| "`doc/guides/` (or `doc/rules/`)" | "Workflow, coding rules, UI/perf standards, testing policy" | "Very low (principle changes only)" |
-| "`doc/architecture/` (or `doc/spec/repository/`)" | "Data model, screen inventory, navigation, system diagrams" | "Low (structural changes only)" |
-| "`doc/decisions/` (or `document/proposals/`)" | "ADRs, alternatives evaluated, trade-offs, revisit conditions" | "Per major decision" |
-| "`doc/operations/`" | "Infrastructure, CI/CD pipeline, release, monitoring, runbooks" | "Per operational change" |
-| "`doc/specs/` (repo-hosted mode only)" | "Feature specs & acceptance criteria (omit if hosted externally)" | "Per feature change" |
-| "`doc/planning/`" | "Roadmap, completed milestones, future candidates" | "Per milestone" |
+| "`doc/index.jiku`" | "Documentation index, SSoT registry & `spec://` hub (`table` / `links`)" | "Very low (structural changes only)" |
+| "`doc/guides/*.jiku` (or `doc/rules/*.jiku`)" | "Workflow, coding rules, UI/perf standards, testing policy (`compare` / `checklist`)" | "Very low (principle changes only)" |
+| "`doc/architecture/*.jiku` (or `doc/spec/repository/*.jiku`)" | "Data model, screen inventory, navigation, system diagrams (`diagram` / `table`)" | "Low (structural changes only)" |
+| "`doc/decisions/*.jiku` (or `document/proposals/*.jiku`)" | "ADRs, alternatives evaluated, trade-offs, revisit conditions (`decision_record`)" | "Per major decision" |
+| "`doc/operations/*.jiku`" | "Infrastructure, CI/CD pipeline, release, monitoring (`runbook`)" | "Per operational change" |
+| "`doc/specs/*.jiku` (repo-hosted mode only)" | "Feature specs, permissions & acceptance criteria (`permission_matrix` / `use_case`)" | "Per feature change" |
+| "`doc/planning/roadmap.jiku`" | "Roadmap, completed milestones, future candidates" | "Per milestone" |
 
-[[callout #diagram-ssot]] "Diagram & Spec Conventions"
+[[callout #diagram-ssot]] "Jiku Validation, Diagram & Spec Conventions"
 display.menu_group = "Documentation Layout"
 tone = info
 body = """markdown
+- **Automated Jiku Checks**: Verify every `.jiku` file under `doc/` (`document/` / `docs/`) in CI via `@jiku-lang/jiku` (0 syntax errors, 0 lint warnings, 0 broken `spec://` references; plus build-time pre-rendering & drift checks via `tools/jiku/` when serving docs on Web/MCP).
 - **System, ER, Navigation & Infra Diagrams**: Use editable self-contained **`.drawio.svg`** as the single source of truth (never split `.drawio` and `.svg`).
-- **Simple Flows & Sequences**: Use ASCII diagrams or Mermaid (such as Jiku `diagram` blocks) where plain-text diffability matters.
+- **Simple Flows & Sequences**: Use Jiku `[[diagram]]` (Mermaid) or ASCII diagrams where plain-text diffability matters.
 - **Documented = Shipped**: Keep current specs strictly present-tense for implemented behavior; move unshipped ideas into `planning/` or `proposals/`.
 """
 

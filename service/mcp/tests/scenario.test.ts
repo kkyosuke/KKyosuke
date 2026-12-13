@@ -173,6 +173,8 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 		});
 		const blueprintEn = blueprintRes.body.result?.content[0]?.text ?? "";
 		expect(blueprintEn).toContain("TypeScript Full-stack Monorepo");
+		expect(blueprintEn).toContain("doc/index.jiku");
+		expect(blueprintEn).toContain("@jiku-lang/jiku");
 		expect(blueprintEn).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
 
 		const listGuidelinesRes = await sendMcpRequest<{
@@ -314,6 +316,9 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 			contents: Array<{ uri: string; text: string }>;
 		}>("resources/read", { uri: "kyosuke://blueprints/ja/rust-cli" });
 		expect(readBlueprint.body.result?.contents[0]?.text).toContain("Rust");
+		expect(readBlueprint.body.result?.contents[0]?.text).toContain(
+			"document/index.jiku",
+		);
 
 		const readDoc = await sendMcpRequest<{
 			contents: Array<{ uri: string; text: string }>;
@@ -342,7 +347,13 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 					summary: "Team SaaS",
 					lang: "ja",
 				},
-				expectedSnippets: ["demo-saas", "Team SaaS", "nextjs-saas"],
+				expectedSnippets: [
+					"demo-saas",
+					"Team SaaS",
+					"nextjs-saas",
+					"Jiku",
+					".jiku",
+				],
 			},
 			{
 				name: "bootstrap-project",
@@ -351,7 +362,13 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 					projectType: "ts-library",
 					lang: "en",
 				},
-				expectedSnippets: ["demo-lib", "ts-library", "Project Blueprint"],
+				expectedSnippets: [
+					"demo-lib",
+					"ts-library",
+					"Project Blueprint",
+					"Jiku",
+					".jiku",
+				],
 			},
 			{
 				name: "plan-feature",
@@ -448,12 +465,19 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 					"# ドキュメントの書き方",
 					"adr",
 					"Workers constraint",
+					"[[decision_record]]",
+					".jiku",
 				],
 			},
 			{
 				name: "write-doc",
 				args: { topic: "Service README", docType: "readme", lang: "en" },
-				expectedSnippets: ["# Documentation Guidelines", "readme"],
+				expectedSnippets: [
+					"# Documentation Guidelines",
+					"readme",
+					"Markdown",
+					".jiku",
+				],
 			},
 		];
 

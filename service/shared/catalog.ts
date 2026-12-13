@@ -118,6 +118,7 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			"hono",
 			"rust",
 			"doc",
+			"jiku",
 		],
 		whenToUse: {
 			ja: "新規プロジェクト立ち上げ・ディレクトリ構成設計・機能追加時の配置先や層境界を決めるとき",
@@ -128,8 +129,8 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			en: "Standard Directory Structure & Layer Architecture",
 		},
 		description: {
-			ja: "Monorepo・Next.js SaaS・Workers/MCP・Rust CLI/Workspace の標準ディレクトリ構成、依存方向 DAG、doc/ 設計と図表正本ルール。",
-			en: "Canonical directory layouts for Monorepos, Next.js SaaS, Workers/MCP, and Rust CLIs/Workspaces, DAG boundaries, and doc/ structure.",
+			ja: "Monorepo・Next.js SaaS・Workers/MCP・Rust CLI/Workspace の標準ディレクトリ構成、依存方向 DAG、Jiku（.jiku）標準の doc/ 設計と図表正本ルール。",
+			en: "Canonical directory layouts for Monorepos, Next.js SaaS, Workers/MCP, and Rust CLIs/Workspaces, DAG boundaries, and Jiku (.jiku) doc/ structure.",
 		},
 		specKey: {
 			ja: "PB-STRUCTURE-JA",
@@ -248,7 +249,7 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 	{
 		topic: "documentation",
 		category: "rules",
-		tags: ["docs", "readme", "adr", "design-doc", "markdown", "drawio"],
+		tags: ["docs", "readme", "adr", "design-doc", "jiku", "markdown", "drawio"],
 		whenToUse: {
 			ja: "README・設計書・ADR・手順書などのドキュメント作成・更新時",
 			en: "When writing or updating READMEs, design docs, ADRs, or runbooks",
@@ -258,8 +259,8 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			en: "Documentation Guidelines",
 		},
 		description: {
-			ja: "結論ファースト・一次ソース明記・.drawio.svg 図表正本・README / 設計書 / ADR テンプレートと Markdown 記法ルール。",
-			en: "Conclusion-first principles, primary-source citations, .drawio.svg diagrams, and README / design-doc / ADR templates.",
+			ja: "結論ファースト・一次ソース明記・.drawio.svg 図表正本・AGENTS.md/README は Markdown、doc/ 配下は Jiku（.jiku）で書くテンプレートと記法ルール。",
+			en: "Conclusion-first principles, primary-source citations, .drawio.svg diagrams, Markdown root entrypoints vs Jiku (.jiku) doc/ templates and rules.",
 		},
 		specKey: {
 			ja: "RULE-DOC-JA",

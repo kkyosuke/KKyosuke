@@ -66,8 +66,8 @@ body = """markdown
 - **受け入れ条件（DoD）**: 何が確認できれば完了かを具体的なケースで列挙する。
 - **権限・認可マトリクス**: 操作ごとに「誰が」「どの範囲（組織・プロジェクト・所有者）のデータに」「何ができるか」を整理し、一覧・詳細・更新・削除・一括処理など別入口も含めて漏れを確認する。
 - **仕様書の正本方針**:
-  - **リポジトリ完結型**: コードと同じ PR で `doc/specs/` 等の仕様正本を先に更新する。
-  - **外部仕様プラットフォーム型（ADeT X 等）**: リポジトリに仕様 Markdown を複製せず、外部側の変更要求（MCP / CLI）で仕様を更新し、PR 本文に変更要求や課題 ID を紐づける。
+  - **リポジトリ完結型**: コードと同じ PR で `doc/specs/*.jiku` 等の仕様正本を先に更新する。
+  - **外部仕様プラットフォーム型（ADeT X 等）**: リポジトリに仕様ファイル（Markdown / Jiku）を複製せず、外部側の変更要求（MCP / CLI）で仕様を更新し、PR 本文に変更要求や課題 ID を紐づける。
 
 ### Step 2: 設計と層境界・互換性の確認
 
@@ -144,17 +144,17 @@ display.menu_group = "テンプレート"
 
 [tab] "AGENTS.md（標準）"
 language = markdown
-caption = "ルートに 5〜15 行の薄い入口だけを置き、ルールの正本は doc/ へ委譲する。"
+caption = "ルートに 5〜15 行の薄い Markdown 入口だけを置き、doc/ 配下の Jiku（.jiku）正本へ委譲する。"
 code = """markdown
 # 開発時の入口
 
-作業を始める前に、以下の正本ドキュメントを確認し、従ってください。
+作業を始める前に、以下の正本ドキュメント（Jiku）を確認し、従ってください。
 各ルールの詳細はリンク先を正本とし、このファイルには重複記載しません。
 
-- 開発ルール・進め方: [doc/guides/development.md](doc/guides/development.md)
-- アーキテクチャ・配置規則: [doc/architecture/overview.md](doc/architecture/overview.md)
-- テスト・品質ゲート: [doc/guides/testing.md](doc/guides/testing.md)
-- ドキュメント一覧: [doc/README.md](doc/README.md)
+- 開発ルール・進め方: [doc/guides/development.jiku](doc/guides/development.jiku)
+- アーキテクチャ・配置規則: [doc/architecture/overview.jiku](doc/architecture/overview.jiku)
+- テスト・品質ゲート: [doc/guides/testing.jiku](doc/guides/testing.jiku)
+- ドキュメント一覧: [doc/index.jiku](doc/index.jiku)
 
 ## 最優先の制約
 - 横断ドキュメントを日常の小さな変更でむやみに更新しない。
@@ -170,7 +170,7 @@ code = """markdown
 このリポジトリでは次の手順書・規約を正本とします。要点をここへ複製しないでください。
 
 @.agents/workflow.md
-@doc/guides/development.md
+@doc/guides/development.jiku
 """
 
 [[links #related]] "関連ドキュメント"

@@ -70,7 +70,7 @@ function registerBootstrapProjectPrompt(server: McpServer): void {
 		{
 			title: "Bootstrap Project (kyosuke Standard Structure)",
 			description:
-				"Scaffold a new repository or service strictly following kyosuke's standard directory structure, thin AGENTS.md, doc/ layout, architecture guard tests, and CI/CD baseline.",
+				"Scaffold a new repository or service strictly following kyosuke's standard directory structure, thin Markdown AGENTS.md, Jiku (.jiku) doc/ layout, architecture guard tests, and CI/CD baseline.",
 			argsSchema: {
 				projectName: z.string().describe("作成するプロジェクト / リポジトリ名"),
 				projectType: projectTypeSchema,
@@ -99,7 +99,7 @@ function registerBootstrapProjectPrompt(server: McpServer): void {
 				targetLang === "en"
 					? [
 							`Bootstrap the new project \`${projectName}\` strictly following kyosuke's \`${resolvedType}\` blueprint and development workflow below.`,
-							"- Create the exact directory layout, thin `AGENTS.md`, `doc/README.md` + lifecycle doc folders, pinned toolchain configs, and an initial architecture boundary guard test.",
+							"- Create the exact directory layout, thin Markdown `AGENTS.md` & `README.md`, Jiku (`.jiku`) lifecycle docs (`doc/index.jiku` and lifecycle folders, or `document/*.jiku` / `docs/*.jiku` per blueprint) with Jiku lint/`spec://` CI checks, pinned toolchain configs, and an initial architecture boundary guard test.",
 							"- Never introduce `Util`/`Utils` directories or premature shared abstractions.",
 							"- Present the proposed file tree and initial verification commands before/while scaffolding.",
 							summarySection,
@@ -110,7 +110,7 @@ function registerBootstrapProjectPrompt(server: McpServer): void {
 						].join("\n")
 					: [
 							`以下の kyosuke 標準ブループリント（\`${resolvedType}\`）と開発ワークフローに厳密に従って、新規プロジェクト \`${projectName}\` を立ち上げてください。`,
-							"- 標準ディレクトリ構成・薄い `AGENTS.md`・`doc/README.md` と目的別ディレクトリ・ツールチェーン固定設定・初期のアーキテクチャ依存境界テストまで揃えてください。",
+							"- 標準ディレクトリ構成・薄い Markdown の `AGENTS.md` / `README.md`・Jiku（`.jiku`）製の目的別ドキュメント（`doc/index.jiku` 等、ブループリント準拠）と Jiku lint/`spec://` 検証・ツールチェーン固定設定・初期のアーキテクチャ依存境界テストまで揃えてください。",
 							"- `Util`/`Utils` 命名や、利用先が 1 つしかない早すぎる共通化は避けてください。",
 							"- 作成するファイルツリーと初回検証コマンドを明示してください。",
 							summarySection,
@@ -480,6 +480,7 @@ function registerWriteDocPrompt(server: McpServer): void {
 				targetLang === "en"
 					? [
 							`Write a ${kind} strictly following kyosuke's Documentation Guidelines below.`,
+							"- Follow kyosuke's format split: author `readme` (and root `AGENTS.md`) in Markdown, and author `design-doc` and `adr` (`[[decision_record]]`) in Jiku (`.jiku`) by default unless the target repository requires otherwise.",
 							"- Lead with the conclusion/purpose, keep headings clean, include runnable examples, and cite primary sources where applicable.",
 							`\n## Topic\n${topic}`,
 							contextSection,
@@ -488,6 +489,7 @@ function registerWriteDocPrompt(server: McpServer): void {
 						].join("\n")
 					: [
 							`以下の kyosuke のドキュメントの書き方に従って、${kind} を作成してください。`,
+							"- 形式の使い分けに従ってください: `readme`（およびルート `AGENTS.md`）は Markdown、`design-doc` / `adr`（`[[decision_record]]`）は対象リポジトリに別規約がない限り Jiku（`.jiku`）で作成してください。",
 							"- 結論・目的を冒頭に置き、そのまま試せる具体例と一次ソースへの参照を明記してください。",
 							`\n## テーマ\n${topic}`,
 							contextSection,

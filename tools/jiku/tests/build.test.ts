@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { parseSpecJiku } from "@jiku-lang/jiku/spec-blocks";
+import { collectSpecLintWarnings } from "@jiku-lang/jiku/lint";
+import { formatSpecJiku, parseSpecJiku } from "@jiku-lang/jiku/spec-blocks";
 import {
 	buildAllArtifacts,
 	type McpGeneratedPayload,
@@ -91,6 +92,30 @@ describe("tools/jiku pre-render pipeline", () => {
 				expect(ALLOWED_PUBLIC_GITHUB_REPOS.has(repoSlug)).toBe(true);
 			}
 		}
+	});
+
+	test("embedded Jiku template examples in documentation.jiku parse cleanly in canonical Jiku format with zero lint warnings", async () => {
+		const mcpPayload = JSON.parse(
+			await readFile(OUTPUT_FILES.mcpDocsJson, "utf8"),
+		) as McpGeneratedPayload;
+
+		let verifiedTemplateCount = 0;
+		for (const lang of ["ja", "en"] as const) {
+			const doc = mcpPayload.guidelines[lang].documentation.json;
+			for (const block of doc.blocks) {
+				if (block.type !== "code_tabs") continue;
+				for (const tab of block.tabs) {
+					if (!tab.code.trimStart().startsWith("[spec ")) continue;
+					expect(tab.language).toBe("jiku");
+					const parsed = parseSpecJiku(tab.code);
+					expect(parsed.blocks.length).toBeGreaterThan(0);
+					expect(collectSpecLintWarnings(parsed)).toEqual([]);
+					expect(tab.code.trim()).toBe(formatSpecJiku(parsed).trim());
+					verifiedTemplateCount += 1;
+				}
+			}
+		}
+		expect(verifiedTemplateCount).toBe(4);
 	});
 
 	test("resolveWebLink resolves spec:// links and rejects unsafe URLs", () => {

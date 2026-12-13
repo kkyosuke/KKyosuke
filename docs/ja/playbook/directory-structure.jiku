@@ -43,13 +43,13 @@ language = text
 caption = "Hono（API Worker）＋ React/Vite（SPA）＋ Cloudflare Workers / D1 / R2 を中心とした最新標準構成。"
 code = """text
 <repo>/
-├── AGENTS.md                       # 薄い入口（5〜15行・doc/ へのポインタのみ）
-├── README.md                       # 概要と最短の起動手順
+├── AGENTS.md                       # 薄い入口（5〜15行・doc/*.jiku へのポインタのみ）
+├── README.md                       # 概要と最短の起動手順（GitHub 表示用 Markdown）
 ├── package.json                    # Bun Workspaces + catalog で共通依存を一元管理
 ├── bun.lock
 ├── bunfig.toml                     # preload による Bun バージョン検査等
 ├── biome.json                      # フォーマット・Lint（noRestrictedElements 等）
-├── tsconfig.json                   # strict + noUncheckedIndexedAccess
+├── tsconfig.json                   # strict + noUncheckedIndexedAccess + noUnused*
 ├── .nvmrc                          # Node.js バージョン SSOT
 ├── apps/
 │   ├── api/                        # Hono Worker API + DB schema/migrations + CLI
@@ -83,18 +83,18 @@ code = """text
 │   ├── browser/                    # 実 Chrome 回帰テスト＋CLS レイアウト検証
 │   └── mutation/                   # 標的ミューテーションテスト群
 ├── infra/                          # Pulumi（dev/stg/prd）+ YAML SSOT Wrangler + 必要に応じ本番 WAF Terraform
-├── tools/                          # リポジトリ横断の検証・生成・配備ツール
-├── doc/                            # 原則・全体像・構成・運用（ライフサイクル別）
-│   ├── README.md
-│   ├── guides/                     # development.md, ui-design.md, performance.md
-│   ├── architecture/               # data-model.md, screen-list.md, diagrams/*.drawio.svg
-│   ├── operations/                 # infrastructure.md, deployment-pipeline.md
-│   └── planning/                   # roadmap.md
+├── tools/                          # リポジトリ横断の検証・生成・配備ツール（jiku/ の .jiku 検証含む）
+├── doc/                            # Jiku (.jiku) 構造化ドキュメント正本（ライフサイクル別）
+│   ├── index.jiku                  # 全体目次・SSoT 配置表・spec:// ハブ
+│   ├── guides/                     # development.jiku, ui-design.jiku, performance.jiku
+│   ├── architecture/               # data-model.jiku, screen-list.jiku, diagrams/*.drawio.svg
+│   ├── operations/                 # infrastructure.jiku, deployment-pipeline.jiku
+│   └── planning/                   # roadmap.jiku
 └── .github/
     ├── pull_request_template.md
     ├── rulesets/                   # タグ保護ルールセット等の宣言管理
     ├── actions/                    # Composite Actions
-    └── workflows/                  # ci | PR - Check, ci | App - Check, deploy | ...
+    └── workflows/                  # ci | PR - Check, ci | App - Check, ci | Jiku Docs, deploy | ...
 """
 
 [tab] "2. Next.js SaaS"
@@ -103,6 +103,7 @@ caption = "Next.js App Router 採用の業務アプリ・SaaS。フレームワ�
 code = """text
 <repo>/
 ├── AGENTS.md
+├── README.md
 ├── src/
 │   ├── app/                        # Next.js App Router（URL 解釈・HTTP 入口のみ）
 │   │   ├── (authentication)/       # 未ログイン向けルートグループ
@@ -116,20 +117,20 @@ code = """text
 │   └── generated/                  # Prisma 等の生成物（手編集禁止）
 ├── __tests__/                      # 共用テスト資産（fixtures / support）※単体テストは実装隣接 *.test.ts(x)
 ├── e2e/                            # Playwright E2E テスト
-├── .config/                        # architecture.ts / tsconfig / 静的検証スクリプト＋自身のテスト
+├── .config/                        # architecture.ts / jiku-docs.test.ts / tsconfig / 静的検証スクリプト
 ├── prisma/                         # schema / migrations / typedSql / seed
 ├── infra/                          # Terraform / Pulumi
 ├── docker/                         # 役割別 Dockerfile
-└── doc/
-    ├── README.md
-    ├── rules/                      # develop.md, tests.md, document.md
+└── doc/                            # Jiku (.jiku) 構造化ドキュメント正本
+    ├── index.jiku                  # 全体目次・SSoT 配置表・spec:// ハブ
+    ├── rules/                      # develop.jiku, tests.jiku, document.jiku
     ├── spec/
-    │   ├── application/            # 業務仕様・画面・権限
-    │   └── repository/             # アーキテクチャ・テスト基盤・CI・セキュリティ
-    ├── develop/                    # setup.md, 移行計画
-    ├── decisions/                  # ADR 群
-    ├── operations/                 # release.md, monitoring.md, batch/
-    └── reference/                  # 採用ライブラリ利用方針
+    │   ├── application/            # 業務仕様・画面・権限（*.jiku / permission_matrix）
+    │   └── repository/             # architecture.jiku, testing.jiku, ci.jiku, security.jiku
+    ├── develop/                    # setup.jiku, 移行計画
+    ├── decisions/                  # ADR 群（*.jiku / decision_record）
+    ├── operations/                 # release.jiku, monitoring.jiku, batch/（runbook）
+    └── reference/                  # 採用ライブラリ利用方針（*.jiku）
 """
 
 [tab] "3. Workers / MCP"
@@ -137,8 +138,12 @@ language = text
 caption = "個人サービスや軽量 API・MCP サーバー向けの 4 層構成（公開リポジトリ KKyosuke/service/* 型）。"
 code = """text
 <service>/
+├── AGENTS.md                       # 薄い入口（README.md / doc/index.jiku 参照）
+├── README.md
+├── doc/                            # Jiku (.jiku) 設計・運用正本（モノレポ時はルート docs/**/*.jiku）
+├── tools/jiku/                     # Jiku 検証＋ビルド時プリレンダリング
 ├── index.ts                        # Hono ルーティング・ミドルウェア・Worker export
-├── wrangler.toml                   # [[rules]] で .md / .css / .sh / .jiku 等を Text バンドル
+├── wrangler.toml                   # [[rules]] で .css / .txt / .sh 等を Text バンドル
 ├── biome.json
 ├── package.json
 ├── tsconfig.json
@@ -146,10 +151,11 @@ code = """text
 │   ├── config/                     # 定数・環境変数解決（Workers バインディング / ローカル吸収）
 │   ├── handlers/                   # HTTP リクエスト検証・レスポンス整形
 │   ├── mcp/ or services/           # ユースケース・MCP tools/prompts/resources/server
-│   ├── data/ or datasource/        # 静的ドキュメント読込・DB / KV / 外部 API 境界
-│   ├── lib/                        # 認証・変換など純粋な境界処理
-│   └── views/                      # HTML テンプレート・CSS アセット
-└── tests/                          # ユニット・統合・E2E テスト
+│   ├── data/ or datasource/        # プリレンダリング済み Jiku JSON・DB / KV / 外部 API 境界
+│   ├── generated/                  # tools/jiku 生成物（手編集禁止）
+│   ├── lib/                        # 認証・エスケープなど純粋な境界処理
+│   └── views/                      # HTML テンプレート・CSS アセット（jiku-bridge.css 含む）
+└── tests/                          # ユニット・アーキテクチャ・シナリオ・E2E テスト
 """
 
 [tab] "4A. Rust CLI (小型)"
@@ -169,7 +175,7 @@ code = """text
 │   ├── check.sh                    # ローカル・CI・リリース共通の単一検証スクリプト
 │   ├── run-dev.sh                  # HOME / 設定を .cache/dev/ へ隔離
 │   └── tests/                      # スクリプト自身の自動テスト
-└── docs/                           # 詳細コマンドガイド（README は全体像とクイックスタート）
+└── docs/                           # Jiku (.jiku) 詳細コマンドガイド（README は全体像とクイックスタート）
 """
 
 [tab] "4B. Rust Workspace (大規模)"
@@ -195,10 +201,10 @@ code = """text
 │   ├── architecture.rs             # syn AST によるクレート・層境界・heavy E2E 検査
 │   └── support/                    # 隔離 fixture・プロセス回収ヘルパー
 ├── scripts/                        # coverage.sh / mutants.sh / recommend-tests.sh / ci/*
-└── document/
-    ├── README.md
-    ├── 01-overview.md .. NN-*.md   # 現在ビルドで動く仕様のみを記載する正本群
-    └── proposals/                  # 設計履歴・採用理由（Status / Baseline 明記）
+└── document/                       # Jiku (.jiku) 仕様正本（現在ビルド準拠）
+    ├── index.jiku                  # 全体目次・spec:// ハブ
+    ├── 01-overview.jiku .. 06-conventions.jiku  # 現在ビルドで動く仕様のみを記載する正本群
+    └── proposals/                  # 設計履歴・採用理由（*.jiku / decision_record・Status / Baseline 明記）
 """
 
 [tab] "5. TS Library / DSL"
@@ -206,8 +212,8 @@ language = text
 caption = "複数プロダクトから参照する DSL・パーサー・共通 SDK 向けのゼロ依存コア 4 層構成。"
 code = """text
 <repo>/
+├── AGENTS.md                       # 薄い入口（docs/index.jiku・spec/ 参照）
 ├── README.md / README.jp.md / README.en.md
-├── ARCHITECTURE.jp.md / ARCHITECTURE.en.md
 ├── package.json                    # 細粒度 exports + sideEffects: false + pinned bun
 ├── bun.lock
 ├── tsconfig.json                   # strict + noUncheckedIndexedAccess + noUnused*
@@ -216,17 +222,19 @@ code = """text
 │   ├── specs/                      # Layer 2-3: プロトコル・相互独立パック・マニフェスト合成
 │   ├── tools/                      # Layer 4: CLI（fmt / lint / convert / lsp）
 │   └── renderer/                   # Layer 4: SSR / DOM レンダラー・図表レンダラー
-├── spec/                           # 言語中立な規範仕様書（正本 + 参考訳 + 自動生成入口）
-│   ├── grammar.jp.md / layers.jp.md / governance.jp.md / rationale.jp.md
+├── spec/                           # 規範仕様書（*.jiku 標準。DSL 自身の自己ブートストラップ時のみ *.md）
+│   ├── grammar.jiku / layers.jiku / governance.jiku / rationale.jiku
 │   ├── document.schema.json        # スキーマ定義からの自動生成物
 │   └── conformance/                # 層別の言語非依存適合テスト（JSON）
-├── docs/
-│   └── layer-review-guide.jp.md    # 人と AI 共通の PR レイヤー判定ガイド
+├── docs/                           # Jiku (.jiku) 構造化開発・レビューガイド
+│   ├── index.jiku                  # 全体目次・spec:// ハブ
+│   ├── architecture.jiku           # 層設計・依存 DAG・公開面方針
+│   └── layer-review-guide.jiku     # 人と AI 共通の PR レイヤー判定ガイド
 ├── test/
 │   ├── code-health.test.ts         # 全ファイル層分類・DAG・循環ゼロ・未使用 export 禁止
 │   ├── boundaries.test.ts          # core/ 等の外部依存ゼロを Bun.Transpiler で検証
 │   ├── layer-guards.test.ts        # 構文凍結・マニフェスト一致・閉構造検査
-│   ├── spec-docs.test.ts           # 規範文書の実装語禁止・リンク・診断コード双方向網羅
+│   ├── spec-docs.test.ts           # Jiku 構文/Lint/spec:// 参照・規範純度・診断コード双方向網羅
 │   └── mutation.test.ts            # ミュータント対象コード喪失検知
 ├── scripts/
 │   ├── mutation.ts                 # 自前ミューテーションランナー（0 survived 強制）
@@ -285,24 +293,26 @@ body = """markdown
 - 仕様改訂は「規範文案・適合テスト・参照実装・CHANGELOG」を 1 PR に同時採択する。
 """
 
-[[table #doc-layout]] "doc/ ディレクトリ設計と SSoT 運用"
+[[table #doc-layout]] "doc/ ディレクトリ設計と Jiku (.jiku) SSoT 運用"
 display.menu_group = "doc/ 設計"
-caption = "ドキュメントは「書く人」ではなく「読む目的と更新頻度」で分類し、正本パス一覧を doc/README.md に集約する。"
-| "ディレクトリ" | "格納する内容" | "更新頻度" |
+caption = "ルート AGENTS.md / README.md のみ Markdown とし、doc/ 配下の構造化ドキュメントは Jiku (.jiku / @jiku-lang/jiku) を標準正本とする。読む目的と更新頻度で分類し、正本パス一覧を doc/index.jiku に集約する。"
+| "ディレクトリ / ファイル" | "格納する内容（Jiku 推奨ブロック）" | "更新頻度" |
 | --- | --- | --- |
-| "`doc/guides/`（または `doc/rules/`）" | "開発手順・規約・UI 設計・性能・テスト基準" | "極低（原則変更時のみ）" |
-| "`doc/architecture/`（または `doc/spec/repository/`）" | "データモデル・画面一覧・画面遷移・構成図・依存ルール" | "低（構造変更時のみ）" |
-| "`doc/decisions/`（または `document/proposals/`）" | "ADR・技術選定の代替案とトレードオフ・見直し条件" | "意思決定時" |
-| "`doc/operations/`" | "インフラ構成・配備パイプライン・リリース・監視・障害対応" | "運用変更時" |
-| "`doc/specs/`（リポジトリ完結型のみ）" | "個別機能仕様・受け入れ条件（外部管理時は置かない）" | "機能変更時" |
-| "`doc/planning/`" | "ロードマップ・完了実績・拡張候補" | "マイルストーン変更時" |
+| "`doc/index.jiku`" | "全体目次・SSoT 配置表・各文書への `spec://` ハブ（`table` / `links`）" | "極低（構成変更時のみ）" |
+| "`doc/guides/*.jiku`（または `doc/rules/*.jiku`）" | "開発手順・規約・UI 設計・性能・テスト基準（`compare` / `checklist`）" | "極低（原則変更時のみ）" |
+| "`doc/architecture/*.jiku`（または `doc/spec/repository/*.jiku`）" | "データモデル・画面一覧・画面遷移・構成図・依存ルール（`diagram` / `table`）" | "低（構造変更時のみ）" |
+| "`doc/decisions/*.jiku`（または `document/proposals/*.jiku`）" | "ADR・技術選定の代替案とトレードオフ・見直し条件（`decision_record`）" | "意思決定時" |
+| "`doc/operations/*.jiku`" | "インフラ構成・配備パイプライン・リリース・監視・障害対応（`runbook`）" | "運用変更時" |
+| "`doc/specs/*.jiku`（リポジトリ完結型のみ）" | "個別機能仕様・権限マトリクス・受け入れ条件（`permission_matrix` / `use_case`）" | "機能変更時" |
+| "`doc/planning/roadmap.jiku`" | "ロードマップ・完了実績・拡張候補" | "マイルストーン変更時" |
 
-[[callout #diagram-ssot]] "図表の正本ルールと記載原則"
+[[callout #diagram-ssot]] "Jiku 検証・図表の正本ルールと記載原則"
 display.menu_group = "doc/ 設計"
 tone = info
 body = """markdown
+- **Jiku 機械検証**: 新規プロジェクトの `doc/`（`document/` / `docs/`）は `@jiku-lang/jiku` で構文・Lint 警告ゼロ・`spec://` 相互参照切れゼロを CI で強制する（Web / MCP 配信時は `tools/jiku/` でビルド時プリレンダリング＋ドリフト検査）。
 - **構成図・ER 図・画面遷移図・インフラ図**: 編集データを内包した一体型 **`.drawio.svg`** を唯一正本とする（`.drawio` と `.svg` を分離しない）。
-- **簡易な処理フロー・依存方向・シーケンス**: テキスト中心のガイドでは ASCII 図または Mermaid（Jiku `diagram` ブロック等）を目的に応じて使い分ける。
+- **簡易な処理フロー・依存方向・シーケンス**: Jiku の `[[diagram]]`（Mermaid）または ASCII 図を目的に応じて使い分ける。
 - **記載＝実装済み**: 現行仕様書には未実装計画や進捗絵文字を混ぜず、未実装構想は `planning/` や `proposals/` へ分離する。
 """
 
