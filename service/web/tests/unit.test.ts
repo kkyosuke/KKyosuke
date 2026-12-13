@@ -38,6 +38,11 @@ import {
 	verifyTurnstileToken,
 } from "../src/lib/contact";
 import {
+	estimateReadingMetaFromHtml,
+	extractJikuSections,
+	formatArchitectureDiagram,
+} from "../src/lib/doc-index";
+import {
 	EXTERNAL_LINK_ATTRS,
 	escapeHtml,
 	renderExternalAttrs,
@@ -58,6 +63,7 @@ import {
 } from "../src/views/assets";
 import { extractDocumentTocItems } from "../src/views/doc-reader";
 import {
+	buildVimGrepEntries,
 	buildVimPaletteEntries,
 	renderVimPaletteHtml,
 } from "../src/views/vim-palette";
@@ -201,8 +207,97 @@ describe("Web unit: env, assets, and data lookups", () => {
 
 		const html = renderVimPaletteHtml();
 		expect(html).toContain('id="vim-palette-data"');
+		expect(html).toContain('id="vim-grep-data"');
+		expect(html).toContain('id="vim-search-bar"');
+		expect(html).toContain('id="vim-whichkey"');
+		expect(html).toContain('id="vim-flash-layer"');
+		expect(html).toContain('id="vim-showcmd"');
+		expect(html).toContain('id="vim-zen-exit"');
+		expect(html).toContain('id="vim-mode-grep"');
 		expect(html).toContain('"id":"product-usagi"');
 		expect(html).toContain('"id":"setup-neovim"');
+	});
+
+	test("doc-index formats architecture diagrams safely and extracts Jiku sections and reading metadata", () => {
+		const formatted = formatArchitectureDiagram(
+			"[Client <Browser>] ──▶ [Edge Worker] # SSoT & cache",
+		);
+		expect(formatted).toContain(
+			'<span class="arch-node">[Client &lt;Browser&gt;]</span>',
+		);
+		expect(formatted).toContain('<span class="arch-arrow">──▶</span>');
+		expect(formatted).toContain('<span class="arch-node">[Edge Worker]</span>');
+		expect(formatted).toContain(
+			'<span class="syn-cm"># SSoT &amp; cache</span>',
+		);
+
+		const workflowDoc = findGuidelineDoc("workflow");
+		expect(workflowDoc).toBeDefined();
+		if (workflowDoc) {
+			const jikuHtml = loadGuidelineHtml(workflowDoc, "ja");
+			const sections = extractJikuSections(jikuHtml);
+			expect(sections.length).toBeGreaterThanOrEqual(2);
+			expect(sections[0]?.id.length).toBeGreaterThan(0);
+			expect(sections[0]?.title.length).toBeGreaterThan(0);
+			expect(sections[0]?.snippet.length).toBeGreaterThan(0);
+
+			const readingMeta = estimateReadingMetaFromHtml(jikuHtml);
+			expect(readingMeta.sections).toBe(sections.length);
+			expect(readingMeta.minutes).toBeGreaterThanOrEqual(1);
+		}
+
+		const syntheticHtml = `<section id="sec-intro"><h2 class="section-heading"><span class="section-number">01</span>Intro &amp; Overview</h2><p>Hello <code>world</code> &amp; friends.</p></section>`;
+		const syntheticSections = extractJikuSections(syntheticHtml, 20);
+		expect(syntheticSections).toEqual([
+			{
+				id: "sec-intro",
+				num: "01",
+				title: "Intro & Overview",
+				snippet: "Hello world & frien…",
+			},
+		]);
+		expect(estimateReadingMetaFromHtml(syntheticHtml)).toEqual({
+			minutes: 1,
+			sections: 1,
+		});
+	});
+
+	test("buildVimGrepEntries indexes products, JA/EN guidelines, and setup guides from Jiku HTML SSoT", () => {
+		const grepEntries = buildVimGrepEntries();
+		expect(grepEntries.length).toBeGreaterThan(40);
+		expect(
+			grepEntries.some(
+				(entry) => entry.lang === "ja" && entry.href === "/products/adet-x",
+			),
+		).toBe(true);
+		expect(
+			grepEntries.some(
+				(entry) =>
+					entry.lang === "en" && entry.href === "/products/adet-x?lang=en",
+			),
+		).toBe(true);
+		expect(
+			grepEntries.some(
+				(entry) =>
+					entry.lang === "ja" &&
+					entry.badge === "Playbook" &&
+					entry.href.startsWith("/docs/ja/workflow#"),
+			),
+		).toBe(true);
+		expect(
+			grepEntries.some(
+				(entry) =>
+					entry.badge === "Setup" &&
+					entry.href.startsWith("/docs/setup/neovim#"),
+			),
+		).toBe(true);
+		for (const entry of grepEntries) {
+			expect(entry.path.length).toBeGreaterThan(0);
+			expect(entry.section.length).toBeGreaterThan(0);
+			expect(entry.title.length).toBeGreaterThan(0);
+			expect(entry.snippet.length).toBeGreaterThan(0);
+			expect(entry.href.startsWith("/")).toBe(true);
+		}
 	});
 
 	test("contact email constants and PROFILE contact channel stay in sync without placeholder text", () => {

@@ -1,7 +1,13 @@
-import type { LocalizedText } from "../../../shared/lang";
-import { GUIDELINE_CATALOG, SETUP_CATALOG } from "../data/docs";
+import type { LocalizedText, SupportedLang } from "../../../shared/lang";
+import {
+	GUIDELINE_CATALOG,
+	loadGuidelineHtml,
+	loadSetupHtml,
+	SETUP_CATALOG,
+} from "../data/docs";
 import { PRODUCTS } from "../data/products";
 import { PROFILE } from "../data/profile";
+import { extractJikuSections } from "../lib/doc-index";
 
 export interface VimPaletteEntry {
 	id: string;
@@ -14,6 +20,16 @@ export interface VimPaletteEntry {
 	docSlug?: string;
 	external?: boolean;
 	command?: string;
+}
+
+export interface VimGrepEntry {
+	lang?: SupportedLang;
+	path: string;
+	section: string;
+	badge: string;
+	title: string;
+	snippet: string;
+	href: string;
 }
 
 const CORE_PAGE_ENTRIES: readonly VimPaletteEntry[] = [
@@ -110,7 +126,7 @@ const EXTERNAL_ENTRIES: readonly VimPaletteEntry[] = [
 ];
 
 /**
- * Build the complete searchable index for the hidden `:` / `/` Vim palette
+ * Build the complete searchable index for the hidden `:` / `⌘K` Vim palette
  * directly from site data sources so links and summaries never drift.
  */
 export function buildVimPaletteEntries(): readonly VimPaletteEntry[] {
@@ -160,6 +176,67 @@ export function buildVimPaletteEntries(): readonly VimPaletteEntry[] {
 	];
 }
 
+/**
+ * Build a compact section-level Live Grep corpus directly from Jiku HTML SSoT and product data.
+ */
+export function buildVimGrepEntries(): readonly VimGrepEntry[] {
+	const corpus: VimGrepEntry[] = [];
+
+	for (const product of PRODUCTS) {
+		corpus.push({
+			lang: "ja",
+			path: `products/${product.slug}.md`,
+			section: "01",
+			badge: product.name,
+			title: `${product.name} — ${product.categoryLabel.ja}`,
+			snippet: `${product.tagline.ja} ${product.stack.join(" · ")}`,
+			href: `/products/${product.slug}`,
+		});
+		corpus.push({
+			lang: "en",
+			path: `products/${product.slug}.md`,
+			section: "01",
+			badge: product.name,
+			title: `${product.name} — ${product.categoryLabel.en}`,
+			snippet: `${product.tagline.en} ${product.stack.join(" · ")}`,
+			href: `/products/${product.slug}?lang=en`,
+		});
+	}
+
+	for (const doc of GUIDELINE_CATALOG) {
+		for (const lang of ["ja", "en"] as const) {
+			const sections = extractJikuSections(loadGuidelineHtml(doc, lang), 120);
+			for (const sec of sections) {
+				corpus.push({
+					lang,
+					path: doc.sourcePath[lang],
+					section: sec.num || sec.id,
+					badge: doc.category === "playbook" ? "Playbook" : "Docs",
+					title: `${doc.title[lang]} › ${sec.title}`,
+					snippet: sec.snippet || doc.description[lang],
+					href: `/docs/${lang}/${doc.topic}#${sec.id}`,
+				});
+			}
+		}
+	}
+
+	for (const setup of SETUP_CATALOG) {
+		const sections = extractJikuSections(loadSetupHtml(setup), 120);
+		for (const sec of sections.slice(0, 6)) {
+			corpus.push({
+				path: setup.sourcePath,
+				section: sec.num || sec.id,
+				badge: "Setup",
+				title: `${setup.title} › ${sec.title}`,
+				snippet: sec.snippet || setup.description.ja,
+				href: `/docs/setup/${setup.topic}#${sec.id}`,
+			});
+		}
+	}
+
+	return corpus;
+}
+
 function serializeJsonForScript(data: unknown): string {
 	return JSON.stringify(data)
 		.replace(/</g, "\\u003c")
@@ -168,10 +245,108 @@ function serializeJsonForScript(data: unknown): string {
 }
 
 const PALETTE_JSON = serializeJsonForScript(buildVimPaletteEntries());
+const GREP_JSON = serializeJsonForScript(buildVimGrepEntries());
+
+function renderInPageSearchHtml(): string {
+	return `
+	<div
+		id="vim-search-bar"
+		class="vim-search-bar"
+		role="search"
+		aria-label="In-page Vim search"
+		hidden
+	>
+		<div class="vim-search-row">
+			<span class="vim-search-sigil" aria-hidden="true">/</span>
+			<input
+				id="vim-search-input"
+				type="text"
+				class="vim-search-input"
+				autocomplete="off"
+				autocorrect="off"
+				autocapitalize="off"
+				spellcheck="false"
+				placeholder="ページ内検索 / Search in buffer..."
+				aria-label="Search text on this page"
+			/>
+			<span id="vim-search-count" class="vim-search-count">0/0</span>
+			<div class="vim-search-actions">
+				<button type="button" id="vim-search-prev" class="vim-search-btn" title="Previous match (N)" aria-label="Previous match">N ↑</button>
+				<button type="button" id="vim-search-next" class="vim-search-btn" title="Next match (n)" aria-label="Next match">n ↓</button>
+				<button type="button" id="vim-search-to-grep" class="vim-search-btn vim-search-btn-accent" title="Switch to Telescope Live Grep (Tab)">Tab ❯ grep</button>
+				<button type="button" id="vim-search-clear" class="vim-search-btn" title="Clear search (:noh / Esc)" aria-label="Clear search">Esc</button>
+			</div>
+		</div>
+		<div class="vim-search-foot" aria-hidden="true">
+			<span>
+				<span data-i18n="ja">incsearch + hlsearch · Enter 確定後 n / N でジャンプ</span>
+				<span data-i18n="en">incsearch + hlsearch · press Enter then n / N to jump</span>
+			</span>
+			<span>:noh</span>
+		</div>
+	</div>`;
+}
+
+function renderWhichKeyHtml(): string {
+	return `
+	<div
+		id="vim-whichkey"
+		class="vim-whichkey"
+		role="dialog"
+		aria-modal="false"
+		aria-labelledby="vim-whichkey-title"
+		hidden
+	>
+		<div class="vim-whichkey-head">
+			<span id="vim-whichkey-title" class="vim-whichkey-title">which-key.nvim · kyosuke.dev</span>
+			<button type="button" id="vim-whichkey-close" class="vim-palette-close" aria-label="Close shortcuts">Esc</button>
+		</div>
+		<div class="vim-whichkey-grid">
+			<div class="vim-whichkey-col">
+				<div class="vim-whichkey-group vim-whichkey-group-amber">Search &amp; Jump</div>
+				<button type="button" class="vim-whichkey-item" data-wk-action="inpage-search"><span class="vim-wk-key vim-wk-amber">/</span><span class="vim-wk-desc"><span data-i18n="ja">ページ内検索 (hlsearch)</span><span data-i18n="en">In-page search</span></span></button>
+				<button type="button" class="vim-whichkey-item" data-wk-action="find"><span class="vim-wk-key vim-wk-green">⌘K</span><span class="vim-wk-desc"><span data-i18n="ja">Telescope ファイル検索</span><span data-i18n="en">Telescope find files</span></span></button>
+				<button type="button" class="vim-whichkey-item" data-wk-action="grep"><span class="vim-wk-key vim-wk-green">:grep</span><span class="vim-wk-desc"><span data-i18n="ja">ドキュメント全文 Live Grep</span><span data-i18n="en">Live Grep docs &amp; products</span></span></button>
+				<button type="button" class="vim-whichkey-item" data-wk-action="flash"><span class="vim-wk-key vim-wk-amber">f</span><span class="vim-wk-desc"><span data-i18n="ja">Flash.nvim リンクジャンプ</span><span data-i18n="en">Flash.nvim link jump</span></span></button>
+			</div>
+			<div class="vim-whichkey-col">
+				<div class="vim-whichkey-group vim-whichkey-group-green">Pages &amp; Motion</div>
+				<button type="button" class="vim-whichkey-item" data-wk-action="nav-0"><span class="vim-wk-key vim-wk-green">0-4</span><span class="vim-wk-desc"><span data-i18n="ja">主要ページへ移動</span><span data-i18n="en">Switch main pages</span></span></button>
+				<button type="button" class="vim-whichkey-item" data-wk-action="top"><span class="vim-wk-key vim-wk-cyan">gg</span><span class="vim-wk-desc"><span data-i18n="ja">ページ先頭へスクロール</span><span data-i18n="en">Scroll to top of buffer</span></span></button>
+				<button type="button" class="vim-whichkey-item" data-wk-action="bottom"><span class="vim-wk-key vim-wk-cyan">G</span><span class="vim-wk-desc"><span data-i18n="ja">ページ末尾へスクロール</span><span data-i18n="en">Scroll to bottom of buffer</span></span></button>
+				<div class="vim-whichkey-item vim-whichkey-static"><span class="vim-wk-key vim-wk-cyan">j / k</span><span class="vim-wk-desc"><span data-i18n="ja">スクロール · ^d/^u</span><span data-i18n="en">Scroll · ^d/^u half-page</span></span></div>
+			</div>
+			<div class="vim-whichkey-col">
+				<div class="vim-whichkey-group vim-whichkey-group-cyan">Commands &amp; Modes</div>
+				<button type="button" class="vim-whichkey-item" data-wk-action="command"><span class="vim-wk-key vim-wk-amber">:</span><span class="vim-wk-desc"><span data-i18n="ja">Noice コマンドバー</span><span data-i18n="en">Noice command bar</span></span></button>
+				<button type="button" class="vim-whichkey-item" data-wk-action="theme"><span class="vim-wk-key vim-wk-amber">t</span><span class="vim-wk-desc"><span data-i18n="ja">テーマ切替（円形リビール）</span><span data-i18n="en">Theme Ripple toggle</span></span></button>
+				<button type="button" class="vim-whichkey-item" data-wk-action="zen"><span class="vim-wk-key vim-wk-green">:zen</span><span class="vim-wk-desc"><span data-i18n="ja">Zen 集中モード切替</span><span data-i18n="en">Toggle Zen reading mode</span></span></button>
+				<button type="button" class="vim-whichkey-item" data-wk-action="blame"><span class="vim-wk-key vim-wk-cyan">:blame</span><span class="vim-wk-desc"><span data-i18n="ja">インライン git blame 注釈</span><span data-i18n="en">Toggle inline git blame</span></span></button>
+			</div>
+		</div>
+	</div>`;
+}
+
+function renderFlashLayerHtml(): string {
+	return `
+	<div id="vim-flash-layer" class="vim-flash-layer" hidden>
+		<div class="vim-flash-backdrop" aria-hidden="true"></div>
+		<div class="vim-flash-banner" role="status" aria-live="polite">
+			<span class="vim-flash-title">FLASH.NVIM</span>
+			<span class="vim-flash-hint">
+				<span data-i18n="ja">ラベル文字を入力してジャンプ · Esc で解除</span>
+				<span data-i18n="en">Type highlighted key to jump · Esc to cancel</span>
+			</span>
+			<button type="button" id="vim-flash-cancel" class="vim-palette-close" aria-label="Cancel flash jump">Esc</button>
+		</div>
+		<div id="vim-flash-labels"></div>
+	</div>`;
+}
 
 /**
- * Render the hidden Noice `:` command bar, Telescope `/` fuzzy finder modal,
- * bottom-left Vim echo statusline toast, and embedded JSON index.
+ * Render the hidden Noice `:` command bar, Telescope fuzzy finder & Live Grep modal,
+ * in-page `/` search bar, Option A `which-key.nvim` dialog, `flash.nvim` jump layer,
+ * bottom-left Vim echo statusline toast, `showcmd` HUD, Zen exit button, and embedded JSON indices.
  */
 export function renderVimPaletteHtml(): string {
 	return `
@@ -179,6 +354,16 @@ export function renderVimPaletteHtml(): string {
 		<span class="vim-echo-prefix" aria-hidden="true">:</span>
 		<span id="vim-echo-text"></span>
 	</div>
+
+	<div id="vim-showcmd" class="vim-showcmd" aria-hidden="true" hidden></div>
+
+	<button type="button" id="vim-zen-exit" class="vim-zen-exit" hidden>
+		ZEN MODE · Esc / :zen
+	</button>
+
+	${renderInPageSearchHtml()}
+	${renderWhichKeyHtml()}
+	${renderFlashLayerHtml()}
 
 	<div
 		id="vim-palette-backdrop"
@@ -189,7 +374,7 @@ export function renderVimPaletteHtml(): string {
 		hidden
 	>
 		<div class="vim-palette-dialog" data-palette-mode="command">
-			<span id="vim-palette-title" class="sr-only">Neovim Command &amp; Fuzzy Finder</span>
+			<span id="vim-palette-title" class="sr-only">Neovim Command, Fuzzy Finder &amp; Live Grep</span>
 
 			<div class="vim-palette-top">
 				<div class="vim-palette-input-wrap">
@@ -202,14 +387,15 @@ export function renderVimPaletteHtml(): string {
 						autocorrect="off"
 						autocapitalize="off"
 						spellcheck="false"
-						placeholder="work, products, theme, lang..."
+						placeholder="work, products, theme, zen, blame..."
 						aria-label="Command or search query"
 					/>
 				</div>
 
 				<div class="vim-palette-modes" role="tablist" aria-label="Palette mode">
 					<button type="button" class="vim-palette-mode-btn" id="vim-mode-cmd" role="tab" aria-selected="true" data-switch-palette="command">: cmd</button>
-					<button type="button" class="vim-palette-mode-btn" id="vim-mode-find" role="tab" aria-selected="false" data-switch-palette="find">/ find</button>
+					<button type="button" class="vim-palette-mode-btn" id="vim-mode-find" role="tab" aria-selected="false" data-switch-palette="find">❯ files</button>
+					<button type="button" class="vim-palette-mode-btn" id="vim-mode-grep" role="tab" aria-selected="false" data-switch-palette="grep">✱ grep</button>
 					<button type="button" class="vim-palette-close" id="vim-palette-close" aria-label="Close palette">Esc</button>
 				</div>
 			</div>
@@ -240,12 +426,13 @@ export function renderVimPaletteHtml(): string {
 				<div class="vim-palette-keys" aria-hidden="true">
 					<span><kbd>↑</kbd><kbd>↓</kbd> move</span>
 					<span><kbd>↵</kbd> open</span>
-					<span><kbd>Tab</kbd> switch</span>
+					<span><kbd>Tab</kbd> mode</span>
 					<span><kbd>Esc</kbd> close</span>
 				</div>
 			</div>
 		</div>
 	</div>
 
-	<script type="application/json" id="vim-palette-data">${PALETTE_JSON}</script>`;
+	<script type="application/json" id="vim-palette-data">${PALETTE_JSON}</script>
+	<script type="application/json" id="vim-grep-data">${GREP_JSON}</script>`;
 }

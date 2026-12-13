@@ -1,13 +1,18 @@
 /**
- * Modular client-side script generator for kyosuke.dev Terminal Craft & Vim motions.
+ * Modular client-side script generator for kyosuke.dev Terminal Craft & Neovim UX.
  *
  * Implements:
  * - 01: Smear Cursor Glide (header nav, Hero buffer tabs, /products filter bar)
- * - 02: Relative Line Number + Cursorline (Hero buffer & /products OSS list)
- * - 05: Yank Highlight (vim.highlight.on_yank) & bottom Vim echo toast
- * - 06: Hidden `:` Noice Command Bar & `/` Telescope Fuzzy Finder
- * - Plus existing theme/lang/mobile-nav/reveal/scroll statusline behaviors
+ * - 02: Relative Line Number + Cursorline + Interactive Hero Buffer focus (j/k/y/Enter)
+ * - 05: Yank Highlight (vim.highlight.on_yank) & bottom-left Vim echo toast (including Jiku code blocks)
+ * - 06: Noice ':' Command Bar, Telescope '⌘K' Fuzzy Finder (match highlight) & Live Grep
+ * - 08: In-Page Vim Search ('/' incsearch/hlsearch, n/N + Beacon, :noh)
+ * - 09: Option A 'which-key.nvim' ('?' header button / '?' key) & 'flash.nvim' ('f'/'s')
+ * - 10: Normal motions (j/k/gg/G/^d/^u) + showcmd HUD, Theme Ripple, Hairline Spotlight,
+ *       Reading Progress, Aerial Outline scroll spy, scroll-triggered command typing, :zen, :blame
  */
+
+import { CONTACT_EMAIL } from "../config/constants";
 
 function renderCoreHelpersJs(): string {
 	return `
@@ -15,9 +20,41 @@ function renderCoreHelpersJs(): string {
 			var shortcutRoutes = { "0": "/", "1": "/about", "2": "/products", "3": "/work", "4": "/docs" };
 			var smearUpdaters = [];
 			var echoTimer = null;
+			var showcmdTimer = null;
+			var statusMode = document.getElementById("status-mode");
+			var defaultModeLabel = statusMode ? (statusMode.textContent || "NORMAL") : "NORMAL";
 
 			function getCurrentLang() {
 				return document.documentElement.getAttribute("data-lang") === "en" ? "en" : "ja";
+			}
+
+			function escapeClientHtml(str) {
+				return String(str || "")
+					.replace(/&/g, "&amp;")
+					.replace(/</g, "&lt;")
+					.replace(/>/g, "&gt;")
+					.replace(/"/g, "&quot;");
+			}
+
+			function setStatusMode(label, modeAttr) {
+				if (!statusMode) return;
+				statusMode.textContent = label || defaultModeLabel;
+				if (modeAttr) {
+					statusMode.setAttribute("data-mode", modeAttr);
+				} else {
+					statusMode.removeAttribute("data-mode");
+				}
+			}
+
+			function flashShowCmd(keys) {
+				var hud = document.getElementById("vim-showcmd");
+				if (!hud || !keys) return;
+				hud.textContent = keys;
+				hud.removeAttribute("hidden");
+				clearTimeout(showcmdTimer);
+				showcmdTimer = setTimeout(function () {
+					hud.setAttribute("hidden", "");
+				}, 950);
 			}
 
 			function showVimEcho(message, isError) {
@@ -38,7 +75,7 @@ function renderCoreHelpersJs(): string {
 							toast.setAttribute("hidden", "");
 						}
 					}, 200);
-				}, 2200);
+				}, 2300);
 			}
 
 			function syncAllSmearTracks() {
@@ -67,20 +104,44 @@ function renderCoreHelpersJs(): string {
 				requestAnimationFrame(syncAllSmearTracks);
 			}
 
-			function setTheme(next, announce) {
+			function setTheme(next, announce, originX, originY) {
 				var resolved = next === "light" ? "light" : "dark";
-				document.documentElement.setAttribute("data-theme", resolved);
-				try {
-					localStorage.setItem("kyosuke-theme", resolved);
-				} catch (_) {}
+				var apply = function () {
+					document.documentElement.setAttribute("data-theme", resolved);
+					try {
+						localStorage.setItem("kyosuke-theme", resolved);
+					} catch (_) {}
+				};
+
+				if (document.startViewTransition && !prefersReducedMotion) {
+					var x = typeof originX === "number" ? originX : window.innerWidth * 0.5;
+					var y = typeof originY === "number" ? originY : window.innerHeight * 0.5;
+					var maxR = Math.hypot(
+						Math.max(x, window.innerWidth - x),
+						Math.max(y, window.innerHeight - y)
+					);
+					document.documentElement.style.setProperty("--ripple-x", x.toFixed(1) + "px");
+					document.documentElement.style.setProperty("--ripple-y", y.toFixed(1) + "px");
+					document.documentElement.style.setProperty("--ripple-r", Math.ceil(maxR) + "px");
+					document.documentElement.setAttribute("data-transition", "theme");
+					var vt = document.startViewTransition(apply);
+					if (vt && vt.finished) {
+						vt.finished.finally(function () {
+							document.documentElement.removeAttribute("data-transition");
+						});
+					}
+				} else {
+					apply();
+				}
+
 				if (announce) {
 					showVimEcho("colorscheme = " + (resolved === "dark" ? "graphite-dark" : "terminal-paper"));
 				}
 			}
 
-			function toggleTheme(announce) {
+			function toggleTheme(announce, originX, originY) {
 				var current = document.documentElement.getAttribute("data-theme") || "dark";
-				setTheme(current === "dark" ? "light" : "dark", announce);
+				setTheme(current === "dark" ? "light" : "dark", announce, originX, originY);
 			}
 
 			function switchLanguage(nextLang, announce) {
@@ -98,6 +159,29 @@ function renderCoreHelpersJs(): string {
 				if (announce) {
 					showVimEcho("locale = " + targetLang);
 				}
+			}
+
+			function toggleZenMode(forceState) {
+				var next = typeof forceState === "boolean"
+					? forceState
+					: !document.documentElement.classList.contains("is-zen");
+				document.documentElement.classList.toggle("is-zen", next);
+				var exitBtn = document.getElementById("vim-zen-exit");
+				if (exitBtn) {
+					if (next) exitBtn.removeAttribute("hidden");
+					else exitBtn.setAttribute("hidden", "");
+				}
+				setStatusMode(next ? "ZEN" : defaultModeLabel, next ? "zen" : "");
+				showVimEcho(next ? "zen-mode enabled (Esc / :zen)" : "zen-mode disabled");
+				requestAnimationFrame(syncAllSmearTracks);
+			}
+
+			function toggleBlameMode(forceState) {
+				var next = typeof forceState === "boolean"
+					? forceState
+					: !document.documentElement.classList.contains("is-blame");
+				document.documentElement.classList.toggle("is-blame", next);
+				showVimEcho(next ? "git blame annotations: ON" : "git blame annotations: OFF");
 			}`;
 }
 
@@ -135,11 +219,8 @@ function renderSmearCursorJs(): string {
 						return;
 					}
 					var accent = options.getAccent ? options.getAccent(target) : "";
-					if (accent) {
-						indicator.setAttribute("data-accent", accent);
-					} else {
-						indicator.removeAttribute("data-accent");
-					}
+					if (accent) indicator.setAttribute("data-accent", accent);
+					else indicator.removeAttribute("data-accent");
 
 					if (!animate || prefersReducedMotion || lastLeft === null) {
 						indicator.classList.add("no-anim");
@@ -241,8 +322,22 @@ function renderSmearCursorJs(): string {
 
 function renderRelativeNumberJs(): string {
 	return `
-			// 02: Relative Line Number + Cursorline tracking for Hero buffers and OSS list
+			// 02: Relative Line Number + Cursorline + Interactive Hero Buffer focus (j/k/y/Enter)
 			var relBufferSyncs = [];
+			var heroBufferState = { focused: false, activePanel: null, controllers: [] };
+
+			function setHeroBufferFocus(focused) {
+				var termWin = document.querySelector("[data-interactive-buffer]");
+				if (!termWin) return;
+				heroBufferState.focused = Boolean(focused);
+				termWin.classList.toggle("is-buffer-focused", heroBufferState.focused);
+				if (heroBufferState.focused) {
+					setStatusMode("BUFFER", "buffer");
+				} else if (!document.documentElement.classList.contains("is-zen")) {
+					setStatusMode(defaultModeLabel, "");
+				}
+				relBufferSyncs.forEach(function (fn) { fn(); });
+			}
 
 			function initRelativeBuffer(panel) {
 				var rows = Array.from(panel.querySelectorAll(".buffer-line"));
@@ -278,22 +373,85 @@ function renderRelativeNumberJs(): string {
 					});
 
 					if (updateFooter && posEl && !panel.hasAttribute("hidden")) {
-						posEl.textContent = "Ln " + String(activeIdx + 1).padStart(2, "0") + " · relnum";
+						posEl.textContent = heroBufferState.focused
+							? "Ln " + String(activeIdx + 1).padStart(2, "0") + " · BUFFER (j/k · y · ↵ · Esc)"
+							: "Ln " + String(activeIdx + 1).padStart(2, "0") + " · relnum";
 					}
 				}
 
 				rows.forEach(function (row, i) {
 					row.addEventListener("mouseenter", function () { render(i, true); });
-					row.addEventListener("click", function () { render(i, true); });
+					row.addEventListener("click", function (e) {
+						render(i, true);
+						if (!e.target || !e.target.closest("a")) {
+							setHeroBufferFocus(true);
+						}
+					});
 				});
+
+				var controller = {
+					panel: panel,
+					move: function (delta) {
+						render(activeIdx + delta, true);
+					},
+					yankCurrent: function () {
+						var row = rows[activeIdx];
+						if (!row) return;
+						var text = row.getAttribute("data-yank") || (row.textContent || "").trim();
+						if (navigator.clipboard && navigator.clipboard.writeText) {
+							navigator.clipboard.writeText(text).catch(function () {});
+						}
+						triggerYankHighlight(row, text);
+						flashShowCmd("y");
+					},
+					openCurrent: function () {
+						var row = rows[activeIdx];
+						var link = row ? row.querySelector("a") : null;
+						if (link) {
+							link.click();
+						} else {
+							showVimEcho("No link on line " + (activeIdx + 1));
+						}
+					}
+				};
+				heroBufferState.controllers.push(controller);
 
 				var syncFn = function () {
 					if (!panel.hasAttribute("hidden")) {
+						heroBufferState.activePanel = controller;
 						render(activeIdx, true);
 					}
 				};
 				relBufferSyncs.push(syncFn);
 				requestAnimationFrame(syncFn);
+			}
+
+			function handleHeroBufferKey(key) {
+				if (!heroBufferState.focused || !heroBufferState.activePanel) return false;
+				var ctrl = heroBufferState.activePanel;
+				if (key === "j" || key === "ArrowDown") {
+					ctrl.move(1);
+					flashShowCmd("j");
+					return true;
+				}
+				if (key === "k" || key === "ArrowUp") {
+					ctrl.move(-1);
+					flashShowCmd("k");
+					return true;
+				}
+				if (key === "y") {
+					ctrl.yankCurrent();
+					return true;
+				}
+				if (key === "Enter") {
+					ctrl.openCurrent();
+					return true;
+				}
+				if (key === "Escape") {
+					setHeroBufferFocus(false);
+					return true;
+				}
+				return false;
 			}
 
 			function initRelativeProjectList() {
@@ -343,7 +501,7 @@ function renderRelativeNumberJs(): string {
 
 function renderYankFlashJs(): string {
 	return `
-			// 05: Yank Highlight (vim.highlight.on_yank) for contact copy & doc code blocks
+			// 05: Yank Highlight (vim.highlight.on_yank) for contact, MCP, architecture & Jiku code blocks
 			function triggerYankHighlight(targetEl, copiedText) {
 				if (targetEl) {
 					targetEl.classList.remove("is-yanked");
@@ -361,15 +519,18 @@ function renderYankFlashJs(): string {
 
 			function copyWithYankFeedback(btn, text, targetEl) {
 				if (!text) return;
-				var original = btn.textContent || "copy";
+				var original = btn ? (btn.textContent || "copy") : "copy";
 				function onSuccess() {
-					btn.textContent = "✓ yanked";
-					btn.classList.add("is-copied");
+					if (btn) {
+						btn.textContent = "✓ yanked";
+						btn.classList.add("is-copied");
+						setTimeout(function () {
+							btn.textContent = original;
+							btn.classList.remove("is-copied");
+						}, 1500);
+					}
 					triggerYankHighlight(targetEl, text);
-					setTimeout(function () {
-						btn.textContent = original;
-						btn.classList.remove("is-copied");
-					}, 1500);
+					flashShowCmd("yy");
 				}
 
 				if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -385,11 +546,14 @@ function renderYankFlashJs(): string {
 						var text = btn.getAttribute("data-copy-text") || "";
 						var card = btn.closest(".contact-card");
 						var mcpBox = btn.closest(".mcp-cmd-box");
+						var archPanel = btn.closest(".arch-panel");
 						var targetEl = card
 							? card.querySelector(".yank-target, .contact-value")
 							: mcpBox
 								? mcpBox.querySelector(".mcp-cmd-pre")
-								: null;
+								: archPanel
+									? archPanel.querySelector(".arch-pre")
+									: null;
 						copyWithYankFeedback(btn, text, targetEl);
 					});
 				});
@@ -426,10 +590,421 @@ function renderYankFlashJs(): string {
 			}`;
 }
 
+function renderInPageSearchJs(): string {
+	return `
+			// 08: In-Page Vim Search ('/' incsearch + hlsearch + n/N + Beacon + :noh)
+			function spawnBeacon(rect) {
+				if (!rect || (rect.width === 0 && rect.height === 0) || prefersReducedMotion) return;
+				var beacon = document.createElement("div");
+				beacon.className = "vim-beacon";
+				beacon.style.left = Math.max(0, rect.left - 4) + "px";
+				beacon.style.top = Math.max(0, rect.top - 3) + "px";
+				beacon.style.width = (rect.width + 8) + "px";
+				beacon.style.height = (rect.height + 6) + "px";
+				document.body.appendChild(beacon);
+				setTimeout(function () { beacon.remove(); }, 700);
+			}
+
+			function initInPageSearch(onSwitchToGrep) {
+				var bar = document.getElementById("vim-search-bar");
+				var input = document.getElementById("vim-search-input");
+				var countEl = document.getElementById("vim-search-count");
+				var prevBtn = document.getElementById("vim-search-prev");
+				var nextBtn = document.getElementById("vim-search-next");
+				var toGrepBtn = document.getElementById("vim-search-to-grep");
+				var clearBtn = document.getElementById("vim-search-clear");
+				if (!bar || !input || !countEl) return null;
+
+				var useCustomHighlight = typeof CSS !== "undefined" && "highlights" in CSS && typeof window.Highlight === "function";
+				var state = { open: false, openedAt: 0, query: "", ranges: [], marks: [], activeIdx: -1 };
+
+				function clearVisuals() {
+					if (useCustomHighlight) {
+						CSS.highlights.delete("vim-search-all");
+						CSS.highlights.delete("vim-search-active");
+					}
+					state.marks.forEach(function (mark) {
+						if (mark.parentNode) {
+							mark.replaceWith(document.createTextNode(mark.textContent || ""));
+						}
+					});
+					state.marks = [];
+					state.ranges = [];
+					state.activeIdx = -1;
+				}
+
+				function collectVisibleTextNodes(root) {
+					var nodes = [];
+					var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+						acceptNode: function (node) {
+							if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+							var p = node.parentElement;
+							if (!p) return NodeFilter.FILTER_REJECT;
+							var tag = p.tagName;
+							if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT") return NodeFilter.FILTER_REJECT;
+							if (p.closest("[hidden]") || p.closest(".sr-only")) return NodeFilter.FILTER_REJECT;
+							var cs = window.getComputedStyle(p);
+							if (cs.display === "none" || cs.visibility === "hidden") return NodeFilter.FILTER_REJECT;
+							return NodeFilter.FILTER_ACCEPT;
+						}
+					});
+					var cur;
+					while ((cur = walker.nextNode())) nodes.push(cur);
+					return nodes;
+				}
+
+				function getMatchCount() {
+					return useCustomHighlight ? state.ranges.length : state.marks.length;
+				}
+
+				function updateActive(shouldScroll) {
+					var total = getMatchCount();
+					if (total === 0) {
+						countEl.textContent = "0/0";
+						return;
+					}
+					var idx = ((state.activeIdx % total) + total) % total;
+					state.activeIdx = idx;
+					countEl.textContent = (idx + 1) + "/" + total;
+
+					var rect = null;
+					if (useCustomHighlight) {
+						var activeRange = state.ranges[idx];
+						CSS.highlights.set("vim-search-active", new window.Highlight(activeRange));
+						rect = activeRange.getBoundingClientRect();
+					} else {
+						state.marks.forEach(function (m, i) { m.classList.toggle("is-active", i === idx); });
+						rect = state.marks[idx].getBoundingClientRect();
+					}
+
+					if (shouldScroll && rect) {
+						var targetY = Math.max(0, window.scrollY + rect.top - window.innerHeight * 0.36);
+						window.scrollTo({ top: targetY, behavior: prefersReducedMotion ? "auto" : "smooth" });
+						setTimeout(function () {
+							var freshRect = useCustomHighlight
+								? state.ranges[idx].getBoundingClientRect()
+								: state.marks[idx].getBoundingClientRect();
+							spawnBeacon(freshRect);
+						}, prefersReducedMotion ? 10 : 250);
+					}
+				}
+
+				function run(query, shouldScroll) {
+					clearVisuals();
+					state.query = query;
+					var q = String(query || "").trim().toLowerCase();
+					if (!q) {
+						countEl.textContent = "0/0";
+						return;
+					}
+					var root = document.getElementById("main-content") || document.body;
+					var textNodes = collectVisibleTextNodes(root);
+
+					if (useCustomHighlight) {
+						var ranges = [];
+						textNodes.forEach(function (node) {
+							var text = node.nodeValue.toLowerCase();
+							var pos = 0;
+							while ((pos = text.indexOf(q, pos)) !== -1) {
+								var r = new Range();
+								r.setStart(node, pos);
+								r.setEnd(node, pos + q.length);
+								ranges.push(r);
+								pos += q.length;
+							}
+						});
+						state.ranges = ranges;
+						if (ranges.length > 0) {
+							CSS.highlights.set("vim-search-all", new window.Highlight(...ranges));
+							state.activeIdx = 0;
+							updateActive(shouldScroll);
+						} else {
+							countEl.textContent = "0/0";
+						}
+					} else {
+						var marks = [];
+						textNodes.forEach(function (node) {
+							var raw = node.nodeValue;
+							var lower = raw.toLowerCase();
+							if (lower.indexOf(q) === -1) return;
+							var frag = document.createDocumentFragment();
+							var last = 0;
+							var pos = 0;
+							while ((pos = lower.indexOf(q, pos)) !== -1) {
+								if (pos > last) frag.appendChild(document.createTextNode(raw.slice(last, pos)));
+								var mark = document.createElement("mark");
+								mark.className = "vim-hl";
+								mark.textContent = raw.slice(pos, pos + q.length);
+								frag.appendChild(mark);
+								marks.push(mark);
+								last = pos + q.length;
+								pos = last;
+							}
+							if (last < raw.length) frag.appendChild(document.createTextNode(raw.slice(last)));
+							node.parentNode.replaceChild(frag, node);
+						});
+						state.marks = marks;
+						if (marks.length > 0) {
+							state.activeIdx = 0;
+							updateActive(shouldScroll);
+						} else {
+							countEl.textContent = "0/0";
+						}
+					}
+				}
+
+				function step(delta) {
+					var total = getMatchCount();
+					if (total === 0) {
+						showVimEcho("E486: Pattern not found", true);
+						return;
+					}
+					state.activeIdx = (state.activeIdx + delta + total) % total;
+					updateActive(true);
+					flashShowCmd((delta > 0 ? "n " : "N ") + (state.activeIdx + 1) + "/" + total);
+				}
+
+				function open(initialQuery, autoConfirm) {
+					state.open = true;
+					state.openedAt = Date.now();
+					bar.removeAttribute("hidden");
+					setStatusMode("SEARCH", "search");
+					if (typeof initialQuery === "string") {
+						input.value = initialQuery;
+						run(initialQuery, true);
+					}
+					if (!autoConfirm) {
+						requestAnimationFrame(function () {
+							input.focus();
+							input.select();
+						});
+					}
+				}
+
+				function clear(announce) {
+					state.open = false;
+					state.query = "";
+					input.value = "";
+					bar.setAttribute("hidden", "");
+					clearVisuals();
+					setStatusMode(defaultModeLabel, "");
+					if (announce) showVimEcho("nohlsearch");
+				}
+
+				input.addEventListener("input", function () {
+					if (Date.now() - (state.openedAt || 0) < 120 && input.value === "/") {
+						input.value = "";
+					}
+					run(input.value, true);
+				});
+				input.addEventListener("keydown", function (e) {
+					if (e.key === "Escape") {
+						e.preventDefault();
+						clear(true);
+					} else if (e.key === "Enter") {
+						e.preventDefault();
+						input.blur();
+						var total = getMatchCount();
+						if (total > 0) {
+							showVimEcho("/" + input.value + " [" + (state.activeIdx + 1) + "/" + total + "] · n/N jump · :noh clear");
+						} else {
+							showVimEcho("E486: Pattern not found: " + input.value, true);
+						}
+					} else if (e.key === "Tab") {
+						e.preventDefault();
+						var q = input.value;
+						clear(false);
+						if (onSwitchToGrep) onSwitchToGrep(q);
+					}
+				});
+
+				if (prevBtn) prevBtn.addEventListener("click", function () { step(-1); });
+				if (nextBtn) nextBtn.addEventListener("click", function () { step(1); });
+				if (clearBtn) clearBtn.addEventListener("click", function () { clear(true); });
+				if (toGrepBtn) {
+					toGrepBtn.addEventListener("click", function () {
+						var q = input.value;
+						clear(false);
+						if (onSwitchToGrep) onSwitchToGrep(q);
+					});
+				}
+
+				// Auto-highlight when arriving from Telescope Live Grep (?q=...)
+				try {
+					var qParam = new URLSearchParams(window.location.search).get("q");
+					if (qParam) {
+						setTimeout(function () { open(qParam, true); }, 180);
+					}
+				} catch (_) {}
+
+				return {
+					isOpen: function () { return state.open; },
+					hasQuery: function () { return Boolean(state.query); },
+					open: open,
+					clear: clear,
+					step: step
+				};
+			}`;
+}
+
+function renderFlashAndWhichKeyJs(): string {
+	return `
+			// 09: Option A 'which-key.nvim' ('?' header button / '?') & 'flash.nvim' ('f'/'s')
+			function initFlashJump() {
+				var layer = document.getElementById("vim-flash-layer");
+				var labelsRoot = document.getElementById("vim-flash-labels");
+				var cancelBtn = document.getElementById("vim-flash-cancel");
+				if (!layer || !labelsRoot) return null;
+
+				var KEYS = "asdfjklghqweruiopzxcvbnm";
+				var state = { active: false, targets: [] };
+
+				function close() {
+					if (!state.active) return;
+					state.active = false;
+					state.targets = [];
+					labelsRoot.innerHTML = "";
+					layer.setAttribute("hidden", "");
+					setStatusMode(defaultModeLabel, "");
+				}
+
+				function activateTarget(el, key) {
+					var rect = el.getBoundingClientRect();
+					close();
+					spawnBeacon(rect);
+					flashShowCmd("f" + key);
+					if (el.tagName === "H2" || el.tagName === "H3" || el.tagName === "SECTION") {
+						el.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+						showVimEcho("flash → " + (el.textContent || "").trim().slice(0, 48));
+					} else {
+						el.focus();
+						el.click();
+					}
+				}
+
+				function open() {
+					var candidates = Array.from(
+						document.querySelectorAll("header a, header button, main a, main button, main section[id] h2")
+					).filter(function (el) {
+						if (el.closest("[hidden]") || el.closest(".sr-only")) return false;
+						var r = el.getBoundingClientRect();
+						return r.width > 8 && r.height > 8 && r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+					});
+
+					if (candidates.length === 0) {
+						showVimEcho("flash: no visible jump targets");
+						return;
+					}
+
+					state.active = true;
+					state.targets = [];
+					labelsRoot.innerHTML = "";
+
+					var count = Math.min(candidates.length, KEYS.length);
+					for (var i = 0; i < count; i++) {
+						(function (el, key) {
+							var r = el.getBoundingClientRect();
+							var badge = document.createElement("button");
+							badge.type = "button";
+							badge.className = "vim-flash-label";
+							badge.textContent = key;
+							badge.style.left = Math.min(window.innerWidth - 28, Math.max(6, r.left)) + "px";
+							badge.style.top = Math.min(window.innerHeight - 28, Math.max(6, r.top)) + "px";
+							badge.addEventListener("click", function () { activateTarget(el, key); });
+							labelsRoot.appendChild(badge);
+							state.targets.push({ key: key, el: el });
+						})(candidates[i], KEYS[i]);
+					}
+
+					layer.removeAttribute("hidden");
+					setStatusMode("FLASH", "flash");
+					flashShowCmd("f");
+				}
+
+				function handleKey(key) {
+					if (!state.active) return false;
+					if (key === "Escape") {
+						close();
+						return true;
+					}
+					var lower = String(key || "").toLowerCase();
+					var found = state.targets.find(function (t) { return t.key === lower; });
+					if (found) {
+						activateTarget(found.el, found.key);
+					}
+					return true;
+				}
+
+				if (cancelBtn) cancelBtn.addEventListener("click", close);
+
+				return {
+					isActive: function () { return state.active; },
+					open: open,
+					close: close,
+					handleKey: handleKey
+				};
+			}
+
+			function initWhichKey(dispatchAction) {
+				var panel = document.getElementById("vim-whichkey");
+				var closeBtn = document.getElementById("vim-whichkey-close");
+				var headerBtn = document.getElementById("which-key-toggle");
+				if (!panel) return null;
+
+				var openState = false;
+
+				function open() {
+					openState = true;
+					panel.removeAttribute("hidden");
+					panel.classList.remove("is-open");
+					void panel.offsetWidth;
+					panel.classList.add("is-open");
+					if (headerBtn) headerBtn.setAttribute("aria-expanded", "true");
+					setStatusMode("WHICH-KEY", "whichkey");
+					flashShowCmd("?");
+				}
+
+				function close() {
+					if (!openState) return;
+					openState = false;
+					panel.classList.remove("is-open");
+					panel.setAttribute("hidden", "");
+					if (headerBtn) headerBtn.setAttribute("aria-expanded", "false");
+					setStatusMode(defaultModeLabel, "");
+				}
+
+				function toggle() {
+					if (openState) close();
+					else open();
+				}
+
+				if (headerBtn) {
+					headerBtn.setAttribute("aria-expanded", "false");
+					headerBtn.addEventListener("click", toggle);
+				}
+				if (closeBtn) closeBtn.addEventListener("click", close);
+
+				panel.querySelectorAll("[data-wk-action]").forEach(function (btn) {
+					btn.addEventListener("click", function () {
+						var action = btn.getAttribute("data-wk-action");
+						close();
+						if (dispatchAction && action) dispatchAction(action);
+					});
+				});
+
+				return {
+					isOpen: function () { return openState; },
+					open: open,
+					close: close,
+					toggle: toggle
+				};
+			}`;
+}
+
 function renderPaletteJs(): string {
 	return `
-			// 06: Hidden Noice ':' Command Bar & Telescope '/' Fuzzy Finder
-			function initVimPalette() {
+			// 06: Noice ':' Command Bar, Telescope '⌘K' Fuzzy Finder & Live Grep
+			function initVimPalette(deps) {
 				var backdrop = document.getElementById("vim-palette-backdrop");
 				var dialog = backdrop ? backdrop.querySelector(".vim-palette-dialog") : null;
 				var input = document.getElementById("vim-palette-input");
@@ -441,18 +1016,16 @@ function renderPaletteJs(): string {
 				var countEl = document.getElementById("vim-palette-count");
 				var modeCmdBtn = document.getElementById("vim-mode-cmd");
 				var modeFindBtn = document.getElementById("vim-mode-find");
+				var modeGrepBtn = document.getElementById("vim-mode-grep");
 				var closeBtn = document.getElementById("vim-palette-close");
-				var statusMode = document.getElementById("status-mode");
 				var dataNode = document.getElementById("vim-palette-data");
+				var grepNode = document.getElementById("vim-grep-data");
 				if (!backdrop || !dialog || !input || !dataNode) return null;
 
-				var defaultModeLabel = statusMode ? (statusMode.textContent || "NORMAL") : "NORMAL";
 				var entries = [];
-				try {
-					entries = JSON.parse(dataNode.textContent || "[]");
-				} catch (_) {
-					entries = [];
-				}
+				var grepEntries = [];
+				try { entries = JSON.parse(dataNode.textContent || "[]"); } catch (_) { entries = []; }
+				try { grepEntries = grepNode ? JSON.parse(grepNode.textContent || "[]") : []; } catch (_) { grepEntries = []; }
 
 				var builtinCommands = [
 					{ name: "home", desc: { ja: "トップページへ移動", en: "Go to home page" }, run: function () { window.location.href = "/"; } },
@@ -460,18 +1033,28 @@ function renderPaletteJs(): string {
 					{ name: "products", desc: { ja: "サービス・制作物一覧", en: "Browse products & OSS" }, run: function () { window.location.href = "/products"; } },
 					{ name: "work", desc: { ja: "お仕事のご相談・メニュー", en: "Work with me & advisory" }, run: function () { window.location.href = "/work"; } },
 					{ name: "docs", desc: { ja: "開発規約・ドキュメント", en: "Engineering handbook & docs" }, run: function () { window.location.href = "/docs"; } },
-					{ name: "playbook", desc: { ja: "開発プレイブック・標準ディレクトリ構成", en: "Development playbook & directory blueprints" }, run: function () { window.location.href = "/docs#playbook"; } },
-					{ name: "theme", desc: { ja: "ダーク / ライトテーマ切替", en: "Toggle dark / light colorscheme" }, run: function () { toggleTheme(true); } },
+					{ name: "playbook", desc: { ja: "開発プレイブック・標準ディレクトリ構成", en: "Development playbook & blueprints" }, run: function () { window.location.href = "/docs#playbook"; } },
+					{ name: "find", desc: { ja: "Telescope ファイル検索を開く (⌘K)", en: "Open Telescope fuzzy finder (⌘K)" }, keepOpen: true, run: function () { setPaletteMode("find", ""); } },
+					{ name: "grep", desc: { ja: "Telescope 全文 Live Grep を開く", en: "Open Telescope Live Grep" }, keepOpen: true, run: function () { setPaletteMode("grep", ""); } },
+					{ name: "zen", desc: { ja: "Zen 集中モードを切替", en: "Toggle Zen reading mode" }, run: function () { toggleZenMode(); } },
+					{ name: "blame", desc: { ja: "インライン git blame 注釈を切替", en: "Toggle inline git blame annotations" }, run: function () { toggleBlameMode(); } },
+					{ name: "noh", desc: { ja: "ページ内検索ハイライトを解除", en: "Clear in-page search highlights" }, run: function () { if (deps.inPageSearch) deps.inPageSearch.clear(true); } },
+					{ name: "flash", desc: { ja: "Flash.nvim リンクジャンプを起動 (f)", en: "Launch Flash.nvim link jump (f)" }, run: function () { if (deps.flash) deps.flash.open(); } },
+					{ name: "help", desc: { ja: "which-key キーマップ一覧を開く (?)", en: "Open which-key shortcuts (?)" }, run: function () { if (deps.whichKey) deps.whichKey.open(); } },
+					{ name: "theme", desc: { ja: "ダーク / ライトテーマ切替（円形リビール）", en: "Toggle dark / light Theme Ripple" }, run: function () { toggleTheme(true); } },
 					{ name: "theme dark", desc: { ja: "Smoked Graphite Dark に切替", en: "Switch to Smoked Graphite Dark" }, run: function () { setTheme("dark", true); } },
 					{ name: "theme light", desc: { ja: "Warm Terminal Paper Light に切替", en: "Switch to Warm Terminal Paper" }, run: function () { setTheme("light", true); } },
 					{ name: "lang", desc: { ja: "日本語 / 英語を切替", en: "Toggle JA / EN locale" }, run: function () { switchLanguage(getCurrentLang() === "ja" ? "en" : "ja", true); } },
 					{ name: "lang ja", desc: { ja: "表示言語を日本語に変更", en: "Set locale to Japanese" }, run: function () { switchLanguage("ja", true); } },
 					{ name: "lang en", desc: { ja: "表示言語を英語に変更", en: "Set locale to English" }, run: function () { switchLanguage("en", true); } },
+					{ name: "copy email", desc: { ja: "連絡先メールアドレスを即 Yank", en: "Yank contact email immediately" }, run: function () { copyWithYankFeedback(null, ${JSON.stringify(CONTACT_EMAIL)}, null); } },
+					{ name: "copy mcp", desc: { ja: "Personal MCP ワンライナーを即 Yank", en: "Yank Personal MCP install command" }, run: function () { copyWithYankFeedback(null, "curl -fsSL https://mcp.kyosuke.dev/install.sh | sh", null); } },
 					{ name: "top", desc: { ja: "ページ先頭へスクロール (gg)", en: "Scroll to top of page (gg)" }, run: function () { window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" }); showVimEcho("top of buffer"); } },
 					{ name: "bottom", desc: { ja: "ページ末尾へスクロール (G)", en: "Scroll to bottom of page (G)" }, run: function () { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: prefersReducedMotion ? "auto" : "smooth" }); showVimEcho("bottom of buffer"); } },
-					{ name: "find", desc: { ja: "Telescope ファジー検索を開く (/)", en: "Switch to Telescope fuzzy finder (/)" }, keepOpen: true, run: function () { setPaletteMode("find", ""); } },
 					{ name: "mcp", desc: { ja: "mcp.kyosuke.dev を新しいタブで開く", en: "Open mcp.kyosuke.dev in new tab" }, run: function () { window.open("https://mcp.kyosuke.dev", "_blank", "noopener,noreferrer"); } },
-					{ name: "github", desc: { ja: "github.com/kkyosuke を開く", en: "Open github.com/kkyosuke" }, run: function () { window.open("https://github.com/kkyosuke", "_blank", "noopener,noreferrer"); } }
+					{ name: "github", desc: { ja: "github.com/kkyosuke を開く", en: "Open github.com/kkyosuke" }, run: function () { window.open("https://github.com/kkyosuke", "_blank", "noopener,noreferrer"); } },
+					{ name: "q", desc: { ja: "終了する…？", en: "Quit buffer...?" }, run: function () { showVimEcho("E37: No write since last change — try :work instead", true); } },
+					{ name: "wq", desc: { ja: "保存して終了…？", en: "Write and quit...?" }, run: function () { showVimEcho("Saved kyosuke.dev — stay and explore :products or :docs"); } }
 				];
 
 				entries.forEach(function (entry) {
@@ -487,66 +1070,90 @@ function renderPaletteJs(): string {
 				var state = { open: false, mode: "command", activeIndex: 0, items: [], lastFocus: null };
 
 				function resolveEntryHref(entry) {
-					if (entry.docSlug) {
-						return "/docs/" + getCurrentLang() + "/" + entry.docSlug;
-					}
+					if (entry.docSlug) return "/docs/" + getCurrentLang() + "/" + entry.docSlug;
 					return entry.href || "/";
 				}
 
-				function fuzzyScore(text, query) {
-					if (!query) return 1;
+				function fuzzyMatchPositions(text, query) {
+					if (!query) return { score: 1, positions: [] };
 					var t = text.toLowerCase();
 					var q = query.toLowerCase();
 					var subIdx = t.indexOf(q);
-					if (subIdx !== -1) return 100 - subIdx;
+					if (subIdx !== -1) {
+						var pos = [];
+						for (var k = 0; k < q.length; k++) pos.push(subIdx + k);
+						return { score: 110 - subIdx, positions: pos };
+					}
 					var ti = 0;
 					var score = 0;
+					var positions = [];
 					for (var qi = 0; qi < q.length; qi++) {
 						var found = t.indexOf(q[qi], ti);
-						if (found === -1) return 0;
+						if (found === -1) return { score: 0, positions: [] };
 						score += found === ti ? 4 : 1;
+						positions.push(found);
 						ti = found + 1;
 					}
-					return score;
+					return { score: score, positions: positions };
 				}
 
-				function setStatusBadge(mode) {
-					if (!statusMode) return;
-					if (mode === "command") {
-						statusMode.textContent = "COMMAND";
-						statusMode.setAttribute("data-mode", "command");
-					} else if (mode === "find") {
-						statusMode.textContent = "SEARCH";
-						statusMode.setAttribute("data-mode", "search");
-					} else {
-						statusMode.textContent = defaultModeLabel;
-						statusMode.removeAttribute("data-mode");
+				function highlightFuzzyHtml(text, positions) {
+					if (!positions || positions.length === 0) return escapeClientHtml(text);
+					var posSet = {};
+					positions.forEach(function (idx) { posSet[idx] = true; });
+					var out = "";
+					for (var i = 0; i < text.length; i++) {
+						var ch = escapeClientHtml(text.charAt(i));
+						out += posSet[i] ? '<mark class="vim-fuzzy-match">' + ch + "</mark>" : ch;
 					}
+					return out;
 				}
 
-				function renderPreview(entry) {
+				function highlightSubstringHtml(text, query) {
+					var safe = escapeClientHtml(text);
+					if (!query) return safe;
+					var escaped = query.replace(/[.*+?^$()|[\\]\\\\{}]/g, "\\\\$&");
+					return safe.replace(new RegExp("(" + escaped + ")", "gi"), '<mark class="vim-fuzzy-match">$1</mark>');
+				}
+
+				function renderPreview(item, query) {
 					var pathEl = document.getElementById("vim-preview-path");
 					var badgeEl = document.getElementById("vim-preview-badge");
 					var titleEl = document.getElementById("vim-preview-title");
 					var summaryEl = document.getElementById("vim-preview-summary");
 					var metaEl = document.getElementById("vim-preview-meta");
 					var lang = getCurrentLang();
-					if (!entry) {
+					if (!item) {
 						if (pathEl) pathEl.textContent = "no-match";
 						if (badgeEl) badgeEl.textContent = "0";
 						if (titleEl) titleEl.textContent = lang === "en" ? "No matching buffer" : "一致する項目がありません";
-						if (summaryEl) summaryEl.textContent = lang === "en" ? "Try another keyword (e.g. usagi, adet, work, commit)." : "別のキーワードで検索してください（例: usagi, adet, work, commit）。";
+						if (summaryEl) summaryEl.textContent = lang === "en" ? "Try another keyword (e.g. usagi, adet, SSoT, commit)." : "別のキーワードで検索してください（例: usagi, adet, SSoT, commit）。";
 						if (metaEl) metaEl.textContent = "";
 						return;
 					}
-					if (pathEl) pathEl.textContent = entry.path[lang] || entry.path.ja;
-					if (badgeEl) badgeEl.textContent = entry.badge[lang] || entry.badge.ja;
-					if (titleEl) titleEl.textContent = entry.title[lang] || entry.title.ja;
-					if (summaryEl) summaryEl.textContent = entry.summary[lang] || entry.summary.ja;
-					if (metaEl) metaEl.textContent = entry.meta || resolveEntryHref(entry);
+					if (state.mode === "grep") {
+						if (pathEl) pathEl.textContent = item.path + "#" + item.section;
+						if (badgeEl) badgeEl.textContent = item.badge;
+						if (titleEl) titleEl.textContent = item.title;
+						if (summaryEl) {
+							summaryEl.innerHTML =
+								'<span class="vim-grep-preview"><span class="vim-grep-ln">§' +
+								escapeClientHtml(item.section) +
+								" │ </span>" +
+								highlightSubstringHtml(item.snippet, query) +
+								"</span>";
+						}
+						if (metaEl) metaEl.textContent = lang === "en" ? "Enter to jump & highlight match" : "Enter で該当セクションへジャンプ＆ハイライト";
+						return;
+					}
+					if (pathEl) pathEl.textContent = item.path[lang] || item.path.ja;
+					if (badgeEl) badgeEl.textContent = item.badge[lang] || item.badge.ja;
+					if (titleEl) titleEl.innerHTML = highlightSubstringHtml(item.title[lang] || item.title.ja, query);
+					if (summaryEl) summaryEl.innerHTML = highlightSubstringHtml(item.summary[lang] || item.summary.ja, query);
+					if (metaEl) metaEl.textContent = item.meta || resolveEntryHref(item);
 				}
 
-				function buildPaletteItemButton(caretText, mainClass, mainText, rightClass, rightText, selected) {
+				function buildPaletteItemButton(caretText, mainClass, mainHtml, rightClass, rightText, selected) {
 					var btn = document.createElement("button");
 					btn.type = "button";
 					btn.className = "vim-palette-item" + (selected ? " is-selected" : "");
@@ -560,7 +1167,7 @@ function renderPaletteJs(): string {
 					caret.textContent = caretText;
 					var mainSpan = document.createElement("span");
 					mainSpan.className = mainClass;
-					mainSpan.textContent = mainText;
+					mainSpan.innerHTML = mainHtml;
 					mainWrap.appendChild(caret);
 					mainWrap.appendChild(mainSpan);
 
@@ -578,10 +1185,11 @@ function renderPaletteJs(): string {
 					var query = (input.value || "").trim();
 
 					if (state.mode === "command") {
+						var qCmd = query.replace(/^:/, "").toLowerCase();
 						var filteredCmds = builtinCommands.filter(function (c) {
-							if (!query) return true;
+							if (!qCmd) return true;
 							var desc = (c.desc[lang] || c.desc.ja || "").toLowerCase();
-							return c.name.indexOf(query.toLowerCase()) !== -1 || desc.indexOf(query.toLowerCase()) !== -1;
+							return c.name.indexOf(qCmd) !== -1 || desc.indexOf(qCmd) !== -1;
 						});
 						state.items = filteredCmds;
 						if (state.activeIndex >= filteredCmds.length) state.activeIndex = 0;
@@ -590,7 +1198,7 @@ function renderPaletteJs(): string {
 						if (filteredCmds.length === 0) {
 							var emptyLi = document.createElement("li");
 							emptyLi.className = "vim-palette-empty";
-							emptyLi.textContent = lang === "en" ? 'Press Enter to run ":' + query + '"' : 'Enter で ":' + query + '" を実行';
+							emptyLi.textContent = lang === "en" ? 'Press Enter to run ":' + qCmd + '"' : 'Enter で ":' + qCmd + '" を実行';
 							cmdList.appendChild(emptyLi);
 						} else {
 							filteredCmds.forEach(function (cmd, idx) {
@@ -599,7 +1207,7 @@ function renderPaletteJs(): string {
 								var btn = buildPaletteItemButton(
 									selected ? "▸" : " ",
 									"vim-item-cmd",
-									":" + cmd.name,
+									escapeClientHtml(":" + cmd.name),
 									"vim-item-meta",
 									cmd.desc[lang] || cmd.desc.ja,
 									selected
@@ -617,20 +1225,65 @@ function renderPaletteJs(): string {
 						return;
 					}
 
+					if (state.mode === "grep") {
+						var qGrep = query.toLowerCase();
+						var matched = grepEntries.filter(function (row) {
+							if (row.lang && row.lang !== lang) return false;
+							if (!qGrep) return true;
+							return (row.path + " " + row.title + " " + row.snippet).toLowerCase().indexOf(qGrep) !== -1;
+						}).slice(0, 40);
+
+						state.items = matched;
+						if (state.activeIndex >= matched.length) state.activeIndex = 0;
+						findList.innerHTML = "";
+
+						if (matched.length === 0) {
+							var emptyGrep = document.createElement("li");
+							emptyGrep.className = "vim-palette-empty";
+							emptyGrep.textContent = "No grep matches";
+							findList.appendChild(emptyGrep);
+							renderPreview(null, query);
+						} else {
+							matched.forEach(function (row, idx) {
+								var li = document.createElement("li");
+								var selected = idx === state.activeIndex;
+								var btn = buildPaletteItemButton(
+									selected ? "▸" : " ",
+									"vim-item-label",
+									escapeClientHtml(row.path) + '<span class="vim-grep-ln"> #' + escapeClientHtml(row.section) + "</span>",
+									"vim-item-badge",
+									row.badge,
+									selected
+								);
+								btn.addEventListener("mouseenter", function () {
+									state.activeIndex = idx;
+									updateSelectionHighlight(findList);
+									renderPreview(row, query);
+								});
+								btn.addEventListener("click", function () { openGrepEntry(row, query); });
+								li.appendChild(btn);
+								findList.appendChild(li);
+							});
+							renderPreview(matched[state.activeIndex], query);
+						}
+						if (countEl) countEl.textContent = matched.length + " grep matches";
+						return;
+					}
+
 					var scored = entries
 						.map(function (entry) {
+							var label = entry.path[lang] || entry.path.ja;
+							var mPath = fuzzyMatchPositions(label, query);
 							var haystack = [
-								entry.path.ja,
-								entry.path.en,
-								entry.title.ja,
-								entry.title.en,
-								entry.summary.ja,
-								entry.summary.en,
-								entry.badge.ja,
-								entry.badge.en,
+								entry.path.ja, entry.path.en,
+								entry.title.ja, entry.title.en,
+								entry.summary.ja, entry.summary.en,
+								entry.badge.ja, entry.badge.en,
 								entry.meta || ""
 							].join(" ");
-							return { entry: entry, score: fuzzyScore(haystack, query) };
+							var mAll = fuzzyMatchPositions(haystack, query);
+							var best = Math.max(mPath.score * 1.35, mAll.score);
+							return { entry: entry, score: best, pathPositions: mPath.score > 0 ? mPath.positions : [] };
 						})
 						.filter(function (row) { return row.score > 0; })
 						.sort(function (a, b) { return b.score - a.score; });
@@ -639,14 +1292,15 @@ function renderPaletteJs(): string {
 					if (state.activeIndex >= state.items.length) state.activeIndex = 0;
 
 					findList.innerHTML = "";
-					if (state.items.length === 0) {
+					if (scored.length === 0) {
 						var emptyFind = document.createElement("li");
 						emptyFind.className = "vim-palette-empty";
 						emptyFind.textContent = "No matches";
 						findList.appendChild(emptyFind);
-						renderPreview(null);
+						renderPreview(null, query);
 					} else {
-						state.items.forEach(function (entry, idx) {
+						scored.forEach(function (row, idx) {
+							var entry = row.entry;
 							var li = document.createElement("li");
 							var selected = idx === state.activeIndex;
 							var label = entry.path[lang] || entry.path.ja;
@@ -654,7 +1308,7 @@ function renderPaletteJs(): string {
 							var btn = buildPaletteItemButton(
 								selected ? "▸" : " ",
 								"vim-item-label",
-								label,
+								highlightFuzzyHtml(label, row.pathPositions),
 								"vim-item-badge",
 								badge,
 								selected
@@ -662,13 +1316,13 @@ function renderPaletteJs(): string {
 							btn.addEventListener("mouseenter", function () {
 								state.activeIndex = idx;
 								updateSelectionHighlight(findList);
-								renderPreview(entry);
+								renderPreview(entry, query);
 							});
 							btn.addEventListener("click", function () { openEntry(entry); });
 							li.appendChild(btn);
 							findList.appendChild(li);
 						});
-						renderPreview(state.items[state.activeIndex]);
+						renderPreview(state.items[state.activeIndex], query);
 					}
 					if (countEl) countEl.textContent = state.items.length + " / " + entries.length + " buffers";
 				}
@@ -697,6 +1351,19 @@ function renderPaletteJs(): string {
 					}
 				}
 
+				function openGrepEntry(row, query) {
+					closePalette();
+					var href = row.href || "/docs";
+					if (query) {
+						var hashIdx = href.indexOf("#");
+						var base = hashIdx >= 0 ? href.slice(0, hashIdx) : href;
+						var hash = hashIdx >= 0 ? href.slice(hashIdx) : "";
+						var sep = base.indexOf("?") >= 0 ? "&" : "?";
+						href = base + sep + "q=" + encodeURIComponent(query) + hash;
+					}
+					window.location.href = href;
+				}
+
 				function executeCommandItem(cmd) {
 					if (!cmd.keepOpen) closePalette();
 					cmd.run();
@@ -711,6 +1378,12 @@ function renderPaletteJs(): string {
 					if (normalized === "gg") normalized = "top";
 					if (normalized === "g") normalized = "bottom";
 					if (normalized === "/") normalized = "find";
+					if (normalized === "nohlsearch") normalized = "noh";
+					if (normalized === "q!" || normalized === "qa!") {
+						closePalette();
+						showVimEcho("E37: Even :q! cannot escape kyosuke.dev", true);
+						return;
+					}
 					if (shortcutRoutes[normalized]) {
 						closePalette();
 						window.location.href = shortcutRoutes[normalized];
@@ -730,17 +1403,20 @@ function renderPaletteJs(): string {
 				}
 
 				function setPaletteMode(mode, initialQuery) {
-					state.mode = mode === "find" ? "find" : "command";
+					state.mode = mode === "find" || mode === "grep" ? mode : "command";
 					state.activeIndex = 0;
 					dialog.setAttribute("data-palette-mode", state.mode);
-					sigil.textContent = state.mode === "command" ? ":" : "❯";
+					sigil.textContent = state.mode === "command" ? ":" : state.mode === "grep" ? "✱" : "❯";
 					var lang = getCurrentLang();
 					input.placeholder = state.mode === "command"
-						? (lang === "en" ? "work, products, theme, lang, top..." : "work, products, theme, lang, top...")
-						: (lang === "en" ? "Find pages, products, docs (usagi, adet, commit)..." : "ページ・制作物・規約を検索 (usagi, adet, commit...)");
+						? "work, products, theme, zen, blame, grep..."
+						: state.mode === "grep"
+							? (lang === "en" ? "Live Grep across docs & products (SSoT, Rust, MCP...)" : "ドキュメント・制作物を全文検索 (SSoT, Rust, MCP...)")
+							: (lang === "en" ? "Find pages, products, docs (usagi, adet, commit)..." : "ページ・制作物・規約を検索 (usagi, adet, commit...)");
 
 					if (modeCmdBtn) modeCmdBtn.setAttribute("aria-selected", String(state.mode === "command"));
 					if (modeFindBtn) modeFindBtn.setAttribute("aria-selected", String(state.mode === "find"));
+					if (modeGrepBtn) modeGrepBtn.setAttribute("aria-selected", String(state.mode === "grep"));
 
 					if (state.mode === "command") {
 						cmdBody.removeAttribute("hidden");
@@ -752,22 +1428,20 @@ function renderPaletteJs(): string {
 					if (typeof initialQuery === "string") {
 						input.value = initialQuery;
 					}
-					setStatusBadge(state.mode);
+					setStatusMode(state.mode === "command" ? "COMMAND" : "SEARCH", state.mode === "command" ? "command" : "search");
 					renderList();
 					input.focus();
 				}
 
-				function openPalette(mode) {
-					if (!state.open) {
-						state.lastFocus = document.activeElement;
-					}
+				function openPalette(mode, initialQuery) {
+					if (!state.open) state.lastFocus = document.activeElement;
 					state.open = true;
 					state.openedAt = Date.now();
 					backdrop.removeAttribute("hidden");
 					backdrop.classList.remove("is-open");
 					void backdrop.offsetWidth;
 					backdrop.classList.add("is-open");
-					setPaletteMode(mode, "");
+					setPaletteMode(mode, typeof initialQuery === "string" ? initialQuery : "");
 				}
 
 				function closePalette() {
@@ -775,7 +1449,7 @@ function renderPaletteJs(): string {
 					state.open = false;
 					backdrop.classList.remove("is-open");
 					backdrop.setAttribute("hidden", "");
-					setStatusBadge("default");
+					setStatusMode(defaultModeLabel, "");
 					if (state.lastFocus && typeof state.lastFocus.focus === "function") {
 						state.lastFocus.focus();
 					}
@@ -784,9 +1458,7 @@ function renderPaletteJs(): string {
 				input.addEventListener("input", function () {
 					if (Date.now() - (state.openedAt || 0) < 80) {
 						var trigger = state.mode === "command" ? ":" : "/";
-						if (input.value === trigger) {
-							input.value = "";
-						}
+						if (input.value === trigger) input.value = "";
 					}
 					state.activeIndex = 0;
 					renderList();
@@ -800,7 +1472,9 @@ function renderPaletteJs(): string {
 					}
 					if (e.key === "Tab") {
 						e.preventDefault();
-						setPaletteMode(state.mode === "command" ? "find" : "command", "");
+						var modes = ["command", "find", "grep"];
+						var nextMode = modes[(modes.indexOf(state.mode) + 1) % modes.length];
+						setPaletteMode(nextMode, "");
 						return;
 					}
 					if (e.key === "ArrowDown" || (e.ctrlKey && e.key === "n")) {
@@ -808,7 +1482,7 @@ function renderPaletteJs(): string {
 						if (state.items.length > 0) {
 							state.activeIndex = (state.activeIndex + 1) % state.items.length;
 							updateSelectionHighlight(state.mode === "command" ? cmdList : findList);
-							if (state.mode === "find") renderPreview(state.items[state.activeIndex]);
+							if (state.mode !== "command") renderPreview(state.items[state.activeIndex], input.value.trim());
 						}
 						return;
 					}
@@ -817,7 +1491,7 @@ function renderPaletteJs(): string {
 						if (state.items.length > 0) {
 							state.activeIndex = (state.activeIndex - 1 + state.items.length) % state.items.length;
 							updateSelectionHighlight(state.mode === "command" ? cmdList : findList);
-							if (state.mode === "find") renderPreview(state.items[state.activeIndex]);
+							if (state.mode !== "command") renderPreview(state.items[state.activeIndex], input.value.trim());
 						}
 						return;
 					}
@@ -825,6 +1499,8 @@ function renderPaletteJs(): string {
 						e.preventDefault();
 						if (state.mode === "command") {
 							runRawCommand(input.value);
+						} else if (state.mode === "grep" && state.items[state.activeIndex]) {
+							openGrepEntry(state.items[state.activeIndex], input.value.trim());
 						} else if (state.items[state.activeIndex]) {
 							openEntry(state.items[state.activeIndex]);
 						}
@@ -836,7 +1512,6 @@ function renderPaletteJs(): string {
 						setPaletteMode(btn.getAttribute("data-switch-palette"), "");
 					});
 				});
-
 				document.querySelectorAll("[data-open-palette]").forEach(function (btn) {
 					btn.addEventListener("click", function () {
 						openPalette(btn.getAttribute("data-open-palette"));
@@ -965,6 +1640,86 @@ function renderReaderTocJs(): string {
 			}`;
 }
 
+function renderPolishAnimationsJs(): string {
+	return `
+			// 10: Hairline Spotlight borders, scroll command typing, Aerial outline scroll spy
+			function initHairlineSpotlightCards() {
+				if (prefersReducedMotion) return;
+				var selector = ".product-card, .service-card, .doc-card, .setup-card, .pillar-card, .contact-card, .case-nav-link";
+				document.addEventListener("pointermove", function (e) {
+					var card = e.target && e.target.closest ? e.target.closest(selector) : null;
+					if (!card) return;
+					var rect = card.getBoundingClientRect();
+					card.style.setProperty("--mx", (e.clientX - rect.left).toFixed(1) + "px");
+					card.style.setProperty("--my", (e.clientY - rect.top).toFixed(1) + "px");
+				}, { passive: true });
+			}
+
+			function initScrollCommandTyping() {
+				if (prefersReducedMotion || !("IntersectionObserver" in window)) return;
+				var seen = new WeakSet();
+				var observer = new IntersectionObserver(function (entries) {
+					entries.forEach(function (entry) {
+						if (!entry.isIntersecting || seen.has(entry.target)) return;
+						seen.add(entry.target);
+						var el = entry.target;
+						var prefixEl = el.querySelector(".section-cmd-dim");
+						var prefixHtml = prefixEl ? prefixEl.outerHTML : "";
+						var rawText = (el.textContent || "").replace(/^\\$\\s*/, "").trim();
+						if (!rawText) return;
+						var idx = 0;
+						var textSpan = document.createElement("span");
+						el.innerHTML = prefixHtml + " ";
+						el.appendChild(textSpan);
+						var timer = setInterval(function () {
+							idx += 1;
+							textSpan.textContent = rawText.slice(0, idx);
+							if (idx >= rawText.length) clearInterval(timer);
+						}, 22);
+					});
+				}, { threshold: 0.35 });
+
+				document.querySelectorAll(".section-cmd").forEach(function (el) {
+					observer.observe(el);
+				});
+			}
+
+			function initOutlineScrollSpy() {
+				var links = Array.from(document.querySelectorAll(".outline-link"));
+				var smear = document.getElementById("outline-smear");
+				if (links.length === 0 || !smear) return function () {};
+
+				var targets = links
+					.map(function (link) {
+						var id = link.getAttribute("data-outline-id");
+						return { link: link, el: id ? document.getElementById(id) : null };
+					})
+					.filter(function (row) { return Boolean(row.el); });
+
+				function syncOutline() {
+					if (targets.length === 0) return;
+					var active = targets[0];
+					for (var i = 0; i < targets.length; i++) {
+						if (targets[i].el.getBoundingClientRect().top <= 130) {
+							active = targets[i];
+						}
+					}
+					links.forEach(function (link) {
+						var isCur = active && link === active.link;
+						link.classList.toggle("is-active", Boolean(isCur));
+						if (isCur) {
+							smear.style.height = link.offsetHeight + "px";
+							smear.style.transform = "translateY(" + link.offsetTop + "px)";
+							smear.classList.add("is-ready");
+						}
+					});
+				}
+
+				requestAnimationFrame(syncOutline);
+				return syncOutline;
+			}`;
+}
+
 function renderBootstrapJs(): string {
 	return `
 			var initialLang = document.documentElement.getAttribute("data-lang") || "ja";
@@ -979,7 +1734,15 @@ function renderBootstrapJs(): string {
 
 			var themeToggle = document.getElementById("theme-toggle");
 			if (themeToggle) {
-				themeToggle.addEventListener("click", function () { toggleTheme(true); });
+				themeToggle.addEventListener("click", function (e) {
+					var r = e.currentTarget.getBoundingClientRect();
+					toggleTheme(true, r.left + r.width * 0.5, r.top + r.height * 0.5);
+				});
+			}
+
+			var zenExitBtn = document.getElementById("vim-zen-exit");
+			if (zenExitBtn) {
+				zenExitBtn.addEventListener("click", function () { toggleZenMode(false); });
 			}
 
 			var readerToc = initReaderToc();
@@ -994,11 +1757,8 @@ function renderBootstrapJs(): string {
 						readerToc.close(false);
 					}
 					mobileBtn.setAttribute("aria-expanded", String(!expanded));
-					if (expanded) {
-						mobilePanel.setAttribute("hidden", "");
-					} else {
-						mobilePanel.removeAttribute("hidden");
-					}
+					if (expanded) mobilePanel.setAttribute("hidden", "");
+					else mobilePanel.removeAttribute("hidden");
 				});
 			}
 
@@ -1012,9 +1772,7 @@ function renderBootstrapJs(): string {
 					var typeInterval = setInterval(function () {
 						charIndex += 1;
 						typedTarget.textContent = fullCommand.slice(0, charIndex);
-						if (charIndex >= fullCommand.length) {
-							clearInterval(typeInterval);
-						}
+						if (charIndex >= fullCommand.length) clearInterval(typeInterval);
 					}, 38);
 				}
 			}
@@ -1039,14 +1797,20 @@ function renderBootstrapJs(): string {
 								panel.setAttribute("hidden", "");
 							}
 						});
-						if (cmdHint && typedTarget) {
-							typedTarget.textContent = cmdHint;
-						}
+						if (cmdHint && typedTarget) typedTarget.textContent = cmdHint;
 						requestAnimationFrame(function () {
 							relBufferSyncs.forEach(function (fn) { fn(); });
 						});
 					});
 				});
+			});
+
+			// Click outside Hero buffer releases Buffer Focus Mode
+			document.addEventListener("click", function (e) {
+				var termWin = document.querySelector("[data-interactive-buffer]");
+				if (heroBufferState.focused && termWin && !termWin.contains(e.target)) {
+					setHeroBufferFocus(false);
+				}
 			});
 
 			// Product group filter on /products
@@ -1061,11 +1825,8 @@ function renderBootstrapJs(): string {
 						});
 						targets.forEach(function (target) {
 							var value = target.getAttribute("data-filter-target");
-							if (selected === "all" || value === selected) {
-								target.removeAttribute("hidden");
-							} else {
-								target.setAttribute("hidden", "");
-							}
+							if (selected === "all" || value === selected) target.removeAttribute("hidden");
+							else target.setAttribute("hidden", "");
 						});
 					});
 				});
@@ -1082,57 +1843,116 @@ function renderBootstrapJs(): string {
 						}
 					});
 				}, { threshold: 0.04, rootMargin: "0px 0px -24px 0px" });
-				revealNodes.forEach(function (node) {
-					revealObserver.observe(node);
-				});
+				revealNodes.forEach(function (node) { revealObserver.observe(node); });
 			} else {
-				revealNodes.forEach(function (node) {
-					node.classList.add("is-visible");
-				});
+				revealNodes.forEach(function (node) { node.classList.add("is-visible"); });
 			}
 
-			// Scroll statusline percentage
+			// Scroll statusline percentage + 1.5px reading progress + Aerial outline spy
 			var scrollPctEl = document.getElementById("scroll-percent");
+			var progressBarEl = document.getElementById("reading-progress");
+			var syncOutline = initOutlineScrollSpy();
+
 			function updateScrollStatus() {
 				var scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
 				var maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-				if (scrollPctEl) {
-					if (scrollTop <= 8) {
-						scrollPctEl.textContent = "Top";
-					} else if (maxScroll > 0 && scrollTop >= maxScroll - 8) {
-						scrollPctEl.textContent = "Bot";
-					} else if (maxScroll > 0) {
-						scrollPctEl.textContent = Math.round((scrollTop / maxScroll) * 100) + "%";
-					}
+				var ratio = maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
+				if (progressBarEl) {
+					progressBarEl.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
 				}
+				if (scrollPctEl) {
+					if (scrollTop <= 8) scrollPctEl.textContent = "Top";
+					else if (maxScroll > 0 && scrollTop >= maxScroll - 8) scrollPctEl.textContent = "Bot";
+					else if (maxScroll > 0) scrollPctEl.textContent = Math.round(ratio * 100) + "%";
+				}
+				syncOutline();
 			}
 			window.addEventListener("scroll", updateScrollStatus, { passive: true });
 			updateScrollStatus();
 
-			// Initialize Vim motion subsystems
+			// Initialize all Vim motion subsystems
 			initSmearTracks();
 			document.querySelectorAll('.buffer-body [role="tabpanel"]').forEach(initRelativeBuffer);
 			initRelativeProjectList();
 			initYankControls();
-			var palette = initVimPalette();
+			initHairlineSpotlightCards();
+			initScrollCommandTyping();
 
-			// Global Neovim-style keyboard shortcuts
+			var paletteRef = null;
+			var flashRef = initFlashJump();
+			var inPageSearch = initInPageSearch(function (query) {
+				if (paletteRef) paletteRef.open("grep", query);
+			});
+
+			var whichKeyRef = initWhichKey(function (action) {
+				if (action === "inpage-search" && inPageSearch) inPageSearch.open();
+				else if (action === "find" && paletteRef) paletteRef.open("find");
+				else if (action === "grep" && paletteRef) paletteRef.open("grep");
+				else if (action === "command" && paletteRef) paletteRef.open("command");
+				else if (action === "flash" && flashRef) flashRef.open();
+				else if (action === "theme") toggleTheme(true);
+				else if (action === "zen") toggleZenMode();
+				else if (action === "blame") toggleBlameMode();
+				else if (action === "nav-0") window.location.href = "/";
+				else if (action === "top") {
+					window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+					showVimEcho("top of buffer");
+				} else if (action === "bottom") {
+					window.scrollTo({ top: document.documentElement.scrollHeight, behavior: prefersReducedMotion ? "auto" : "smooth" });
+					showVimEcho("bottom of buffer");
+				}
+			});
+
+			paletteRef = initVimPalette({
+				inPageSearch: inPageSearch,
+				flash: flashRef,
+				whichKey: whichKeyRef
+			});
+
+			document.querySelectorAll("[data-open-inpage-search]").forEach(function (btn) {
+				btn.addEventListener("click", function () {
+					if (inPageSearch) inPageSearch.open();
+				});
+			});
+			document.querySelectorAll("[data-open-flash]").forEach(function (btn) {
+				btn.addEventListener("click", function () {
+					if (flashRef) flashRef.open();
+				});
+			});
+			document.querySelectorAll("[data-open-whichkey]").forEach(function (btn) {
+				btn.addEventListener("click", function () {
+					if (whichKeyRef) whichKeyRef.toggle();
+				});
+			});
+			document.querySelectorAll("[data-toggle-zen]").forEach(function (btn) {
+				btn.addEventListener("click", function () { toggleZenMode(); });
+			});
+
+			// Global Neovim-style keyboard shortcuts & Normal motions
+			var pendingG = false;
+			var pendingGTimer = null;
+
 			document.addEventListener("keydown", function (e) {
 				if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-					if (palette) {
+					if (paletteRef) {
 						e.preventDefault();
-						if (palette.isOpen()) {
-							palette.close();
-						} else {
-							palette.open("find");
-						}
+						if (whichKeyRef) whichKeyRef.close();
+						if (flashRef) flashRef.close();
+						if (paletteRef.isOpen()) paletteRef.close();
+						else paletteRef.open("find");
 					}
 					return;
 				}
-				if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+				if (flashRef && flashRef.isActive()) {
+					e.preventDefault();
+					flashRef.handleKey(e.key);
+					return;
+				}
+
 				var tag = (e.target && e.target.tagName) || "";
 				if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-				if (palette && palette.isOpen()) return;
+				if (paletteRef && paletteRef.isOpen()) return;
 
 				if (e.key === "Escape" && readerToc && readerToc.isOpen()) {
 					e.preventDefault();
@@ -1140,21 +1960,110 @@ function renderBootstrapJs(): string {
 					return;
 				}
 
-				if (e.key === ":") {
-					if (palette) {
+				if (whichKeyRef && whichKeyRef.isOpen()) {
+					if (e.key === "Escape" || e.key === "?") {
 						e.preventDefault();
-						palette.open("command");
+						whichKeyRef.close();
+						return;
+					}
+					whichKeyRef.close();
+				}
+
+				if (heroBufferState.focused && !e.metaKey && !e.ctrlKey && !e.altKey) {
+					if (handleHeroBufferKey(e.key)) {
+						e.preventDefault();
+						return;
+					}
+				}
+
+				if (e.ctrlKey && !e.metaKey && !e.altKey) {
+					if (e.key === "d") {
+						e.preventDefault();
+						window.scrollBy({ top: window.innerHeight * 0.45, behavior: prefersReducedMotion ? "auto" : "smooth" });
+						flashShowCmd("^d");
+						return;
+					}
+					if (e.key === "u") {
+						e.preventDefault();
+						window.scrollBy({ top: -window.innerHeight * 0.45, behavior: prefersReducedMotion ? "auto" : "smooth" });
+						flashShowCmd("^u");
+						return;
+					}
+				}
+
+				if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+				if (e.key === "Escape") {
+					if (document.documentElement.classList.contains("is-zen")) {
+						toggleZenMode(false);
+						return;
+					}
+					if (inPageSearch && inPageSearch.isOpen()) {
+						inPageSearch.clear(true);
+						return;
+					}
+				}
+
+				if (e.key === "g") {
+					if (pendingG) {
+						clearTimeout(pendingGTimer);
+						pendingG = false;
+						window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+						showVimEcho("top of buffer");
+						flashShowCmd("gg");
+					} else {
+						pendingG = true;
+						flashShowCmd("g");
+						pendingGTimer = setTimeout(function () { pendingG = false; }, 550);
+					}
+					return;
+				}
+				pendingG = false;
+
+				if (e.key === "G") {
+					window.scrollTo({ top: document.documentElement.scrollHeight, behavior: prefersReducedMotion ? "auto" : "smooth" });
+					showVimEcho("bottom of buffer");
+					flashShowCmd("G");
+				} else if (e.key === "j") {
+					window.scrollBy({ top: 110, behavior: prefersReducedMotion ? "auto" : "smooth" });
+					flashShowCmd("j");
+				} else if (e.key === "k") {
+					window.scrollBy({ top: -110, behavior: prefersReducedMotion ? "auto" : "smooth" });
+					flashShowCmd("k");
+				} else if (e.key === ":") {
+					if (paletteRef) {
+						e.preventDefault();
+						paletteRef.open("command");
 					}
 				} else if (e.key === "/") {
-					if (palette) {
+					if (inPageSearch) {
 						e.preventDefault();
-						palette.open("find");
+						inPageSearch.open();
+					}
+				} else if (e.key === "n" && inPageSearch && inPageSearch.hasQuery()) {
+					e.preventDefault();
+					inPageSearch.step(1);
+				} else if (e.key === "N" && inPageSearch && inPageSearch.hasQuery()) {
+					e.preventDefault();
+					inPageSearch.step(-1);
+				} else if (e.key === "f" || e.key === "s") {
+					if (flashRef) {
+						e.preventDefault();
+						flashRef.open();
+					}
+				} else if (e.key === "?") {
+					if (whichKeyRef) {
+						e.preventDefault();
+						whichKeyRef.toggle();
 					}
 				} else if (e.key === "t") {
 					toggleTheme(true);
+					flashShowCmd("t");
 				} else if (e.key === "l") {
 					switchLanguage(getCurrentLang() === "ja" ? "en" : "ja", true);
+					flashShowCmd("l");
 				} else if (shortcutRoutes[e.key]) {
+					flashShowCmd(e.key);
 					window.location.href = shortcutRoutes[e.key];
 				}
 			});`;
@@ -1162,7 +2071,7 @@ function renderBootstrapJs(): string {
 
 export function renderVimClientScript(): string {
 	return `<script>
-		(function () {${renderCoreHelpersJs()}${renderSmearCursorJs()}${renderRelativeNumberJs()}${renderYankFlashJs()}${renderPaletteJs()}${renderReaderTocJs()}${renderBootstrapJs()}
+		(function () {${renderCoreHelpersJs()}${renderSmearCursorJs()}${renderRelativeNumberJs()}${renderYankFlashJs()}${renderInPageSearchJs()}${renderFlashAndWhichKeyJs()}${renderPaletteJs()}${renderReaderTocJs()}${renderPolishAnimationsJs()}${renderBootstrapJs()}
 		})();
 	</script>`;
 }

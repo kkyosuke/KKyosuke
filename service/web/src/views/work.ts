@@ -56,7 +56,7 @@ function renderWorkHeroAndDecisionSections(): string {
 		.join("\n");
 
 	return `
-		<section class="page-hero">
+		<section class="page-hero" data-blame="kkyosuke · kyosuke/work.md · open_for_work">
 			<div class="container">
 				<p class="open-badge">
 					<span class="open-dot" aria-hidden="true"></span>
