@@ -254,6 +254,22 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 		});
 		expect(jikuBlueprints.length).toBe(5);
 
+		const conciseDocHitsEn = searchRules("concise", {
+			category: "rules",
+			lang: "en",
+		});
+		expect(conciseDocHitsEn.some((hit) => hit.topic === "documentation")).toBe(
+			true,
+		);
+
+		const historyDocHitsJa = searchRules("経緯", {
+			category: "rules",
+			lang: "ja",
+		});
+		expect(historyDocHitsJa.some((hit) => hit.topic === "documentation")).toBe(
+			true,
+		);
+
 		const noHits = searchRules("nonexistent-token-xyz-999");
 		expect(noHits).toEqual([]);
 	});
@@ -265,6 +281,9 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 		expect(jaBundle).toContain("標準 7 ステップ");
 		expect(jaBundle).toContain("Jiku");
 		expect(jaBundle).toContain(".jiku");
+		expect(jaBundle).toContain("ドキュメント簡潔化");
+		expect(jaBundle).toContain("図・表");
+		expect(jaBundle).toContain("[[decision_record]]");
 		expect(jaBundle).toContain(
 			'get_project_blueprint(projectType: "fullstack-monorepo", lang: "ja")',
 		);
@@ -283,6 +302,9 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 		expect(enBundle).toContain("Implementation Patterns & Rules");
 		expect(enBundle).toContain("Jiku");
 		expect(enBundle).toContain(".jiku");
+		expect(enBundle).toContain("Concise docs");
+		expect(enBundle).toContain("diagrams, tables");
+		expect(enBundle).toContain("[[decision_record]]");
 		expect(enBundle).toContain(
 			'get_project_blueprint(projectType: "rust-cli", lang: "en")',
 		);
@@ -295,6 +317,9 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 		expect(SERVER_INSTRUCTIONS).toContain("get_project_blueprint");
 		expect(SERVER_INSTRUCTIONS).toContain("SSoT");
 		expect(SERVER_INSTRUCTIONS).toContain("@jiku-lang/jiku");
+		expect(SERVER_INSTRUCTIONS).toContain("Concise documentation rules");
+		expect(SERVER_INSTRUCTIONS).toContain("[[decision_record]]");
+		expect(SERVER_INSTRUCTIONS).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
 		expect(SERVER_INSTRUCTIONS).not.toContain("get_persona");
 		expect(SERVER_INSTRUCTIONS).not.toContain("AccelHack");
 	});

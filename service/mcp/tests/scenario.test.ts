@@ -338,6 +338,7 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 			name: string;
 			args: Record<string, string>;
 			expectedSnippets: string[];
+			forbiddenSnippets?: string[];
 		}> = [
 			{
 				name: "bootstrap-project",
@@ -419,7 +420,13 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 			{
 				name: "code-review",
 				args: { diff: "const x = 42;", lang: "en" },
-				expectedSnippets: ["# Code Review Perspectives", "Omit trivial `nits`"],
+				expectedSnippets: [
+					"# Code Review Perspectives",
+					"Omit trivial `nits`",
+					"When docs change",
+					"code-obvious narration",
+					"Documentation Diff Checklist",
+				],
 			},
 			{
 				name: "code-review",
@@ -433,6 +440,9 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 					"# コードレビュー観点",
 					"Refactored parser",
 					"💬 nits",
+					"ドキュメント差分が含まれる場合",
+					"コード自明な説明",
+					"ドキュメント差分のチェック観点",
 				],
 			},
 			{
@@ -463,21 +473,71 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 				},
 				expectedSnippets: [
 					"# ドキュメントの書き方",
-					"adr",
+					"簡潔な adr",
 					"Workers constraint",
 					"[[decision_record]]",
 					".jiku",
+					"図・表優先",
+					"ADR のため",
+					"時系列の日記や試行錯誤ログは書かない",
 				],
+				forbiddenSnippets: ["現行文書は「現在の仕様と制約」のみ現在形で書き"],
+			},
+			{
+				name: "write-doc",
+				args: {
+					topic: "Auth Design",
+					docType: "design-doc",
+					lang: "ja",
+				},
+				expectedSnippets: [
+					"# ドキュメントの書き方",
+					"簡潔な design-doc",
+					"図・表優先",
+					"現行文書は「現在の仕様と制約」のみ現在形で書き",
+					"ADR または PR 本文へ分離",
+				],
+				forbiddenSnippets: ["ADR のため"],
+			},
+			{
+				name: "write-doc",
+				args: {
+					topic: "Default Design",
+					lang: "ja",
+				},
+				expectedSnippets: [
+					"# ドキュメントの書き方",
+					"簡潔な design-doc",
+					"現行文書は「現在の仕様と制約」のみ現在形で書き",
+				],
+				forbiddenSnippets: ["ADR のため"],
 			},
 			{
 				name: "write-doc",
 				args: { topic: "Service README", docType: "readme", lang: "en" },
 				expectedSnippets: [
 					"# Documentation Guidelines",
-					"readme",
+					"concise readme",
 					"Markdown",
 					".jiku",
+					"Visual-first",
+					"Keep this canonical doc strictly present-tense",
+					"ADR or PR description",
 				],
+				forbiddenSnippets: ["Because this is an ADR"],
+			},
+			{
+				name: "write-doc",
+				args: { topic: "Choose D1", docType: "adr", lang: "en" },
+				expectedSnippets: [
+					"# Documentation Guidelines",
+					"concise adr",
+					"[[decision_record]]",
+					"Visual-first",
+					"Because this is an ADR",
+					"no chronological diary or trial-and-error logs",
+				],
+				forbiddenSnippets: ["Keep this canonical doc strictly present-tense"],
 			},
 		];
 
@@ -495,6 +555,13 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 			const text = res.body.result?.messages[0]?.content.text ?? "";
 			for (const snippet of testCase.expectedSnippets) {
 				expect(text).toContain(snippet);
+			}
+			for (const forbidden of testCase.forbiddenSnippets ?? []) {
+				expect(text).not.toContain(forbidden);
+			}
+			if (testCase.args.lang === "en") {
+				const promptHeader = text.split("\n## ")[0] ?? text;
+				expect(promptHeader).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
 			}
 		}
 	});

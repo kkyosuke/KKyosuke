@@ -54,8 +54,8 @@ export const SKILL_DEFINITIONS: readonly SkillDefinition[] = [
 	{
 		name: "kk-code-review",
 		summary: {
-			ja: "9項目コードレビュー観点・プレフィックス体系（must/want/nits/Q）・独立AI差分レビュー",
-			en: "9-point code review checklist, severity prefixes (must/want/nits/Q), and independent AI diff reviews",
+			ja: "9項目コードレビュー観点＋ドキュメント差分チェック・プレフィックス体系（must/want/nits/Q）・独立AI差分レビュー",
+			en: "9-point code review checklist plus doc-diff conciseness checks, severity prefixes (must/want/nits/Q), and independent AI diff reviews",
 		},
 		guidelineTopics: ["review"],
 		includeBlueprints: false,
@@ -63,8 +63,8 @@ export const SKILL_DEFINITIONS: readonly SkillDefinition[] = [
 	{
 		name: "kk-write-doc",
 		summary: {
-			ja: "README/AGENTS.md（Markdown）と設計書/ADR（Jiku .jiku）の書き分け・執筆規約",
-			en: "Documentation guidelines splitting Markdown root entrypoints from Jiku (.jiku) design docs and ADRs",
+			ja: "図表優先・経緯分離（ADR/PR隔離）・README/AGENTS.md（Markdown）と設計書/ADR（Jiku .jiku）の簡潔執筆規約",
+			en: "Visual-first, history-separated (to ADRs/PRs) documentation guidelines splitting Markdown root entrypoints from Jiku (.jiku) design docs and ADRs",
 		},
 		guidelineTopics: ["documentation"],
 		includeBlueprints: false,

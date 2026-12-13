@@ -48,6 +48,14 @@ kind = verify
 [item #comments] "コメントの適切さ: 複雑な仕様・背景・意図がプロジェクト方針の言語で補足されている" { category = "可読性", required = false }
 [item #antipatterns] "禁止事項・アンチパターンがない: マジックナンバーや意味のある文字列（URL・キー・列挙値等）の直書き、関数/クラス肥大化、デッドコード・デバッグコード（未使用の関数・型・export・変数・環境変数・CSS クラス/変数・console.log・一時コメントアウト）、循環依存や重複実装の放置がない" { category = "禁止事項", required = true }
 
+[[checklist #doc-review]] "ドキュメント差分のチェック観点（文書変更時）"
+display.menu_group = "チェックリスト"
+kind = verify
+
+[item #doc-visual-first] "図・表優先と二重記述の排除: 構成・フロー・比較・一覧・設定・権限が長文散文ではなく図・表・Jiku 型付きブロックで表現され、図表の内容を本文で言い直していない" { category = "簡潔性", required = true }
+[item #doc-no-history] "現行文書からの経緯分離: 仕様書・設計書・README・手順書が現在の仕様・制約のみ（現在形）に保たれ、「以前は〜」「改修履歴」「代替案比較」などの経緯は ADR（decision_record）または PR 本文へ分離してリンク参照している" { category = "簡潔性", required = true }
+[item #doc-no-noise] "冗長ノイズ・コード自明説明の排除: 前置き（「本ドキュメントでは〜」）・つなぎ文・末尾「まとめ」・コード/型を見れば分かる逐語説明・未実装構想の混入がない" { category = "簡潔性", required = true }
+
 [[callout #constructive-review]] "建設的なレビュー姿勢（アンチパターン防止）"
 display.menu_group = "チェックリスト"
 tone = info
@@ -64,3 +72,4 @@ display.menu_group = "参照"
 [link] "Pull Request作成方針" { href = &CODE-PR-JA }
 [link] "コミット規約" { href = &CODE-COMMIT-JA }
 [link] "実装方式・実装ルール" { href = &RULE-IMPL-JA }
+[link] "ドキュメントの書き方" { href = &RULE-DOC-JA }

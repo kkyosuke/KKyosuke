@@ -48,6 +48,14 @@ kind = verify
 [item #comments] "Appropriateness of Comments: Complex specifications and intent are supplemented in comments matching project language policy" { category = "Readability", required = false }
 [item #antipatterns] "No Prohibited Anti-Patterns: No hardcoded magic numbers or meaningful literals (URLs, keys, enum lists), bloated functions/classes, dead or debug code (unused functions/types/exports/vars/env bindings/CSS classes & variables, console.log, commented-out blocks), or circular/duplicated logic" { category = "Prohibited", required = true }
 
+[[checklist #doc-review]] "Documentation Diff Checklist (When Docs Change)"
+display.menu_group = "Checklist"
+kind = verify
+
+[item #doc-visual-first] "Visual-First & Zero Double-Narration: Architecture, flows, comparisons, catalogs, settings, and permissions use diagrams, tables, or typed Jiku blocks instead of long prose, and prose never repeats what a diagram or table already shows" { category = "Conciseness", required = true }
+[item #doc-no-history] "History Separation from Canonical Docs: Specs, design docs, READMEs, and runbooks stay strictly present-tense for current behavior and constraints; past history, change logs, and alternative trade-offs are isolated in ADRs (decision_record) or PR descriptions via links" { category = "Conciseness", required = true }
+[item #doc-no-noise] "Zero Filler or Code-Obvious Narration: No preambles (e.g., 'This document describes...'), filler transitions, closing summaries, verbatim paraphrases of code/types, or unshipped plans mixed into canonical specs" { category = "Conciseness", required = true }
+
 [[callout #constructive-review]] "Constructive Review Culture"
 display.menu_group = "Checklist"
 tone = info
@@ -64,3 +72,4 @@ display.menu_group = "References"
 [link] "Pull Request Creation Policy" { href = &CODE-PR-EN }
 [link] "Commit Conventions" { href = &CODE-COMMIT-EN }
 [link] "Implementation Patterns & Rules" { href = &RULE-IMPL-EN }
+[link] "Documentation Guidelines" { href = &RULE-DOC-EN }

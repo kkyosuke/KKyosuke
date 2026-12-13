@@ -310,7 +310,7 @@ function registerCodeReviewPrompt(server: McpServer): void {
 		{
 			title: "Code Review (kyosuke Perspectives)",
 			description:
-				"Review code or a PR diff using kyosuke's Code Review Perspectives (9-point checklist + must/want/nits/Q prefixes).",
+				"Review code, docs, or a PR diff using kyosuke's Code Review Perspectives (9-point code checklist + doc-diff conciseness/history checks + must/want/nits/Q prefixes).",
 			argsSchema: {
 				diff: z
 					.string()
@@ -355,6 +355,7 @@ function registerCodeReviewPrompt(server: McpServer): void {
 							`- ${nitsRule}`,
 							"- Prioritize findings by severity (`must` > `want` > `Q`), include file/symbol references and concrete improvement suggestions.",
 							"- Also check layer boundaries (one-way DAG), dead code, closed boundary validation, authorization matrix coverage (including zero side effects on denial), and SSoT drift.",
+							"- When docs change, flag long prose replaceable by diagrams/tables, double-narration of visuals, history/change logs/alternative comparisons leaked into canonical docs (should move to ADR/PR), and preambles/summaries/code-obvious narration.",
 							"- Critique the code objectively, never the author.",
 							contextSection,
 							"\n## Target Code / Diff",
@@ -367,6 +368,7 @@ function registerCodeReviewPrompt(server: McpServer): void {
 							`- ${nitsRule}`,
 							"- 重要度順（`must` > `want` > `Q`）に整理し、該当箇所と具体的な改善案を簡潔に提示してください。",
 							"- レイヤー依存境界（一方向 DAG）・デッドコード・閉じた入力検証・権限マトリクス（拒否時副作用ゼロ含む）・SSoT 乖離の有無も必ず確認してください。",
+							"- ドキュメント差分が含まれる場合、図表化できる長文散文・図表と本文の二重記述・現行文書への経緯/代替案混入（ADR/PR へ分離）・前置き/まとめ/コード自明な説明も必ず指摘してください。",
 							"- 良かった点・全体総評も短く添え、常に「コード」に対して客観的かつ建設的にフィードバックしてください。",
 							contextSection,
 							"\n## レビュー対象コード / Diff",
@@ -376,7 +378,7 @@ function registerCodeReviewPrompt(server: McpServer): void {
 						].join("\n");
 
 			return createUserPromptResult(
-				"Review code using kyosuke's code review checklist.",
+				"Review code and docs using kyosuke's code review checklist.",
 				instruction,
 			);
 		},
@@ -448,7 +450,7 @@ function registerWriteDocPrompt(server: McpServer): void {
 		{
 			title: "Documentation Draft (kyosuke Guidelines)",
 			description:
-				"Write a README, design doc, or ADR strictly following kyosuke's Documentation Guidelines (docs/{ja,en}/rules/documentation.jiku).",
+				"Write a concise README, design doc, or ADR strictly following kyosuke's Documentation Guidelines (visual-first diagrams/tables, history separation, and Markdown/Jiku split).",
 			argsSchema: {
 				topic: z
 					.string()
@@ -462,7 +464,9 @@ function registerWriteDocPrompt(server: McpServer): void {
 				context: z
 					.string()
 					.optional()
-					.describe("背景・構成・トレードオフなどの補足情報（任意）"),
+					.describe(
+						"現行仕様・制約・構成・（ADR 時の）代替案などの補足情報（任意）",
+					),
 				lang: langSchema,
 			},
 		},
@@ -475,22 +479,34 @@ function registerWriteDocPrompt(server: McpServer): void {
 				targetLang,
 				context,
 			);
+			const historyRule =
+				targetLang === "en"
+					? kind === "adr"
+						? "- Because this is an ADR, record only decision-critical constraints, chosen option, trade-offs, and rejected alternatives concisely inside `[[decision_record]]` (no chronological diary or trial-and-error logs)."
+						: "- Keep this canonical doc strictly present-tense for current behavior and constraints; do NOT include past history, change logs, or alternative comparisons (isolate those in an ADR or PR description and cite via a single link)."
+					: kind === "adr"
+						? "- ADR のため、判断に必要な制約・決定・トレードオフ・代替案のみを `[[decision_record]]` に簡潔にまとめ、時系列の日記や試行錯誤ログは書かないでください。"
+						: "- 現行文書は「現在の仕様と制約」のみ現在形で書き、「以前は〜」「改修履歴」「代替案比較」などの経緯は書かないでください（残す必要がある場合は ADR または PR 本文へ分離し、リンク 1 行で参照）。";
 
 			const instruction =
 				targetLang === "en"
 					? [
-							`Write a ${kind} strictly following kyosuke's Documentation Guidelines below.`,
+							`Write a concise ${kind} strictly following kyosuke's Documentation Guidelines below.`,
 							"- Follow kyosuke's format split: author `readme` (and root `AGENTS.md`) in Markdown, and author `design-doc` and `adr` (`[[decision_record]]`) in Jiku (`.jiku`) by default unless the target repository requires otherwise.",
-							"- Lead with the conclusion/purpose, keep headings clean, include runnable examples, and cite primary sources where applicable.",
+							"- Visual-first: use diagrams for architecture/flows/states and tables or typed Jiku blocks for comparisons/lists/settings/conditions/permissions; never restate diagram or table facts in prose (1–2 sentences max for exceptions/constraints not shown in the visual).",
+							historyRule,
+							"- Lead with the conclusion in 1–2 sentences, include minimal runnable examples and primary-source links, cap prose at 3 lines per paragraph, and run a compression pass to strip preambles, closing summaries, and code-obvious narration.",
 							`\n## Topic\n${topic}`,
 							contextSection,
 							"\n## Documentation Guidelines (Primary Reference)",
 							guideline,
 						].join("\n")
 					: [
-							`以下の kyosuke のドキュメントの書き方に従って、${kind} を作成してください。`,
+							`以下の kyosuke のドキュメントの書き方に従って、簡潔な ${kind} を作成してください。`,
 							"- 形式の使い分けに従ってください: `readme`（およびルート `AGENTS.md`）は Markdown、`design-doc` / `adr`（`[[decision_record]]`）は対象リポジトリに別規約がない限り Jiku（`.jiku`）で作成してください。",
-							"- 結論・目的を冒頭に置き、そのまま試せる具体例と一次ソースへの参照を明記してください。",
+							"- 図・表優先: 構成・フロー・状態遷移は図、比較・一覧・設定・条件・権限は表または Jiku 型付きブロックで表現し、図表の内容を本文で言い直さないでください（補足は例外・制約のみ 1〜2 文）。",
+							historyRule,
+							"- 結論を冒頭 1〜2 文で示し、最小の実行例と一次ソースを添えてください。散文は 1 段落 3 行以内とし、前置き・つなぎ文・末尾「まとめ」・コード自明な説明を省いて出力前に削減チェックを行ってください。",
 							`\n## テーマ\n${topic}`,
 							contextSection,
 							"\n## ドキュメントの書き方（参照元）",
@@ -498,7 +514,7 @@ function registerWriteDocPrompt(server: McpServer): void {
 						].join("\n");
 
 			return createUserPromptResult(
-				"Draft documentation following kyosuke's guidelines.",
+				"Draft concise documentation following kyosuke's guidelines.",
 				instruction,
 			);
 		},
