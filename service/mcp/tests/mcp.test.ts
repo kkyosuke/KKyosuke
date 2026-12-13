@@ -23,6 +23,30 @@ interface JsonRpcResponse<T = Record<string, unknown>> {
 	error?: { code: number; message: string };
 }
 
+async function runSubprocess(
+	cmd: string[],
+	options?: {
+		env?: Record<string, string | undefined>;
+		stdin?: string;
+	},
+): Promise<{ exitCode: number; stdout: string; stderr: string }> {
+	const proc = Bun.spawn(cmd, {
+		env: options?.env,
+		stdin:
+			options?.stdin !== undefined
+				? new TextEncoder().encode(options.stdin)
+				: "ignore",
+		stdout: "pipe",
+		stderr: "pipe",
+	});
+	const [exitCode, stdout, stderr] = await Promise.all([
+		proc.exited,
+		new Response(proc.stdout).text(),
+		new Response(proc.stderr).text(),
+	]);
+	return { exitCode, stdout, stderr };
+}
+
 async function sendMcpRequest<T = Record<string, unknown>>(
 	method: string,
 	params: Record<string, unknown> = {},
@@ -372,7 +396,7 @@ describe("mcp-kyosuke remote MCP server", () => {
 			writeFileSync(scriptPath, installScript, { mode: 0o755 });
 
 			// POSIX syntax check
-			const syntaxCheck = Bun.spawnSync(["sh", "-n", scriptPath]);
+			const syntaxCheck = await runSubprocess(["sh", "-n", scriptPath]);
 			expect(syntaxCheck.exitCode).toBe(0);
 
 			const envWithFakeHome = {
@@ -382,7 +406,7 @@ describe("mcp-kyosuke remote MCP server", () => {
 			};
 
 			// 1. Dry-run must not modify existing configs
-			const dryRun = Bun.spawnSync(["sh", scriptPath, "--dry-run"], {
+			const dryRun = await runSubprocess(["sh", scriptPath, "--dry-run"], {
 				env: envWithFakeHome,
 			});
 			expect(dryRun.exitCode).toBe(0);
@@ -392,7 +416,7 @@ describe("mcp-kyosuke remote MCP server", () => {
 
 			// 2. Install twice to confirm idempotency across all 3 clients
 			for (let run = 0; run < 2; run++) {
-				const installProc = Bun.spawnSync(
+				const installProc = await runSubprocess(
 					["sh", scriptPath, "--target", "all", "--scope", "global"],
 					{ env: envWithFakeHome },
 				);
@@ -459,35 +483,16 @@ describe("mcp-kyosuke remote MCP server", () => {
 			expect(codexHooks.hooks.SessionStart.length).toBe(1);
 
 			// 3. Execute installed SessionStart hook against live local server for all 3 clients
-			// Use async Bun.spawn (not spawnSync) so the in-process Bun.serve event loop can handle hook requests.
 			const hookPath = join(fakeHome, ".kyosuke/hooks/session-start.sh");
 			const hookEnv = {
 				...envWithFakeHome,
 				KYOSUKE_MCP_TOKEN: testToken,
 			};
-			const runHook = async (
-				client: string,
-				env: Record<string, string | undefined>,
-				stdinText: string,
-			): Promise<{ exitCode: number; stdout: string }> => {
-				const proc = Bun.spawn(["sh", hookPath, "--client", client], {
-					env,
-					stdin: new TextEncoder().encode(stdinText),
-					stdout: "pipe",
-					stderr: "pipe",
-				});
-				const [exitCode, stdout] = await Promise.all([
-					proc.exited,
-					new Response(proc.stdout).text(),
-				]);
-				return { exitCode, stdout };
-			};
 
-			const agyRun = await runHook(
-				"agy",
-				hookEnv,
-				'{"hookEventName":"SessionStart"}',
-			);
+			const agyRun = await runSubprocess(["sh", hookPath, "--client", "agy"], {
+				env: hookEnv,
+				stdin: '{"hookEventName":"SessionStart"}',
+			});
 			expect(agyRun.exitCode).toBe(0);
 			const agyOut = JSON.parse(agyRun.stdout) as {
 				injectSteps: Array<{ systemMessage: { systemMessage: string } }>;
@@ -497,7 +502,10 @@ describe("mcp-kyosuke remote MCP server", () => {
 			);
 
 			for (const client of ["claude", "codex"]) {
-				const run = await runHook(client, hookEnv, '{"source":"startup"}');
+				const run = await runSubprocess(["sh", hookPath, "--client", client], {
+					env: hookEnv,
+					stdin: '{"source":"startup"}',
+				});
 				expect(run.exitCode).toBe(0);
 				const parsedOut = JSON.parse(run.stdout) as {
 					hookSpecificOutput: {
@@ -513,14 +521,16 @@ describe("mcp-kyosuke remote MCP server", () => {
 
 			// 4. Stop server and confirm offline cache fallback still outputs valid JSON
 			server.stop(true);
-			const offlineRun = await runHook(
-				"claude",
+			const offlineRun = await runSubprocess(
+				["sh", hookPath, "--client", "claude"],
 				{
-					...hookEnv,
-					KYOSUKE_HOOK_CONNECT_TIMEOUT: "1",
-					KYOSUKE_HOOK_MAX_TIME: "1",
+					env: {
+						...hookEnv,
+						KYOSUKE_HOOK_CONNECT_TIMEOUT: "1",
+						KYOSUKE_HOOK_MAX_TIME: "1",
+					},
+					stdin: "",
 				},
-				"",
 			);
 			expect(offlineRun.exitCode).toBe(0);
 			const offlineOut = JSON.parse(offlineRun.stdout) as {
@@ -531,7 +541,7 @@ describe("mcp-kyosuke remote MCP server", () => {
 			);
 
 			// 5. Uninstall cleanly removes only kyosuke entries and preserves user config
-			const uninstallProc = Bun.spawnSync(
+			const uninstallProc = await runSubprocess(
 				[
 					"sh",
 					scriptPath,
