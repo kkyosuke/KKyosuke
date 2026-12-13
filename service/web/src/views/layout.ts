@@ -3,13 +3,15 @@ import { DEFAULT_MCP_URL } from "../config/constants";
 import { PROFILE } from "../data/profile";
 import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
 import {
+	BOOT_JS_HREF,
 	FAVICON_DATA_URI,
 	JIKU_CSS_HREF,
 	JIKU_RUNTIME_HREF,
 	STYLES_HREF,
+	VIM_APP_JS_HREF,
+	VIM_INDEX_HREF,
 } from "./assets";
 import { renderVimPaletteHtml } from "./vim-palette";
-import { renderVimClientScript } from "./vim-script";
 
 export type ActiveNavSection = "home" | "about" | "products" | "work" | "docs";
 
@@ -33,7 +35,7 @@ export interface PageLayoutOptions {
 	mcpUrl?: string;
 	/** Load pre-rendered Jiku renderer CSS and runtime JS (doc reader pages only) */
 	includeJikuAssets?: boolean;
-	/** Optional page-specific inline scripts rendered after shared layout script */
+	/** Optional page-specific deferred external script tags rendered after shared layout script */
 	extraScripts?: string;
 }
 
@@ -202,6 +204,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 	const enUrlAttr = langUrls
 		? ` data-lang-href="${escapeHtml(langUrls.en)}"`
 		: "";
+	const docRouteAttr = langUrls ? ' data-doc-route="true"' : "";
 	const jikuStylesheetTag = includeJikuAssets
 		? `\n\t<link rel="stylesheet" href="${JIKU_CSS_HREF}" />`
 		: "";
@@ -210,7 +213,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 		: "";
 
 	return `<!DOCTYPE html>
-<html lang="${lang}" data-lang="${lang}" data-theme="dark">
+<html lang="${lang}" data-lang="${lang}" data-theme="dark"${docRouteAttr}>
 <head>
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -222,28 +225,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 	<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
 	<link rel="stylesheet" href="${STYLES_HREF}" />${jikuStylesheetTag}
-	<script>
-		(function () {
-			try {
-				document.documentElement.classList.add("js-ready");
-				var savedTheme = localStorage.getItem("kyosuke-theme");
-				var theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
-				document.documentElement.setAttribute("data-theme", theme);
-
-				var params = new URLSearchParams(window.location.search);
-				var paramLang = params.get("lang");
-				var hasDocRoute = ${langUrls ? "true" : "false"};
-				if (!hasDocRoute) {
-					var savedLang = localStorage.getItem("kyosuke-lang");
-					var effectiveLang = paramLang === "en" || paramLang === "ja"
-						? paramLang
-						: (savedLang === "en" || savedLang === "ja" ? savedLang : "${lang}");
-					document.documentElement.setAttribute("data-lang", effectiveLang);
-					document.documentElement.setAttribute("lang", effectiveLang);
-				}
-			} catch (_) {}
-		})();
-	</script>
+	<script src="${BOOT_JS_HREF}"></script>
 </head>
 <body>
 	<a class="skip-link" href="#main-content">Skip to content</a>
@@ -256,8 +238,8 @@ export function renderLayout(options: PageLayoutOptions): string {
 
 	${renderSiteFooter(mcpUrl)}
 
-	${renderVimPaletteHtml()}
-	${renderVimClientScript()}
+	${renderVimPaletteHtml(VIM_INDEX_HREF)}
+	<script defer src="${VIM_APP_JS_HREF}"></script>
 	${extraScripts}${jikuRuntimeTag}
 </body>
 </html>`;

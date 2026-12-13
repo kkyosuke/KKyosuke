@@ -470,13 +470,11 @@ function buildSpotlightEventBindings(): string {
 }
 
 /**
- * Returns the home-only client script powering the Syntax Spotlight animation.
- * Kept self-contained without bundler dependencies so Bun and Cloudflare Workers
- * serve identical zero-dependency HTML.
+ * Returns the raw home-only client JavaScript powering the Syntax Spotlight animation.
+ * Served as a content-hashed external script so HTML stays lightweight and CSP-strict.
  */
-export function renderHeroSpotlightScript(): string {
-	return `<script>
-		(function () {
+export function buildHeroSpotlightJs(): string {
+	return `(function () {
 			var prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 			var heroEl = document.getElementById("hero-section");
 			var canvas = document.getElementById("hero-spotlight-bg");
@@ -504,6 +502,9 @@ ${buildSpotlightCharUpdater()}
 ${buildSpotlightStateHelpers()}
 ${buildSpotlightRenderLoop()}
 ${buildSpotlightEventBindings()}
-		})();
-	</script>`;
+		})();`;
+}
+
+export function renderHeroSpotlightScript(scriptHref: string): string {
+	return `<script defer src="${escapeHtml(scriptHref)}"></script>`;
 }

@@ -78,6 +78,7 @@ const SERVICE_CONFIG: Record<
 			"service/web/src/config/env.ts",
 			"service/web/src/lib/html.ts",
 			"service/web/src/lib/contact.ts",
+			"service/web/src/lib/security-headers.ts",
 			"service/web/src/views/assets.ts",
 			"service/web/src/handlers/contact.ts",
 			"service/web/src/handlers/web.ts",

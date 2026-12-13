@@ -1,16 +1,27 @@
 import { normalizeTextAsset } from "../../../shared/text-asset";
+import {
+	BOOT_JS_PATH,
+	CONTACT_FORM_JS_PATH,
+	HERO_SPOTLIGHT_JS_PATH,
+	VIM_APP_JS_PATH,
+	VIM_INDEX_JSON_PATH,
+} from "../config/constants";
 import jikuCssRaw from "../generated/jiku.css" with { type: "text" };
 import jikuRuntimeRaw from "../generated/jiku-runtime.txt" with {
 	type: "text",
 };
+import { buildContactFormJs } from "./contact-form";
+import { buildHeroSpotlightJs } from "./hero-spotlight";
 import jikuBridgeCssRaw from "./jiku-bridge.css" with { type: "text" };
 import stylesCss from "./styles.css" with { type: "text" };
+import { buildVimIndexJson } from "./vim-palette";
+import { buildVimClientJs } from "./vim-script";
 
 const FNV_OFFSET_BASIS = 0x811c9dc5;
 const FNV_PRIME = 0x01000193;
 
 /**
- * Deterministic FNV-1a 32-bit hash for automatic CSS/JS cache-busting on deploy.
+ * Deterministic FNV-1a 32-bit hash for automatic CSS/JS/JSON cache-busting on deploy.
  */
 export function hashContent(input: string): string {
 	let hash = FNV_OFFSET_BASIS;
@@ -26,6 +37,31 @@ export const FAVICON_SVG =
 
 export const FAVICON_DATA_URI = `data:image/svg+xml,${encodeURIComponent(FAVICON_SVG)}`;
 
+export const BOOT_JS = `(function () {
+	try {
+		var root = document.documentElement;
+		root.classList.add("js-ready");
+		var savedTheme = localStorage.getItem("kyosuke-theme");
+		var theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+		root.setAttribute("data-theme", theme);
+
+		var hasDocRoute = root.getAttribute("data-doc-route") === "true";
+		if (!hasDocRoute) {
+			var params = new URLSearchParams(window.location.search);
+			var paramLang = params.get("lang");
+			var savedLang = localStorage.getItem("kyosuke-lang");
+			var defaultLang = root.getAttribute("data-lang") === "en" ? "en" : "ja";
+			var effectiveLang = paramLang === "en" || paramLang === "ja"
+				? paramLang
+				: (savedLang === "en" || savedLang === "ja" ? savedLang : defaultLang);
+			root.setAttribute("data-lang", effectiveLang);
+			root.setAttribute("lang", effectiveLang);
+		}
+	} catch (_) {}
+})();`;
+export const BOOT_JS_VERSION = hashContent(BOOT_JS);
+export const BOOT_JS_HREF = `${BOOT_JS_PATH}?v=${BOOT_JS_VERSION}`;
+
 export const STYLES_CSS = normalizeTextAsset(stylesCss);
 export const STYLES_VERSION = hashContent(STYLES_CSS);
 export const STYLES_HREF = `/styles.css?v=${STYLES_VERSION}`;
@@ -37,3 +73,19 @@ export const JIKU_CSS_HREF = `/jiku.css?v=${JIKU_CSS_VERSION}`;
 export const JIKU_RUNTIME_JS = normalizeTextAsset(jikuRuntimeRaw);
 export const JIKU_RUNTIME_VERSION = hashContent(JIKU_RUNTIME_JS);
 export const JIKU_RUNTIME_HREF = `/jiku-runtime.js?v=${JIKU_RUNTIME_VERSION}`;
+
+export const VIM_APP_JS = buildVimClientJs();
+export const VIM_APP_JS_VERSION = hashContent(VIM_APP_JS);
+export const VIM_APP_JS_HREF = `${VIM_APP_JS_PATH}?v=${VIM_APP_JS_VERSION}`;
+
+export const VIM_INDEX_JSON = buildVimIndexJson();
+export const VIM_INDEX_VERSION = hashContent(VIM_INDEX_JSON);
+export const VIM_INDEX_HREF = `${VIM_INDEX_JSON_PATH}?v=${VIM_INDEX_VERSION}`;
+
+export const HERO_SPOTLIGHT_JS = buildHeroSpotlightJs();
+export const HERO_SPOTLIGHT_JS_VERSION = hashContent(HERO_SPOTLIGHT_JS);
+export const HERO_SPOTLIGHT_JS_HREF = `${HERO_SPOTLIGHT_JS_PATH}?v=${HERO_SPOTLIGHT_JS_VERSION}`;
+
+export const CONTACT_FORM_JS = buildContactFormJs();
+export const CONTACT_FORM_JS_VERSION = hashContent(CONTACT_FORM_JS);
+export const CONTACT_FORM_JS_HREF = `${CONTACT_FORM_JS_PATH}?v=${CONTACT_FORM_JS_VERSION}`;

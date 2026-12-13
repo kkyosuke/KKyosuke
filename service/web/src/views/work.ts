@@ -4,6 +4,7 @@ import { GUIDELINE_CATALOG } from "../data/docs";
 import { PROFILE } from "../data/profile";
 import { WORK_DATA, type WorkOffering } from "../data/work";
 import { escapeHtml } from "../lib/html";
+import { CONTACT_FORM_JS_HREF } from "./assets";
 import {
 	renderBilingual,
 	renderContactCards,
@@ -237,6 +238,9 @@ export function renderWorkPage(
 		bufferName: "kyosuke/work.md",
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
-		extraScripts: renderContactFormScript(options.turnstileSiteKey),
+		extraScripts: renderContactFormScript(
+			CONTACT_FORM_JS_HREF,
+			options.turnstileSiteKey,
+		),
 	});
 }

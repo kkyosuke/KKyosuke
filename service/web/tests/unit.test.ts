@@ -48,8 +48,22 @@ import {
 	renderExternalAttrs,
 } from "../src/lib/html";
 import {
+	BASE_SECURITY_HEADERS,
+	buildContentSecurityPolicy,
+	resolveHtmlCacheControl,
+} from "../src/lib/security-headers";
+import {
+	BOOT_JS,
+	BOOT_JS_HREF,
+	BOOT_JS_VERSION,
+	CONTACT_FORM_JS,
+	CONTACT_FORM_JS_HREF,
+	CONTACT_FORM_JS_VERSION,
 	FAVICON_DATA_URI,
 	FAVICON_SVG,
+	HERO_SPOTLIGHT_JS,
+	HERO_SPOTLIGHT_JS_HREF,
+	HERO_SPOTLIGHT_JS_VERSION,
 	hashContent,
 	JIKU_CSS,
 	JIKU_CSS_HREF,
@@ -60,10 +74,17 @@ import {
 	STYLES_CSS,
 	STYLES_HREF,
 	STYLES_VERSION,
+	VIM_APP_JS,
+	VIM_APP_JS_HREF,
+	VIM_APP_JS_VERSION,
+	VIM_INDEX_HREF,
+	VIM_INDEX_JSON,
+	VIM_INDEX_VERSION,
 } from "../src/views/assets";
 import { extractDocumentTocItems } from "../src/views/doc-reader";
 import {
 	buildVimGrepEntries,
+	buildVimIndexJson,
 	buildVimPaletteEntries,
 	renderVimPaletteHtml,
 } from "../src/views/vim-palette";
@@ -128,7 +149,7 @@ describe("Web unit: env, assets, and data lookups", () => {
 		}
 	});
 
-	test("assets hash deterministically and keep favicon, styles, and Jiku assets in sync", () => {
+	test("assets hash deterministically and keep favicon, styles, JS, JSON, and Jiku assets in sync", () => {
 		expect(hashContent("abc")).toBe(hashContent("abc"));
 		expect(hashContent("abc")).not.toBe(hashContent("abd"));
 		expect(STYLES_VERSION).toBe(hashContent(STYLES_CSS));
@@ -142,9 +163,140 @@ describe("Web unit: env, assets, and data lookups", () => {
 			`/jiku-runtime.js?v=${JIKU_RUNTIME_VERSION}`,
 		);
 		expect(JIKU_RUNTIME_JS.length).toBeGreaterThan(1000);
+		expect(BOOT_JS_VERSION).toBe(hashContent(BOOT_JS));
+		expect(BOOT_JS_HREF).toBe(`/boot.js?v=${BOOT_JS_VERSION}`);
+		expect(VIM_APP_JS_VERSION).toBe(hashContent(VIM_APP_JS));
+		expect(VIM_APP_JS_HREF).toBe(`/vim-app.js?v=${VIM_APP_JS_VERSION}`);
+		expect(VIM_INDEX_VERSION).toBe(hashContent(VIM_INDEX_JSON));
+		expect(VIM_INDEX_HREF).toBe(`/vim-index.json?v=${VIM_INDEX_VERSION}`);
+		expect(HERO_SPOTLIGHT_JS_VERSION).toBe(hashContent(HERO_SPOTLIGHT_JS));
+		expect(HERO_SPOTLIGHT_JS_HREF).toBe(
+			`/hero-spotlight.js?v=${HERO_SPOTLIGHT_JS_VERSION}`,
+		);
+		expect(CONTACT_FORM_JS_VERSION).toBe(hashContent(CONTACT_FORM_JS));
+		expect(CONTACT_FORM_JS_HREF).toBe(
+			`/contact-form.js?v=${CONTACT_FORM_JS_VERSION}`,
+		);
+		for (const jsBody of [
+			BOOT_JS,
+			VIM_APP_JS,
+			HERO_SPOTLIGHT_JS,
+			CONTACT_FORM_JS,
+		]) {
+			expect(() => new Function(jsBody)).not.toThrow();
+		}
 		expect(FAVICON_DATA_URI).toBe(
 			`data:image/svg+xml,${encodeURIComponent(FAVICON_SVG)}`,
 		);
+	});
+
+	test("security-headers builds strict CSP without unsafe-inline scripts and resolves HTML cache-control", () => {
+		expect(BASE_SECURITY_HEADERS["X-Content-Type-Options"]).toBe("nosniff");
+		expect(BASE_SECURITY_HEADERS["X-Frame-Options"]).toBe("DENY");
+		expect(BASE_SECURITY_HEADERS["Referrer-Policy"]).toBe(
+			"strict-origin-when-cross-origin",
+		);
+		expect(BASE_SECURITY_HEADERS["Permissions-Policy"]).toContain("camera=()");
+
+		const defaultCsp = buildContentSecurityPolicy();
+		expect(defaultCsp).toContain("script-src 'self'");
+		expect(defaultCsp).not.toContain("script-src 'self' 'unsafe-inline'");
+		expect(defaultCsp).not.toContain("challenges.cloudflare.com");
+		expect(defaultCsp).toContain("connect-src 'self'");
+		expect(defaultCsp).toContain("frame-src 'none'");
+		expect(defaultCsp).toContain("object-src 'none'");
+		expect(defaultCsp).toContain("frame-ancestors 'none'");
+
+		const turnstileCsp = buildContentSecurityPolicy({ allowTurnstile: true });
+		expect(turnstileCsp).toContain(
+			"script-src 'self' https://challenges.cloudflare.com",
+		);
+		expect(turnstileCsp).toContain(
+			"connect-src 'self' https://challenges.cloudflare.com",
+		);
+		expect(turnstileCsp).toContain(
+			"frame-src https://challenges.cloudflare.com",
+		);
+
+		expect(resolveHtmlCacheControl(false)).toBe(
+			"public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+		);
+		expect(resolveHtmlCacheControl(true)).toBe("private, no-store");
+		expect(VIM_APP_JS).toContain("data-vim-index-url");
+		expect(VIM_APP_JS).toContain("ensureIndexLoaded");
+	});
+
+	test("BOOT_JS applies saved theme, resolves ?lang=/localStorage priority, preserves doc routes, and survives storage errors", () => {
+		const runBoot = (options: {
+			search?: string;
+			docRoute?: boolean;
+			defaultLang?: string;
+			storage?: Record<string, string> | "throw";
+		}) => {
+			const attrs = new Map<string, string>([
+				["data-lang", options.defaultLang ?? "ja"],
+				["lang", options.defaultLang ?? "ja"],
+				["data-theme", "dark"],
+			]);
+			if (options.docRoute) attrs.set("data-doc-route", "true");
+			const classes = new Set<string>();
+			const mockDocument = {
+				documentElement: {
+					classList: {
+						add: (name: string) => classes.add(name),
+					},
+					getAttribute: (name: string) => attrs.get(name) ?? null,
+					setAttribute: (name: string, value: string) => attrs.set(name, value),
+				},
+			};
+			const mockStorage = {
+				getItem: (key: string) => {
+					if (options.storage === "throw") {
+						throw new Error("storage blocked");
+					}
+					return options.storage?.[key] ?? null;
+				},
+			};
+			const mockWindow = {
+				location: { search: options.search ?? "" },
+			};
+			new Function("document", "window", "localStorage", BOOT_JS)(
+				mockDocument,
+				mockWindow,
+				mockStorage,
+			);
+			return { attrs, classes };
+		};
+
+		// Saved theme + saved lang apply on regular routes
+		const saved = runBoot({
+			storage: { "kyosuke-theme": "light", "kyosuke-lang": "en" },
+		});
+		expect(saved.classes.has("js-ready")).toBe(true);
+		expect(saved.attrs.get("data-theme")).toBe("light");
+		expect(saved.attrs.get("data-lang")).toBe("en");
+		expect(saved.attrs.get("lang")).toBe("en");
+
+		// Explicit ?lang= overrides localStorage
+		const queryWin = runBoot({
+			search: "?lang=ja",
+			storage: { "kyosuke-theme": "dark", "kyosuke-lang": "en" },
+		});
+		expect(queryWin.attrs.get("data-lang")).toBe("ja");
+
+		// Doc routes preserve SSR data-lang even when localStorage has another language
+		const docRoute = runBoot({
+			docRoute: true,
+			defaultLang: "en",
+			storage: { "kyosuke-theme": "light", "kyosuke-lang": "ja" },
+		});
+		expect(docRoute.attrs.get("data-theme")).toBe("light");
+		expect(docRoute.attrs.get("data-lang")).toBe("en");
+
+		// Storage errors do not throw and still mark js-ready
+		const blocked = runBoot({ storage: "throw" });
+		expect(blocked.classes.has("js-ready")).toBe(true);
+		expect(blocked.attrs.get("data-theme")).toBe("dark");
 	});
 
 	test("product and Jiku doc lookups resolve all registered items, groups, and legacy slugs", () => {
@@ -189,7 +341,7 @@ describe("Web unit: env, assets, and data lookups", () => {
 		expect(findSetupDoc("unknown-setup")).toBeUndefined();
 	});
 
-	test("buildVimPaletteEntries indexes all pages, products, guidelines, setup notes, and external links", () => {
+	test("buildVimPaletteEntries and buildVimIndexJson expose lazy palette/grep corpus without inline JSON bloat", () => {
 		const entries = buildVimPaletteEntries();
 		expect(entries.length).toBe(
 			5 + PRODUCTS.length + GUIDELINE_CATALOG.length + SETUP_CATALOG.length + 2,
@@ -205,17 +357,26 @@ describe("Web unit: env, assets, and data lookups", () => {
 		expect(commitEntry?.badge).toEqual({ ja: "開発規約", en: "Guideline" });
 		expect(commitEntry?.docSlug).toBe("commit");
 
-		const html = renderVimPaletteHtml();
-		expect(html).toContain('id="vim-palette-data"');
-		expect(html).toContain('id="vim-grep-data"');
+		const html = renderVimPaletteHtml(VIM_INDEX_HREF);
+		expect(html).toContain(`data-vim-index-url="${VIM_INDEX_HREF}"`);
+		expect(html).not.toContain('id="vim-palette-data"');
+		expect(html).not.toContain('id="vim-grep-data"');
 		expect(html).toContain('id="vim-search-bar"');
 		expect(html).toContain('id="vim-whichkey"');
 		expect(html).toContain('id="vim-flash-layer"');
 		expect(html).toContain('id="vim-showcmd"');
 		expect(html).toContain('id="vim-zen-exit"');
 		expect(html).toContain('id="vim-mode-grep"');
-		expect(html).toContain('"id":"product-usagi"');
-		expect(html).toContain('"id":"setup-neovim"');
+
+		const parsedIndex = JSON.parse(buildVimIndexJson()) as {
+			entries: Array<{ id: string }>;
+			grep: Array<{ href: string }>;
+		};
+		expect(parsedIndex.entries.some((e) => e.id === "product-usagi")).toBe(
+			true,
+		);
+		expect(parsedIndex.entries.some((e) => e.id === "setup-neovim")).toBe(true);
+		expect(parsedIndex.grep.length).toBeGreaterThan(40);
 	});
 
 	test("doc-index formats architecture diagrams safely and extracts Jiku sections and reading metadata", () => {

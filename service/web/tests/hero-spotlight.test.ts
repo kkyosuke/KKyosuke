@@ -1,5 +1,7 @@
 import { app } from "../index";
+import { HERO_SPOTLIGHT_JS_HREF } from "../src/views/assets";
 import {
+	buildHeroSpotlightJs,
 	HERO_WORDMARK,
 	renderHeroSpotlightScript,
 	renderHeroWordmark,
@@ -153,12 +155,11 @@ interface HarnessOptions {
 }
 
 function extractSpotlightScriptBody(): string {
-	const scriptHtml = renderHeroSpotlightScript();
-	const match = scriptHtml.match(/<script>([\s\S]*?)<\/script>/);
-	if (!match?.[1]) {
-		throw new Error("Expected <script> tag from renderHeroSpotlightScript()");
-	}
-	return match[1];
+	const scriptTag = renderHeroSpotlightScript(HERO_SPOTLIGHT_JS_HREF);
+	expect(scriptTag).toBe(
+		`<script defer src="${HERO_SPOTLIGHT_JS_HREF}"></script>`,
+	);
+	return buildHeroSpotlightJs();
 }
 
 function runSpotlightHarness(options: HarnessOptions = {}) {
@@ -514,14 +515,22 @@ describe("Hero Syntax Spotlight markup, styles, and runtime behavior", () => {
 		const homeEnHtml = await homeEnRes.text();
 		expect(homeEnHtml).toContain('id="hero-wordmark"');
 		expect(homeEnHtml).toContain('id="hero-spotlight-bg"');
-		expect(homeEnHtml).toContain("updateSpotlightChars");
+		expect(homeEnHtml).toContain(
+			`<script defer src="${HERO_SPOTLIGHT_JS_HREF}"></script>`,
+		);
+
+		const scriptRes = await app.fetch(
+			new Request(`http://localhost${HERO_SPOTLIGHT_JS_HREF}`),
+		);
+		expect(scriptRes.status).toBe(200);
+		expect(await scriptRes.text()).toContain("updateSpotlightChars");
 
 		for (const path of ["/about", "/products", "/work", "/docs"]) {
 			const res = await app.fetch(new Request(`http://localhost${path}`));
 			expect(res.status).toBe(200);
 			const html = await res.text();
 			expect(html).not.toContain('id="hero-spotlight-bg"');
-			expect(html).not.toContain("updateSpotlightChars");
+			expect(html).not.toContain("/hero-spotlight.js");
 		}
 
 		const cssRes = await app.fetch(new Request("http://localhost/styles.css"));

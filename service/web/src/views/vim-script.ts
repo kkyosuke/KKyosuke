@@ -1018,14 +1018,13 @@ function renderPaletteJs(): string {
 				var modeFindBtn = document.getElementById("vim-mode-find");
 				var modeGrepBtn = document.getElementById("vim-mode-grep");
 				var closeBtn = document.getElementById("vim-palette-close");
-				var dataNode = document.getElementById("vim-palette-data");
-				var grepNode = document.getElementById("vim-grep-data");
-				if (!backdrop || !dialog || !input || !dataNode) return null;
+				var indexUrl = backdrop ? backdrop.getAttribute("data-vim-index-url") : "";
+				if (!backdrop || !dialog || !input || !indexUrl) return null;
 
 				var entries = [];
 				var grepEntries = [];
-				try { entries = JSON.parse(dataNode.textContent || "[]"); } catch (_) { entries = []; }
-				try { grepEntries = grepNode ? JSON.parse(grepNode.textContent || "[]") : []; } catch (_) { grepEntries = []; }
+				var indexState = "idle";
+				var indexPromise = null;
 
 				var builtinCommands = [
 					{ name: "home", desc: { ja: "トップページへ移動", en: "Go to home page" }, run: function () { window.location.href = "/"; } },
@@ -1057,15 +1056,48 @@ function renderPaletteJs(): string {
 					{ name: "wq", desc: { ja: "保存して終了…？", en: "Write and quit...?" }, run: function () { showVimEcho("Saved kyosuke.dev — stay and explore :products or :docs"); } }
 				];
 
-				entries.forEach(function (entry) {
-					if (entry.command && entry.href && !builtinCommands.some(function (c) { return c.name === entry.command; })) {
-						builtinCommands.push({
-							name: entry.command,
-							desc: entry.title,
-							run: function () { window.location.href = entry.href; }
-						});
+				function registerDynamicEntryCommands(loadedEntries) {
+					loadedEntries.forEach(function (entry) {
+						if (entry.command && entry.href && !builtinCommands.some(function (c) { return c.name === entry.command; })) {
+							builtinCommands.push({
+								name: entry.command,
+								desc: entry.title,
+								run: function () { window.location.href = entry.href; }
+							});
+						}
+					});
+				}
+
+				function ensureIndexLoaded() {
+					if (indexState === "loaded") return Promise.resolve(true);
+					if (indexState === "loading" && indexPromise) return indexPromise;
+					if (typeof window.fetch !== "function") {
+						indexState = "error";
+						return Promise.resolve(false);
 					}
-				});
+					indexState = "loading";
+					indexPromise = fetch(indexUrl, { headers: { Accept: "application/json" } })
+						.then(function (res) {
+							if (!res.ok) throw new Error("HTTP " + res.status);
+							return res.json();
+						})
+						.then(function (payload) {
+							entries = Array.isArray(payload && payload.entries) ? payload.entries : [];
+							grepEntries = Array.isArray(payload && payload.grep) ? payload.grep : [];
+							registerDynamicEntryCommands(entries);
+							indexState = "loaded";
+							indexPromise = null;
+							if (state.open) renderList();
+							return true;
+						})
+						.catch(function () {
+							indexState = "error";
+							indexPromise = null;
+							if (state.open) renderList();
+							return false;
+						});
+					return indexPromise;
+				}
 
 				var state = { open: false, mode: "command", activeIndex: 0, items: [], lastFocus: null };
 
@@ -1116,13 +1148,29 @@ function renderPaletteJs(): string {
 					return safe.replace(new RegExp("(" + escaped + ")", "gi"), '<mark class="vim-fuzzy-match">$1</mark>');
 				}
 
-				function renderPreview(item, query) {
+				function renderPreview(item, query, statusOverride) {
 					var pathEl = document.getElementById("vim-preview-path");
 					var badgeEl = document.getElementById("vim-preview-badge");
 					var titleEl = document.getElementById("vim-preview-title");
 					var summaryEl = document.getElementById("vim-preview-summary");
 					var metaEl = document.getElementById("vim-preview-meta");
 					var lang = getCurrentLang();
+					if (statusOverride === "loading") {
+						if (pathEl) pathEl.textContent = "loading";
+						if (badgeEl) badgeEl.textContent = "...";
+						if (titleEl) titleEl.textContent = lang === "en" ? "Loading search index..." : "検索インデックスを読み込み中...";
+						if (summaryEl) summaryEl.textContent = lang === "en" ? "Fetching pages, products, and Jiku guidelines." : "ページ・制作物・Jiku ガイドラインを取得しています。";
+						if (metaEl) metaEl.textContent = indexUrl;
+						return;
+					}
+					if (statusOverride === "error") {
+						if (pathEl) pathEl.textContent = "index-error";
+						if (badgeEl) badgeEl.textContent = "!";
+						if (titleEl) titleEl.textContent = lang === "en" ? "Failed to load search index" : "検索インデックスの取得に失敗しました";
+						if (summaryEl) summaryEl.textContent = lang === "en" ? "Press Enter or click Retry to fetch the index again." : "Enter キーまたは再試行ボタンで再取得できます。";
+						if (metaEl) metaEl.textContent = lang === "en" ? "Enter: retry" : "Enter: 再試行";
+						return;
+					}
 					if (!item) {
 						if (pathEl) pathEl.textContent = "no-match";
 						if (badgeEl) badgeEl.textContent = "0";
@@ -1222,6 +1270,39 @@ function renderPaletteJs(): string {
 							});
 						}
 						if (countEl) countEl.textContent = filteredCmds.length + " commands";
+						return;
+					}
+
+					if (state.mode !== "command" && indexState !== "loaded") {
+						state.items = [];
+						state.activeIndex = 0;
+						findList.innerHTML = "";
+						if (indexState === "error") {
+							var retryLi = document.createElement("li");
+							var retryBtn = buildPaletteItemButton(
+								"↻",
+								"vim-item-cmd",
+								escapeClientHtml(lang === "en" ? "Retry loading index" : "検索インデックスを再読み込み"),
+								"vim-item-meta",
+								lang === "en" ? "Enter / click" : "Enter / クリック",
+								true
+							);
+							retryBtn.addEventListener("click", function () {
+								ensureIndexLoaded();
+								renderList();
+							});
+							retryLi.appendChild(retryBtn);
+							findList.appendChild(retryLi);
+							renderPreview(null, query, "error");
+							if (countEl) countEl.textContent = "index error";
+							return;
+						}
+						var statusLi = document.createElement("li");
+						statusLi.className = "vim-palette-empty";
+						statusLi.textContent = lang === "en" ? "Loading index..." : "インデックス読込中...";
+						findList.appendChild(statusLi);
+						renderPreview(null, query, "loading");
+						if (countEl) countEl.textContent = "loading...";
 						return;
 					}
 
@@ -1398,6 +1479,18 @@ function renderPaletteJs(): string {
 						executeCommandItem(state.items[state.activeIndex]);
 						return;
 					}
+					if (indexState === "loading" && indexPromise) {
+						indexPromise.then(function () {
+							var loadedExact = builtinCommands.find(function (c) { return c.name === normalized; });
+							if (loadedExact) {
+								executeCommandItem(loadedExact);
+								return;
+							}
+							closePalette();
+							showVimEcho("E492: Not an editor command: :" + normalized, true);
+						});
+						return;
+					}
 					closePalette();
 					showVimEcho("E492: Not an editor command: :" + normalized, true);
 				}
@@ -1429,6 +1522,7 @@ function renderPaletteJs(): string {
 						input.value = initialQuery;
 					}
 					setStatusMode(state.mode === "command" ? "COMMAND" : "SEARCH", state.mode === "command" ? "command" : "search");
+					ensureIndexLoaded();
 					renderList();
 					input.focus();
 				}
@@ -1441,6 +1535,7 @@ function renderPaletteJs(): string {
 					backdrop.classList.remove("is-open");
 					void backdrop.offsetWidth;
 					backdrop.classList.add("is-open");
+					ensureIndexLoaded();
 					setPaletteMode(mode, typeof initialQuery === "string" ? initialQuery : "");
 				}
 
@@ -1499,6 +1594,9 @@ function renderPaletteJs(): string {
 						e.preventDefault();
 						if (state.mode === "command") {
 							runRawCommand(input.value);
+						} else if (indexState === "error") {
+							ensureIndexLoaded();
+							renderList();
 						} else if (state.mode === "grep" && state.items[state.activeIndex]) {
 							openGrepEntry(state.items[state.activeIndex], input.value.trim());
 						} else if (state.items[state.activeIndex]) {
@@ -2069,9 +2167,7 @@ function renderBootstrapJs(): string {
 			});`;
 }
 
-export function renderVimClientScript(): string {
-	return `<script>
-		(function () {${renderCoreHelpersJs()}${renderSmearCursorJs()}${renderRelativeNumberJs()}${renderYankFlashJs()}${renderInPageSearchJs()}${renderFlashAndWhichKeyJs()}${renderPaletteJs()}${renderReaderTocJs()}${renderPolishAnimationsJs()}${renderBootstrapJs()}
-		})();
-	</script>`;
+export function buildVimClientJs(): string {
+	return `(function () {${renderCoreHelpersJs()}${renderSmearCursorJs()}${renderRelativeNumberJs()}${renderYankFlashJs()}${renderInPageSearchJs()}${renderFlashAndWhichKeyJs()}${renderPaletteJs()}${renderReaderTocJs()}${renderPolishAnimationsJs()}${renderBootstrapJs()}
+})();`;
 }

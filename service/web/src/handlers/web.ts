@@ -4,8 +4,13 @@ import { isSupportedLang, resolveLang } from "../../../shared/lang";
 import {
 	ASSET_IMMUTABLE_CACHE_CONTROL,
 	ASSET_REVALIDATE_CACHE_CONTROL,
+	BOOT_JS_PATH,
 	CONTACT_API_PATH,
+	CONTACT_FORM_JS_PATH,
 	FAVICON_CACHE_CONTROL,
+	HERO_SPOTLIGHT_JS_PATH,
+	VIM_APP_JS_PATH,
+	VIM_INDEX_JSON_PATH,
 } from "../config/constants";
 import {
 	resolvePublicTurnstileSiteKey,
@@ -14,15 +19,29 @@ import {
 } from "../config/env";
 import { findGuidelineDoc, findSetupDoc } from "../data/docs";
 import { findProductBySlug, LEGACY_PRODUCT_SLUGS } from "../data/products";
+import {
+	buildContentSecurityPolicy,
+	resolveHtmlCacheControl,
+} from "../lib/security-headers";
 import { renderAboutPage } from "../views/about";
 import {
+	BOOT_JS,
+	BOOT_JS_VERSION,
+	CONTACT_FORM_JS,
+	CONTACT_FORM_JS_VERSION,
 	FAVICON_SVG,
+	HERO_SPOTLIGHT_JS,
+	HERO_SPOTLIGHT_JS_VERSION,
 	JIKU_CSS,
 	JIKU_CSS_VERSION,
 	JIKU_RUNTIME_JS,
 	JIKU_RUNTIME_VERSION,
 	STYLES_CSS,
 	STYLES_VERSION,
+	VIM_APP_JS,
+	VIM_APP_JS_VERSION,
+	VIM_INDEX_JSON,
+	VIM_INDEX_VERSION,
 } from "../views/assets";
 import {
 	renderDocsIndexPage,
@@ -62,6 +81,22 @@ function respondStaticAsset(
 	return context.body(body);
 }
 
+function respondHtmlPage(
+	context: Context<{ Bindings: WebAppBindings }>,
+	html: string,
+	options: { isPrivate?: boolean; allowTurnstile?: boolean } = {},
+): Response {
+	context.header(
+		"Cache-Control",
+		resolveHtmlCacheControl(Boolean(options.isPrivate)),
+	);
+	context.header(
+		"Content-Security-Policy",
+		buildContentSecurityPolicy({ allowTurnstile: options.allowTurnstile }),
+	);
+	return context.html(html);
+}
+
 function redirectLegacyLangIndex(
 	context: Context<{ Bindings: WebAppBindings }>,
 ): Response | Promise<Response> {
@@ -95,22 +130,32 @@ export const webApp = new Hono<{ Bindings: WebAppBindings }>();
 
 webApp.get("/", (context) => {
 	const lang = resolveLang(context.req.query("lang"));
-	return context.html(renderHomePage(lang, resolveWebEnv(context.env)));
+	return respondHtmlPage(
+		context,
+		renderHomePage(lang, resolveWebEnv(context.env)),
+	);
 });
 
 webApp.get("/about", (context) => {
 	const lang = resolveLang(context.req.query("lang"));
-	return context.html(
+	const turnstileSiteKey = resolvePublicTurnstileSiteKey(context.env);
+	const contactSent = context.req.query("contact") === "sent";
+	return respondHtmlPage(
+		context,
 		renderAboutPage(lang, resolveWebEnv(context.env), {
-			turnstileSiteKey: resolvePublicTurnstileSiteKey(context.env),
-			contactSent: context.req.query("contact") === "sent",
+			turnstileSiteKey,
+			contactSent,
 		}),
+		{ isPrivate: contactSent, allowTurnstile: Boolean(turnstileSiteKey) },
 	);
 });
 
 webApp.get("/products", (context) => {
 	const lang = resolveLang(context.req.query("lang"));
-	return context.html(renderProductsPage(lang, resolveWebEnv(context.env)));
+	return respondHtmlPage(
+		context,
+		renderProductsPage(lang, resolveWebEnv(context.env)),
+	);
 });
 
 webApp.get("/products/:slug", (context) => {
@@ -128,18 +173,23 @@ webApp.get("/products/:slug", (context) => {
 		return context.notFound();
 	}
 	const lang = resolveLang(context.req.query("lang"));
-	return context.html(
+	return respondHtmlPage(
+		context,
 		renderProductDetailPage(product, lang, resolveWebEnv(context.env)),
 	);
 });
 
 webApp.get("/work", (context) => {
 	const lang = resolveLang(context.req.query("lang"));
-	return context.html(
+	const turnstileSiteKey = resolvePublicTurnstileSiteKey(context.env);
+	const contactSent = context.req.query("contact") === "sent";
+	return respondHtmlPage(
+		context,
 		renderWorkPage(lang, resolveWebEnv(context.env), {
-			turnstileSiteKey: resolvePublicTurnstileSiteKey(context.env),
-			contactSent: context.req.query("contact") === "sent",
+			turnstileSiteKey,
+			contactSent,
 		}),
+		{ isPrivate: contactSent, allowTurnstile: Boolean(turnstileSiteKey) },
 	);
 });
 
@@ -177,6 +227,51 @@ webApp.get("/jiku-runtime.js", (context) =>
 	),
 );
 
+webApp.get(BOOT_JS_PATH, (context) =>
+	respondStaticAsset(
+		context,
+		"text/javascript; charset=utf-8",
+		BOOT_JS_VERSION,
+		BOOT_JS,
+	),
+);
+
+webApp.get(VIM_APP_JS_PATH, (context) =>
+	respondStaticAsset(
+		context,
+		"text/javascript; charset=utf-8",
+		VIM_APP_JS_VERSION,
+		VIM_APP_JS,
+	),
+);
+
+webApp.get(VIM_INDEX_JSON_PATH, (context) =>
+	respondStaticAsset(
+		context,
+		"application/json; charset=utf-8",
+		VIM_INDEX_VERSION,
+		VIM_INDEX_JSON,
+	),
+);
+
+webApp.get(HERO_SPOTLIGHT_JS_PATH, (context) =>
+	respondStaticAsset(
+		context,
+		"text/javascript; charset=utf-8",
+		HERO_SPOTLIGHT_JS_VERSION,
+		HERO_SPOTLIGHT_JS,
+	),
+);
+
+webApp.get(CONTACT_FORM_JS_PATH, (context) =>
+	respondStaticAsset(
+		context,
+		"text/javascript; charset=utf-8",
+		CONTACT_FORM_JS_VERSION,
+		CONTACT_FORM_JS,
+	),
+);
+
 webApp.get("/favicon.ico", (context) => {
 	context.header("Content-Type", "image/svg+xml; charset=utf-8");
 	context.header("Cache-Control", FAVICON_CACHE_CONTROL);
@@ -185,7 +280,10 @@ webApp.get("/favicon.ico", (context) => {
 
 webApp.get("/docs", (context) => {
 	const lang = resolveLang(context.req.query("lang"));
-	return context.html(renderDocsIndexPage(lang, resolveWebEnv(context.env)));
+	return respondHtmlPage(
+		context,
+		renderDocsIndexPage(lang, resolveWebEnv(context.env)),
+	);
 });
 
 webApp.get("/docs/setup/:slug", (context) => {
@@ -194,7 +292,8 @@ webApp.get("/docs/setup/:slug", (context) => {
 		return context.notFound();
 	}
 	const lang = resolveLang(context.req.query("lang"));
-	return context.html(
+	return respondHtmlPage(
+		context,
 		renderSetupReaderPage(setupGuide, lang, resolveWebEnv(context.env)),
 	);
 });
@@ -208,7 +307,8 @@ webApp.get("/docs/:lang/:slug", (context) => {
 	if (!guideline) {
 		return context.notFound();
 	}
-	return context.html(
+	return respondHtmlPage(
+		context,
 		renderGuidelineReaderPage(guideline, rawLang, resolveWebEnv(context.env)),
 	);
 });
