@@ -52,12 +52,23 @@ bun run check
 ```bash
 # 個人用 Bearer トークンを登録（例: openssl rand -hex 32 で生成）
 bunx wrangler secret put MCP_AUTH_TOKEN
+```
 
-# デプロイ
+### GitHub Actions による自動デプロイ
+
+`main` ブランチへの push（または Actions の `workflow_dispatch`）で `.github/workflows/mcp-ci.yml` がテスト通過後に自動デプロイします。
+事前にリポジトリの **Settings → Secrets and variables → Actions** に以下を登録してください。
+
+- `CLOUDFLARE_API_TOKEN`（Workers Scripts: Edit 権限を付与したトークン）
+- `CLOUDFLARE_ACCOUNT_ID`（Cloudflare アカウント ID）
+
+### 手動デプロイ
+
+```bash
 bun run deploy:prod
 ```
 
-デプロイ後、Cloudflare Dashboard でカスタムドメイン `mcp.kyosuke.dev` を Worker (`mcp-kyosuke`) に割り当ててください。
+初回デプロイ後、Cloudflare Dashboard でカスタムドメイン `mcp.kyosuke.dev` を Worker (`mcp-kyosuke`) に割り当ててください。
 
 ## クライアント接続設定例
 

@@ -10,6 +10,7 @@
 		"build": "tsc --noEmit",
 		"test": "bun test",
 		"check": "biome check --write .",
+		"check:ci": "biome ci .",
 		"format": "biome format --write .",
 		"lint": "biome lint --write .",
 		"deploy:prod": "wrangler deploy"
