@@ -237,6 +237,43 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 			expect(() => new Function(code)).not.toThrow();
 		}
 	});
+
+	test("renders finalized contact@kyosuke.dev links and copy targets without placeholder wording across hub, about, and work", async () => {
+		const [homeHtml, aboutHtml, workHtml] = await Promise.all(
+			["/", "/about", "/work"].map(async (path) => {
+				const res = await app.fetch(new Request(`http://localhost${path}`));
+				expect(res.status).toBe(200);
+				return res.text();
+			}),
+		);
+
+		expect(homeHtml).toContain(
+			'<a class="syn-link" href="mailto:contact@kyosuke.dev">"contact@kyosuke.dev"</a>',
+		);
+		expect(aboutHtml).toContain(
+			'data-copy-text="contact@kyosuke.dev">contact@kyosuke.dev · copy</button>',
+		);
+
+		for (const html of [homeHtml, aboutHtml, workHtml]) {
+			expect(html).not.toContain("差し替え予定");
+			expect(html).not.toContain("Update placeholder");
+			expect(html).not.toContain("実アドレスに変更");
+			expect(html).not.toContain("editable in profile.ts");
+		}
+
+		for (const html of [aboutHtml, workHtml]) {
+			expect(html).toContain(
+				'<a href="mailto:contact@kyosuke.dev" class="contact-value yank-target">contact@kyosuke.dev</a>',
+			);
+			expect(html).toContain('data-copy-text="contact@kyosuke.dev"');
+			expect(html).toContain(
+				'<span data-i18n="ja">Email</span><span data-i18n="en">Email</span>',
+			);
+			expect(html).toContain(
+				"構想整理・伴走開発・IT 顧問・AI 勉強会のご相談はこちら",
+			);
+		}
+	});
 });
 
 describe("Web scenario: legacy redirects, asset caching, and Worker env overrides", () => {

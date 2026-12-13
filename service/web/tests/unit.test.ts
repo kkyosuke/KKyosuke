@@ -1,4 +1,9 @@
-import { DEFAULT_MCP_URL, DEFAULT_SITE_URL } from "../src/config/constants";
+import {
+	CONTACT_EMAIL,
+	CONTACT_EMAIL_HREF,
+	DEFAULT_MCP_URL,
+	DEFAULT_SITE_URL,
+} from "../src/config/constants";
 import { resolveWebEnv } from "../src/config/env";
 import {
 	findGuidelineDoc,
@@ -15,6 +20,7 @@ import {
 	PRODUCT_GROUPS,
 	PRODUCTS,
 } from "../src/data/products";
+import { PROFILE } from "../src/data/profile";
 import {
 	EXTERNAL_LINK_ATTRS,
 	escapeHtml,
@@ -375,5 +381,30 @@ describe("Web unit: env, assets, and data lookups", () => {
 		expect(html).toContain('id="vim-palette-data"');
 		expect(html).toContain('"id":"product-usagi"');
 		expect(html).toContain('"id":"setup-neovim"');
+	});
+
+	test("contact email constants and PROFILE contact channel stay in sync without placeholder text", () => {
+		expect(CONTACT_EMAIL).toBe("contact@kyosuke.dev");
+		expect(CONTACT_EMAIL_HREF).toBe("mailto:contact@kyosuke.dev");
+		expect(PROFILE.contactEmail).toBe(CONTACT_EMAIL);
+		expect(PROFILE.links.email).toBe(CONTACT_EMAIL_HREF);
+
+		const emailChannel = PROFILE.contactChannels.find(
+			(channel) => channel.id === "email",
+		);
+		expect(emailChannel).toBeDefined();
+		expect(emailChannel?.label).toEqual({ ja: "Email", en: "Email" });
+		expect(emailChannel?.value).toBe(CONTACT_EMAIL);
+		expect(emailChannel?.href).toBe(CONTACT_EMAIL_HREF);
+		expect(emailChannel?.copyable).toBe(true);
+		expect(emailChannel?.external).toBeUndefined();
+		expect(emailChannel?.note.ja.trim().length).toBeGreaterThan(0);
+		expect(emailChannel?.note.en.trim().length).toBeGreaterThan(0);
+		expect(emailChannel?.note.ja).toContain("構想整理");
+		expect(emailChannel?.note.en).toContain("project framing");
+		expect(emailChannel?.note.ja).not.toContain("差し替え");
+		expect(emailChannel?.note.ja).not.toContain("実アドレス");
+		expect(emailChannel?.note.en).not.toContain("placeholder");
+		expect(emailChannel?.note.en).not.toContain("editable in profile.ts");
 	});
 });

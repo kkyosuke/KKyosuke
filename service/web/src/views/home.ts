@@ -56,7 +56,8 @@ function renderHeroBuffers(env: ResolvedWebEnv): string {
 		`  <span class="syn-key">"work"</span>:     <a class="syn-link" href="/work">"${escapeHtml(workUrl)}"</a>,`,
 		`  <span class="syn-key">"docs"</span>:     <a class="syn-link" href="/docs">"${escapeHtml(docsUrl)}"</a>,`,
 		`  <span class="syn-key">"mcp"</span>:      <a class="syn-link" href="${escapeHtml(env.MCP_URL)}"${EXTERNAL_LINK_ATTRS}>"${escapeHtml(env.MCP_URL)}"</a>,`,
-		`  <span class="syn-key">"github"</span>:   <a class="syn-link" href="${escapeHtml(PROFILE.links.github)}"${EXTERNAL_LINK_ATTRS}>"${escapeHtml(PROFILE.links.github)}"</a>`,
+		`  <span class="syn-key">"github"</span>:   <a class="syn-link" href="${escapeHtml(PROFILE.links.github)}"${EXTERNAL_LINK_ATTRS}>"${escapeHtml(PROFILE.links.github)}"</a>,`,
+		`  <span class="syn-key">"email"</span>:    <a class="syn-link" href="${escapeHtml(PROFILE.links.email)}">"${escapeHtml(PROFILE.contactEmail)}"</a>`,
 		"}",
 	]);
 
