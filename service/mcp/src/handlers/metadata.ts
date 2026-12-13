@@ -20,7 +20,7 @@ metadataRoutes.get("/", (context) => {
 		name: SERVER_NAME,
 		version: SERVER_VERSION,
 		description:
-			"kyosuke's personal remote MCP server — connect from any AI client or run the one-liner installer to apply kyosuke's engineering playbook, directory blueprints, and guidelines.",
+			"Remote engineering MCP server — connect from any AI client or run the one-liner installer to apply standard development playbooks, directory blueprints, coding guidelines, and workflow prompts.",
 		endpoint: joinUrlPath(env.MCP_URL, "/mcp"),
 		endpoints: {
 			mcp: joinUrlPath(env.MCP_URL, "/mcp"),

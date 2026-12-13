@@ -11,7 +11,6 @@ import {
 	getSetupGuideContent,
 } from "../../../shared/documents";
 import { DEFAULT_LANG, type SupportedLang } from "../../../shared/lang";
-import { PERSONA_CONTENT } from "./assets";
 import {
 	getBlueprintUri,
 	PROJECT_BLUEPRINTS,
@@ -223,24 +222,40 @@ export function buildSessionBundle(lang: SupportedLang = DEFAULT_LANG): string {
 
 	if (lang === "en") {
 		return [
-			PERSONA_CONTENT.trim(),
+			"# Engineering Workflow & Standards (SessionStart Injection)",
 			"",
-			"## kyosuke Standard Workflow & Directory Blueprints (SessionStart Injection)",
-			"- Always apply kyosuke's 7-step cycle: Worktree/branch isolation → Requirements/DoD/Auth matrix → Layer DAG design → Minimal slice + sync tests/specs → Fast local gates (fmt/lint/tsc/unit/architecture/targeted mutation) → Draft PR with evidence → Independent AI diff review (1–3 rounds) → Green CI → Ready → Squash Merge.",
-			"- Never edit `main` directly, never name modules `Util`/`Utils`, keep `AGENTS.md` as a thin pointer to `doc/`, use closed schemas (`strictObject`/`strictTuple`), and enforce architecture boundaries & zero cycles via automated tests.",
+			"## Communication & Review Style",
+			"- Match the user's language (default Japanese), stay concise and conclusion-first, and omit filler.",
+			"- Ground technical rationale in primary sources (official docs, type definitions, specs, implementation code).",
+			"- Present explicit trade-offs, pros/cons, and a clear recommendation; clarify ambiguous requirements rather than guessing.",
+			"- Keep code review feedback objective and constructive, focused strictly on code and design.",
+			"",
+			"## Engineering DNA & 7-Step Cycle",
+			"- Follow the 7-step cycle: Worktree/branch isolation → Requirements/DoD/Auth matrix → Layer DAG design → Minimal slice + sync tests/specs → Fast local gates (fmt/lint/tsc/unit/architecture/targeted mutation) → Draft PR with evidence → Independent AI diff review (1–3 rounds) → Green CI → Ready → Squash Merge.",
+			"- Enforce SSoT & DRY, zero dead code, strict typing (`strict` + `noUncheckedIndexedAccess` + `noUnusedLocals` + `noUnusedParameters`, no `any`/`!`), closed validation (`strictObject`/`strictTuple`), thin `AGENTS.md` pointing to `doc/`, no `Util`/`Utils` naming, automated layer-boundary & zero-cycle tests, 4-case auth tests with zero side effects on denial, 40-char commit-SHA pinned Actions, and fail-safe prod isolation.",
+			"",
+			"## Proactive MCP Lookups",
 			"- Before creating a new repository or structuring directories, call `get_project_blueprint`:",
 			blueprintRows,
-			'- For full workflow, testing, or CI/CD standards, call `get_development_playbook(section: "all" | "workflow" | "directory-structure" | "quality-and-testing" | "ci-cd-and-security", lang: "en")` or `get_guideline`:',
+			'- For workflow, testing, CI/CD, coding, or Git standards, call `get_development_playbook(section: "all" | "workflow" | "directory-structure" | "quality-and-testing" | "ci-cd-and-security", lang: "en")`, `get_guideline`, or `search_rules`:',
 			rulesRows,
 		].join("\n");
 	}
 
 	return [
-		PERSONA_CONTENT.trim(),
+		"# 開発ワークフロー・エンジニアリング標準（SessionStart Hook 自動注入）",
 		"",
-		"## kyosuke 標準の開発進め方・ディレクトリ構成（SessionStart Hook 自動注入）",
+		"## コミュニケーション・レビュー方針",
+		"- ユーザーの発話言語に合わせ（基本は日本語）、前置きや定型文を省いて結論・判断根拠・次の一手を簡潔に提示する。",
+		"- 技術仕様・設計判断は公式ドキュメント・型定義・実装コードなどの一次ソースを優先して根拠を示す。",
+		"- 選択肢がある場合はトレードオフと推奨案を率直に示し、曖昧な要件は推測で進めず最小限の確認を行う。",
+		"- レビュー指摘は常にコードと設計に対して客観的かつ建設的に行う。",
+		"",
+		"## エンジニアリング DNA・標準 7 ステップ",
 		"- 標準 7 ステップを常に適用する: 作業隔離（branch/worktree）→ 要件・受け入れ条件・権限マトリクス整理 → 層境界 DAG 設計 → 最小単位実装＋テスト/仕様同時更新 → ローカル検証（fmt/lint/tsc/unit/アーキテクチャテスト/標的ミューテーション）→ 証跡付き Draft PR → 独立 AI 差分レビュー（最大 3 回）→ 最終 SHA の CI Green → Ready → Squash Merge。",
-		"- `AGENTS.md` は薄い入口に徹して正本を `doc/` へ集約し、`Util`/`Utils` 命名禁止・閉じた入力検証（`strictObject`/`strictTuple`）・依存境界/循環ゼロ自動テスト・Actions 40桁 SHA 固定・開発環境の本番隔離を徹底する。",
+		"- SSoT・DRY・デッドコード禁止・厳格型検査（`strict` / `noUncheckedIndexedAccess` / `noUnusedLocals` / `noUnusedParameters`、`any`/`!` 禁止）・`AGENTS.md` 薄ポインタ化（正本は `doc/`）・`Util`/`Utils` 命名禁止・閉じた入力検証（`strictObject`/`strictTuple`）・依存境界/循環ゼロ自動テスト・権限 4 ケース（拒否時副作用ゼロ）・Actions 40桁 SHA 固定・開発環境の本番隔離を徹底する。",
+		"",
+		"## 開発プレイブック・ブループリント・規約の参照",
 		"- 新規リポジトリ立ち上げやディレクトリ構成設計時は、必ず最初に `get_project_blueprint` を呼び出して標準構成を取得する:",
 		blueprintRows,
 		"- 作業フェーズに応じて `get_development_playbook` / `get_guideline` / `search_rules` を必ず参照する:",

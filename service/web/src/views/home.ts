@@ -202,8 +202,8 @@ function renderDocsPreview(lang: SupportedLang): string {
 							<span data-i18n="en">Engineering Playbook &amp; Guidelines</span>
 						</h2>
 						<p class="section-desc">
-							<span data-i18n="ja">デリバリーの品質を支える土台として、実プロダクトから抽出した開発の進め方・標準ディレクトリ構成・品質保証と開発規約を公開しています。すべて Personal MCP（${escapeHtml(PROFILE.mcpDomain)}）経由で任意の AI へ自動適用できます。</span>
-							<span data-i18n="en">Production-tested development playbook, standard directory blueprints, QA/CI rules, and conventions practiced as the craft foundation behind every delivery — synced live to any AI client via Personal MCP (${escapeHtml(PROFILE.mcpDomain)}).</span>
+							<span data-i18n="ja">デリバリーの品質を支える土台として、実プロダクトから抽出した開発の進め方・標準ディレクトリ構成・品質保証と開発規約を公開しています。すべて Remote Dev MCP（${escapeHtml(PROFILE.mcpDomain)}）経由で任意の AI へ自動適用できます。</span>
+							<span data-i18n="en">Production-tested development playbook, standard directory blueprints, QA/CI rules, and conventions practiced as the craft foundation behind every delivery — synced live to any AI client via Remote Dev MCP (${escapeHtml(PROFILE.mcpDomain)}).</span>
 						</p>
 					</div>
 					<a href="/docs" class="btn btn-secondary">

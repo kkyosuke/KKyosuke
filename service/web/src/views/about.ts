@@ -3,6 +3,7 @@ import { type ResolvedWebEnv, resolveWebEnv } from "../config/env";
 import {
 	type ActivityEntry,
 	type CapabilityLayer,
+	type CareerEntry,
 	PROFILE,
 } from "../data/profile";
 import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
@@ -239,6 +240,51 @@ function renderAboutStanceAndActivitiesSections(): string {
 		</section>`;
 }
 
+function renderCareerEntry(entry: CareerEntry): string {
+	const currentAttr = entry.current ? ' data-current="true"' : "";
+	const titleHtml = entry.url
+		? `<a class="career-org-link" href="${escapeHtml(entry.url)}"${EXTERNAL_LINK_ATTRS}>${renderBilingual(entry.title)}</a>`
+		: renderBilingual(entry.title);
+	const roleHtml = entry.role
+		? `<span class="career-role">${renderBilingual(entry.role)}</span>`
+		: "";
+
+	return `
+		<li class="career-entry"${currentAttr}>
+			<span class="career-dot" aria-hidden="true"></span>
+			<span class="career-period">${escapeHtml(entry.period)}</span>
+			<div class="career-main">
+				<h3 class="career-title">${titleHtml}</h3>
+				${roleHtml}
+			</div>
+		</li>`;
+}
+
+function renderAboutCareerSection(): string {
+	const careerHtml = PROFILE.career.map(renderCareerEntry).join("\n");
+
+	return `
+		<section class="section reveal" id="career">
+			<div class="container">
+				<div class="section-header">
+					<div>
+						<p class="eyebrow-label">04 / CAREER</p>
+						<h2 class="section-title">
+							<span data-i18n="ja">経歴</span>
+							<span data-i18n="en">Career &amp; Background</span>
+						</h2>
+					</div>
+				</div>
+
+				<div class="career-panel">
+					<ol class="career-timeline" aria-label="Career history">
+						${careerHtml}
+					</ol>
+				</div>
+			</div>
+		</section>`;
+}
+
 function renderAboutCapabilitiesAndContactSections(): string {
 	const layersHtml = PROFILE.capabilityLayers
 		.map(renderCapabilityLayer)
@@ -253,7 +299,7 @@ function renderAboutCapabilitiesAndContactSections(): string {
 			<div class="container">
 				<div class="section-header">
 					<div>
-						<p class="eyebrow-label">04 / CAPABILITIES AS MEANS</p>
+						<p class="eyebrow-label">05 / CAPABILITIES AS MEANS</p>
 						<h2 class="section-title">
 							<span data-i18n="ja">夢を現実に届けるための「武器」</span>
 							<span data-i18n="en">The Layers I Bridge to Deliver</span>
@@ -278,7 +324,7 @@ function renderAboutCapabilitiesAndContactSections(): string {
 		<section class="section reveal" id="contact">
 			<div class="container">
 				<div class="about-cta-panel">
-					<p class="eyebrow-label eyebrow-label-primary">05 / LET'S TALK</p>
+					<p class="eyebrow-label eyebrow-label-primary">06 / LET'S TALK</p>
 					<h2 class="section-title">
 						<span data-i18n="ja">「こんなことを実現したい」から、話しませんか。</span>
 						<span data-i18n="en">Let's start with what you want to make possible.</span>
@@ -315,6 +361,7 @@ export function renderAboutPage(
 	const bodyHtml = `
 		${renderAboutHeroAndPhilosophySections()}
 		${renderAboutStanceAndActivitiesSections()}
+		${renderAboutCareerSection()}
 		${renderAboutCapabilitiesAndContactSections()}
 	`;
 

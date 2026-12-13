@@ -1,7 +1,7 @@
-# mcp-kyosuke (Personal Remote MCP Server & Hooks Installer)
+# mcp-kyosuke (Engineering Remote MCP Server & Hooks Installer)
 
-kyosuke の個人用リモート MCP（Model Context Protocol）サーバーです。
-Cloudflare Workers 上で **Streamable HTTP（Stateless）** として動作し、**Antigravity（Agy）・Claude Code・OpenAI Codex CLI** をはじめ、**Cursor・Windsurf・Claude Desktop など任意の MCP クライアント**から kyosuke の開発プレイブック・標準ディレクトリ構成ブループリント・各種開発規約を取得・自動適用できます。
+開発・実務向けのリモート MCP（Model Context Protocol）サーバーです。
+Cloudflare Workers 上で **Streamable HTTP（Stateless）** として動作し、**Antigravity（Agy）・Claude Code・OpenAI Codex CLI** をはじめ、**Cursor・Windsurf・Claude Desktop など任意の MCP クライアント**から開発プレイブック・標準ディレクトリ構成ブループリント・各種開発規約・ワークフロープロンプトを取得・自動適用できます。
 
 ## ワンライナーセットアップ（Agy / Claude Code / Codex 一括対応）
 
@@ -60,14 +60,12 @@ export KYOSUKE_MCP_TOKEN="<YOUR_MCP_AUTH_TOKEN>"
 - `GET /`・`GET /health`: サーバーメタデータおよびヘルスチェック
 
 ### MCP Prompts / Tools / Resources
-- **Prompts (8)**: `kyosuke-mode`, `bootstrap-project`, `plan-feature`, `commit-message`, `create-pr`, `code-review`, `create-issue`, `write-doc`
-- **Tools (8)**:
-  - `get_persona`: ペルソナ・エンジニアリング DNA・技術スタック
+- **Prompts (7)**: `bootstrap-project`, `plan-feature`, `commit-message`, `create-pr`, `code-review`, `create-issue`, `write-doc`
+- **Tools (7)**:
   - `get_development_playbook`: 開発プレイブック全体またはセクション別取得（`workflow` / `directory-structure` / `quality-and-testing` / `ci-cd-and-security`）
   - `get_project_blueprint`: 種別別ディレクトリ構成・層 DAG・`doc/` 構成・`AGENTS.md` テンプレート・検証チェックリスト（`fullstack-monorepo` / `nextjs-saas` / `cloudflare-workers-service` / `rust-cli` / `ts-library`）
   - `list_guidelines`, `get_guideline`, `search_rules`, `get_hook_setup`, `get_setup_guide`
-- **Resources (42)**:
-  - `kyosuke://persona`
+- **Resources (41)**:
   - `kyosuke://playbook/{ja,en}`
   - `kyosuke://blueprints/{fullstack-monorepo,nextjs-saas,cloudflare-workers-service,rust-cli,ts-library}`（および `kyosuke://blueprints/{ja,en}/*`）
   - `kyosuke://guidelines/{ja,en}/{workflow,directory-structure,quality-and-testing,ci-cd-and-security,implementation,documentation,commit,issue,pull-request,review}`
@@ -77,7 +75,7 @@ export KYOSUKE_MCP_TOKEN="<YOUR_MCP_AUTH_TOKEN>"
 
 ## カスタマイズ方法
 
-- ペルソナ・自動参照指示: `src/persona/persona.md`, `src/persona/instructions.md`
+- サーバー自動参照指示: `src/data/instructions.md`
 - 開発プレイブック: `../../docs/{ja,en}/playbook/{workflow,directory-structure,quality-and-testing,ci-cd-and-security}.jiku`
 - プロジェクトブループリント: `src/data/blueprints.ts`
 - 実装ルール・ドキュメント規約: `../../docs/{ja,en}/rules/{implementation,documentation}.jiku`

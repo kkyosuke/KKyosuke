@@ -1,5 +1,5 @@
 #!/bin/sh
-# kyosuke Personal MCP & Hooks One-Liner Installer
+# mcp-kyosuke (Engineering Remote MCP) & Hooks One-Liner Installer
 # Supports: Antigravity (agy), Claude Code (claude), OpenAI Codex CLI (codex)
 #
 # Usage:
@@ -17,7 +17,7 @@ UNINSTALL=0
 
 usage() {
 	cat <<'EOF'
-kyosuke Personal MCP & Hooks Installer
+mcp-kyosuke Engineering MCP & Hooks Installer
 
 Options:
   --target <list>     all (default) or comma-separated: agy, claude, codex

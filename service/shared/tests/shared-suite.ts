@@ -11,7 +11,6 @@ import {
 	getPlaybookUri,
 	getSetupUri,
 	isGuidelineCategory,
-	PERSONA_RESOURCE_URI,
 	PLAYBOOK_TOPICS,
 	SETUP_CATALOG,
 	SETUP_TOPICS,
@@ -124,7 +123,6 @@ export function registerSharedTests(): void {
 				"quality-and-testing",
 				"ci-cd-and-security",
 			]);
-			expect(PERSONA_RESOURCE_URI).toBe("kyosuke://persona");
 			expect(isGuidelineCategory("playbook")).toBe(true);
 			expect(isGuidelineCategory("rules")).toBe(true);
 			expect(isGuidelineCategory("code")).toBe(true);

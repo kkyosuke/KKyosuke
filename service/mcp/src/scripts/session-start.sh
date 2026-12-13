@@ -1,5 +1,5 @@
 #!/bin/sh
-# kyosuke Personal MCP — SessionStart Hook
+# mcp-kyosuke (Engineering Remote MCP) — SessionStart Hook
 # Supports: Antigravity (--client agy), Claude Code (--client claude), Codex CLI (--client codex)
 set -eu
 

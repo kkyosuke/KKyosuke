@@ -3,7 +3,6 @@ import {
 	GUIDELINE_CATALOG,
 	getGuidelineUri,
 	getPlaybookUri,
-	PERSONA_RESOURCE_URI,
 	SETUP_CATALOG,
 } from "../../../shared/catalog";
 import {
@@ -12,7 +11,6 @@ import {
 	getSetupGuideContent,
 } from "../../../shared/documents";
 import { SUPPORTED_LANGS } from "../../../shared/lang";
-import { PERSONA_CONTENT } from "../data/assets";
 import {
 	getBlueprintUri,
 	PROJECT_BLUEPRINTS,
@@ -55,12 +53,12 @@ function registerPlaybookAndBlueprintResources(server: McpServer): void {
 			{
 				title:
 					lang === "en"
-						? "kyosuke Development Playbook (Complete EN)"
-						: "kyosuke 開発プレイブック（全章統合 JA）",
+						? "Development Playbook (Complete EN)"
+						: "開発プレイブック（全章統合 JA）",
 				description:
 					lang === "en"
-						? "Complete 4-part kyosuke engineering playbook: workflow, directory structures, QA/testing, and CI/CD + security."
-						: "kyosuke の開発の進め方・標準ディレクトリ構成・品質保証/テスト・CI/CD＆セキュリティの 4 章統合版。",
+						? "Complete 4-part engineering playbook: workflow, directory structures, QA/testing, and CI/CD + security."
+						: "開発の進め方・標準ディレクトリ構成・品質保証/テスト・CI/CD＆セキュリティの 4 章統合版。",
 			},
 			() => getPlaybookContent("all", lang),
 		);
@@ -94,18 +92,6 @@ function registerPlaybookAndBlueprintResources(server: McpServer): void {
 }
 
 export function registerResources(server: McpServer): void {
-	registerMarkdownResource(
-		server,
-		"persona",
-		PERSONA_RESOURCE_URI,
-		{
-			title: "kyosuke Personal LLM Profile",
-			description:
-				"kyosuke's personal LLM customization profile, engineering DNA, tech stack, and communication preferences.",
-		},
-		() => PERSONA_CONTENT,
-	);
-
 	registerPlaybookAndBlueprintResources(server);
 
 	for (const lang of SUPPORTED_LANGS) {

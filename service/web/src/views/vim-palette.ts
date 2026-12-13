@@ -83,10 +83,10 @@ const EXTERNAL_ENTRIES: readonly VimPaletteEntry[] = [
 		id: "ext-mcp",
 		path: { ja: PROFILE.mcpDomain, en: PROFILE.mcpDomain },
 		badge: { ja: "外部", en: "MCP" },
-		title: { ja: "Personal Remote MCP", en: "Personal Remote MCP" },
+		title: { ja: "Remote Dev MCP", en: "Remote Dev MCP" },
 		summary: {
-			ja: "開発規約・ペルソナを配信する個人用リモート MCP サーバー。",
-			en: "Personal remote MCP serving kyosuke's engineering conventions and profile.",
+			ja: "開発プレイブック・標準ディレクトリ構成・開発規約・ワークフロープロンプトを配信するリモート MCP サーバー。",
+			en: "Remote MCP serving development playbooks, directory blueprints, guidelines, and workflow prompts.",
 		},
 		meta: ":mcp · external",
 		href: PROFILE.links.mcp,
