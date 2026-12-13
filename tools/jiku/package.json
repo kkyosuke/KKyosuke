@@ -1,0 +1,27 @@
+{
+	"name": "jiku-docs-builder",
+	"private": true,
+	"type": "module",
+	"version": "0.1.0",
+	"scripts": {
+		"generate": "bun run src/build.tsx",
+		"check:drift": "bun run src/build.tsx --check",
+		"build": "tsc --noEmit",
+		"test": "bun test",
+		"check": "biome check --write .",
+		"check:ci": "biome ci .",
+		"verify": "bun run build && bun run check:drift && bun test && bun run check:ci"
+	},
+	"dependencies": {
+		"@jiku-lang/jiku": "github:Accel-Hack/jiku#v0.6.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.4.15",
+		"@types/bun": "latest",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"typescript": "^6"
+	}
+}

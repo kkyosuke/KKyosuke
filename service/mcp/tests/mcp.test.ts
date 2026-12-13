@@ -449,6 +449,103 @@ describe("mcp-kyosuke remote MCP server", () => {
 		);
 	});
 
+	test("tools/call supports Jiku multi-format output (markdown default, json SpecDocument, raw jiku)", async () => {
+		const mdRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_guideline",
+			arguments: { topic: "workflow", lang: "ja" },
+		});
+		expect(mdRes.status).toBe(200);
+		const mdText = mdRes.body.result?.content[0]?.text ?? "";
+		expect(mdText).toContain("# 開発の進め方・AI 協働ワークフロー");
+		expect(mdText).toContain("Spec Key: `PB-WORKFLOW-JA`");
+
+		const jsonRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_guideline",
+			arguments: { topic: "quality-and-testing", lang: "en", format: "json" },
+		});
+		expect(jsonRes.status).toBe(200);
+		const parsedSpec = JSON.parse(
+			jsonRes.body.result?.content[0]?.text ?? "{}",
+		) as {
+			spec_key: string;
+			lang: string;
+			blocks: Array<{ id: string; type: string }>;
+		};
+		expect(parsedSpec.spec_key).toBe("PB-QUALITY-EN");
+		expect(parsedSpec.lang).toBe("en");
+		expect(parsedSpec.blocks.some((b) => b.type === "permission_matrix")).toBe(
+			true,
+		);
+
+		const jikuRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_development_playbook",
+			arguments: { section: "ci-cd-and-security", lang: "ja", format: "jiku" },
+		});
+		expect(jikuRes.status).toBe(200);
+		const jikuText = jikuRes.body.result?.content[0]?.text ?? "";
+		expect(jikuText).toContain("[spec PB-CICD-JA]");
+		expect(jikuText).toContain("[[diagram #release-promotion]]");
+
+		const playbookAllJsonRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_development_playbook",
+			arguments: { section: "all", lang: "en", format: "json" },
+		});
+		expect(playbookAllJsonRes.status).toBe(200);
+		const allSpecs = JSON.parse(
+			playbookAllJsonRes.body.result?.content[0]?.text ?? "[]",
+		) as Array<{ spec_key: string }>;
+		expect(allSpecs.map((s) => s.spec_key)).toEqual([
+			"PB-WORKFLOW-EN",
+			"PB-STRUCTURE-EN",
+			"PB-QUALITY-EN",
+			"PB-CICD-EN",
+		]);
+
+		const setupJsonRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_setup_guide",
+			arguments: { topic: "mac", format: "json" },
+		});
+		expect(setupJsonRes.status).toBe(200);
+		const setupSpec = JSON.parse(
+			setupJsonRes.body.result?.content[0]?.text ?? "{}",
+		) as { spec_key: string; blocks: Array<{ type: string }> };
+		expect(setupSpec.spec_key).toBe("SETUP-MAC");
+		expect(setupSpec.blocks.some((b) => b.type === "runbook")).toBe(true);
+
+		const setupJikuRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_setup_guide",
+			arguments: { topic: "firebase", format: "jiku" },
+		});
+		expect(setupJikuRes.status).toBe(200);
+		expect(setupJikuRes.body.result?.content[0]?.text).toContain(
+			"[spec SETUP-FIREBASE]",
+		);
+
+		const invalidFormatRes = await sendMcpRequest<{ isError?: boolean }>(
+			"tools/call",
+			{
+				name: "get_guideline",
+				arguments: { topic: "commit", lang: "ja", format: "xml" },
+			},
+		);
+		expect(
+			invalidFormatRes.body.error !== undefined ||
+				invalidFormatRes.body.result?.isError === true,
+		).toBe(true);
+	});
+
 	test("resources/list and resources/read serve persona, playbooks, blueprints, guidelines, and setup guides", async () => {
 		const listRes = await sendMcpRequest<{
 			resources: Array<{ uri: string }>;

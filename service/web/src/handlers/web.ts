@@ -4,7 +4,14 @@ import { findGuidelineDoc, findSetupDoc } from "../data/docs";
 import { findProductBySlug, LEGACY_PRODUCT_SLUGS } from "../data/products";
 import type { SupportedLang } from "../data/profile";
 import { renderAboutPage } from "../views/web/about";
-import { STYLES_CSS, STYLES_VERSION } from "../views/web/assets";
+import {
+	JIKU_CSS,
+	JIKU_CSS_VERSION,
+	JIKU_RUNTIME_JS,
+	JIKU_RUNTIME_VERSION,
+	STYLES_CSS,
+	STYLES_VERSION,
+} from "../views/web/assets";
 import {
 	renderDocsIndexPage,
 	renderGuidelineReaderPage,
@@ -26,7 +33,7 @@ function isSupportedLang(raw: string): raw is SupportedLang {
 }
 
 function normalizeLegacyDocSlug(rawSlug: string): string {
-	return rawSlug.replace(/\.(html|md)$/i, "");
+	return rawSlug.replace(/\.(html|md|jiku)$/i, "");
 }
 
 export const webApp = new Hono<{ Bindings: WebAppBindings }>();
@@ -70,6 +77,7 @@ webApp.get("/work", (c) => {
 
 webApp.get("/styles.css", (c) => {
 	c.header("Content-Type", "text/css; charset=utf-8");
+	c.header("X-Content-Type-Options", "nosniff");
 	const version = c.req.query("v");
 	c.header(
 		"Cache-Control",
@@ -78,6 +86,32 @@ webApp.get("/styles.css", (c) => {
 			: "public, max-age=300, must-revalidate",
 	);
 	return c.body(STYLES_CSS);
+});
+
+webApp.get("/jiku.css", (c) => {
+	c.header("Content-Type", "text/css; charset=utf-8");
+	c.header("X-Content-Type-Options", "nosniff");
+	const version = c.req.query("v");
+	c.header(
+		"Cache-Control",
+		version === JIKU_CSS_VERSION
+			? "public, max-age=31536000, immutable"
+			: "public, max-age=300, must-revalidate",
+	);
+	return c.body(JIKU_CSS);
+});
+
+webApp.get("/jiku-runtime.js", (c) => {
+	c.header("Content-Type", "text/javascript; charset=utf-8");
+	c.header("X-Content-Type-Options", "nosniff");
+	const version = c.req.query("v");
+	c.header(
+		"Cache-Control",
+		version === JIKU_RUNTIME_VERSION
+			? "public, max-age=31536000, immutable"
+			: "public, max-age=300, must-revalidate",
+	);
+	return c.body(JIKU_RUNTIME_JS);
 });
 
 const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0d0f0e"/><rect x="1.5" y="1.5" width="29" height="29" rx="4.5" fill="none" stroke="#57c596" stroke-opacity="0.5"/><text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="#57c596" font-family="monospace" font-weight="700" font-size="16">&gt;_</text></svg>`;

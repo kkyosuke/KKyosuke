@@ -230,7 +230,7 @@ export function registerPrompts(server: McpServer): void {
 		{
 			title: "Commit Message (kyosuke Conventions)",
 			description:
-				"Generate a Git commit message strictly following kyosuke's Commit Conventions (docs/{ja,en}/code/commit.md).",
+				"Generate a Git commit message strictly following kyosuke's Commit Conventions (docs/{ja,en}/code/commit.jiku).",
 			argsSchema: {
 				changes: z.string().describe("変更内容の要約または git diff の内容"),
 				ticketId: z
@@ -518,7 +518,7 @@ export function registerPrompts(server: McpServer): void {
 		{
 			title: "Documentation Draft (kyosuke Guidelines)",
 			description:
-				"Write a README, design doc, or ADR strictly following kyosuke's Documentation Guidelines (docs/{ja,en}/rules/documentation.md).",
+				"Write a README, design doc, or ADR strictly following kyosuke's Documentation Guidelines (docs/{ja,en}/rules/documentation.jiku).",
 			argsSchema: {
 				topic: z
 					.string()

@@ -1,0 +1,83 @@
+[spec RULE-IMPL-JA] "実装方式・実装ルール"
+version = 1
+doc_status = active
+lang = "ja"
+description = "コード設計・実装時に共通して守るルールと設計原則。個人用 MCP（mcp.kyosuke.dev）および各クライアントの Hook を通じて、すべての AI エージェントから参照される。"
+
+[[markdown #core-principles]] "基本方針"
+display.menu_group = "設計原則"
+body = """markdown
+1. **シンプルさと責務分離（Single Responsibility）**:
+   - 1つのファイル・クラス・関数には 1 つの責務だけを持たせる。
+   - 関数が長大化（目安: 100行超）した場合や、関数名と中身が一致しない場合は分割する。
+2. **一次ソースに基づく設計判断**:
+   - ライブラリやランタイムの仕様は公式ドキュメント・型定義・実装コードなどの一次ソースを確認してから書く。
+   - 推測で非公開 API や未確認オプションを使わない。
+3. **変更は小さく、動く状態で検証する**:
+   - 機能追加とリファクタリングは原則として分離する。
+   - 実装後は型チェック・Lint・テスト・ビルドを通して動作確認エビデンスを残す。
+"""
+
+[[table #layering]] "レイヤー・ディレクトリ設計の目安"
+display.menu_group = "設計原則"
+| "レイヤー" | "代表ディレクトリ" | "責務" |
+| --- | --- | --- |
+| "**エントリポイント / ルーティング**" | "`handlers/`・`index.ts`" | "リクエスト検証・認証・レスポンス整形に徹し、業務ロジックを直接書かない" |
+| "**ドメイン / ユースケース**" | "`jobs/`・`mcp/`・`services/`" | "処理フローとビジネス判断を集約する" |
+| "**データ・外部連携**" | "`datasource/`・`data/`・`lib/`" | "DB / KV / 外部 API / 静的ドキュメント読み込みなど境界 I/O を閉じ込める" |
+| "**設定・定数**" | "`config/`" | "環境変数の解決（Cloudflare Workers とローカル Bun の差異吸収等）や定数を一箇所に集める" |
+
+[[compare #naming-quality]] "命名・コード品質ルール（推奨 / 禁止）"
+display.menu_group = "命名と品質"
+mode = do_dont
+
+[left] "推奨（Do）"
+body = """markdown
+- **実体系（クラス・型・変数）**: 何を表すか推測できる名詞にする。
+- **動作系（関数・メソッド）**: 動詞から始め、処理と戻り値が推測できる名前にする。
+- **具体的な責務名**: `numbers`, `dates`, `validation`, `formatting` のように役割でファイル・ディレクトリを切る。
+- **定数化と構造化ログ**: 意味のある数値・文字列は定数化し、ログ出力は構造化 Logger を使う。
+- **意図を書くコメント**: 「なぜこう実装したか（背景・制約・意図）」を記す。
+"""
+
+[right] "禁止（Don't）"
+body = """markdown
+- `Util` / `Utils` / `Helper` などの曖昧な汎用ファイル・ディレクトリ名を作らない。
+- マジックナンバー・意味のある文字列リテラルを直書きしない。
+- 不要な `console.log`・一時コメントアウト・未使用の変数 / import を残さない。
+- コードを見ればわかる処理の言い換えコメントを書かない。
+"""
+
+[[markdown #ts-workers-defaults]] "TypeScript / Bun / Cloudflare Workers 標準"
+display.menu_group = "ランタイム標準"
+body = """markdown
+- **型安全**: `strict: true`・`noUncheckedIndexedAccess: true`、`any` 禁止（`noExplicitAny`）、非 null アサーション `!` 禁止（`noNonNullAssertion`）。
+- **フォーマッタ / リンター**: Biome（または Bun 組み込み Oxlint + Format）を標準とし、警告もエラーとして扱う。共通 UI ライブラリを持つ Web アプリでは `noRestrictedElements` で生 HTML 要素の直書きを禁止する。
+- **エッジランタイム互換**:
+  - `process.env` を参照する場合は `typeof process !== "undefined"` でガードし、Cloudflare Workers バインディングを優先する。
+  - テキストアセット（`.md` / `.css` / `.html` / `.jiku` 等）は `with { type: "text" }` と `wrangler.toml` の `[[rules]]` で Bun と Workers の両方から参照できるようにする。
+- **セキュリティ**:
+  - トークン比較は定数時間比較を行う。
+  - 秘密情報をコード・設定ファイル・ログ・ヘルスチェック応答へ露出させない。
+"""
+
+[[markdown #validation-and-testing]] "エラーハンドリング・テスト"
+display.menu_group = "ランタイム標準"
+body = """markdown
+- **境界での閉じたバリデーション**: 外部入力（HTTP リクエスト、Server Action、Webhook、MCP 引数）は Valibot（`strictObject` / `strictTuple`）または Zod で入口検証し、余剰キー・余剰引数を fail-closed で拒否する。
+- **テスト**:
+  - 正常系だけでなく、認証・認可失敗（`401` / `403`）・別組織/別所有者 ID 直指定の拒否と副作用ゼロ・不正入力（`400` / `404` / `405`）・フォールバック動作を自動テストで押さえる。
+  - 新規機能やバグ修正には、再現または回帰防止となるテスト（バグ修正時は修正前で失敗するテスト）および重要分岐の標的ミューテーション検証を添える。
+"""
+
+[[links #related]] "関連ドキュメント"
+display.menu_group = "参照"
+
+[link] "開発の進め方・AI 協働ワークフロー" { href = &PB-WORKFLOW-JA }
+[link] "標準ディレクトリ構成・レイヤー設計" { href = &PB-STRUCTURE-JA }
+[link] "品質保証・テスト・機械強制ルール" { href = &PB-QUALITY-JA }
+[link] "CI/CD・インフラ・セキュリティ運用" { href = &PB-CICD-JA }
+[link] "ドキュメントの書き方" { href = &RULE-DOC-JA }
+[link] "コミット規約" { href = &CODE-COMMIT-JA }
+[link] "Pull Request作成方針" { href = &CODE-PR-JA }
+[link] "コードレビュー観点" { href = &CODE-REVIEW-JA }

@@ -1,0 +1,102 @@
+[spec CODE-ISSUE-EN] "Issue Creation Policy"
+version = 1
+doc_status = active
+lang = "en"
+description = "Guidelines for creating Issues to ensure smooth development, progress management, and information transparency."
+
+[[markdown #granularity]] "Issue Granularity"
+display.menu_group = "Basics"
+body = """markdown
+Issues should be defined as the smallest unit of work.
+
+- **1 Issue = 1 Specific Goal (task / bug fix / feature proposal)**:
+  - If multiple different tasks are included, use a checklist or divide them into multiple Issues.
+- **Definition of Done (DoD) should be clear**:
+  - Specify exactly what needs to be achieved for the Issue to be considered "Complete."
+"""
+
+[[markdown #structure]] "Issue Structure"
+display.menu_group = "Basics"
+body = """markdown
+Organize information clearly so that anyone can understand the content.
+
+### Title
+
+- **Concise and specific**: Make it understandable at a glance (e.g., `Fix validation bug in login screen`).
+- **Use Prefixes**: If possible, clearly specify the category.
+  - `feat:`: New feature
+  - `fix:`: Bug fix
+  - `docs:`: Documentation
+  - `chore:`: Tasks, environment setup, etc.
+
+### Body
+
+Include the following information:
+
+- **Background/Purpose**: Why is this task necessary?
+- **Scope of Work**: Specifically what should be done (task list format recommended).
+- **Completion Criteria**: The criteria for determining that the work is finished.
+- **Reference Information**: Related documents, screenshots, reference URLs, related PRs, etc.
+"""
+
+[[code_tabs #templates]] "Reference Issue Structure Templates"
+display.menu_group = "Templates"
+
+[tab] "Bug Report"
+language = markdown
+caption = "Capture reproduction steps, expected vs. actual behavior, and environment details."
+code = """markdown
+## Overview
+(Brief explanation of the bug)
+
+## Reproduction Steps
+1. 
+2. 
+3. 
+
+## Expected Behavior
+(What should happen)
+
+## Actual Behavior
+(What is actually happening)
+
+## Environment
+- OS/Browser: 
+- Version: 
+
+## Others
+(Screenshots, logs, etc.)
+"""
+
+[tab] "Feature / Improvement / Task"
+language = markdown
+caption = "Define purpose, scoped checklist, and explicit completion criteria."
+code = """markdown
+## Overview/Purpose
+(Why and what is being done)
+
+## Scope of Work
+- [ ] 
+- [ ] 
+
+## Completion Criteria
+- [ ] 
+
+## Reference Information
+- 
+"""
+
+[[markdown #operations]] "Operational Rules"
+display.menu_group = "Operations"
+body = """markdown
+- **Assignment**: Assign yourself when starting work to clarify the status.
+- **Linking with PRs**: When creating a PR, include `Closes #123` to link the Issue and PR.
+- **Discussion in Comments**: Record design decisions or concerns in the comments of the Issue to keep track of the history.
+"""
+
+[[links #related]] "Related Documents"
+display.menu_group = "References"
+
+[link] "Pull Request Creation Policy" { href = &CODE-PR-EN }
+[link] "Code Review Perspectives" { href = &CODE-REVIEW-EN }
+[link] "Commit Conventions" { href = &CODE-COMMIT-EN }

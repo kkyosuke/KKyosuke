@@ -1,0 +1,71 @@
+[spec CODE-PR-EN] "Pull Request Creation Policy"
+version = 1
+doc_status = active
+lang = "en"
+description = "Guidelines for creating Pull Requests (PRs) to ensure smooth reviews and maintain code quality."
+
+[[markdown #granularity]] "PR Granularity"
+display.menu_group = "Basics"
+body = """markdown
+Keep PRs as small as possible.
+
+- **1 PR = 1 Concern (e.g., 1 feature addition, 1 bug fix)**:
+  - Including multiple fixes in one PR increases the reviewer's load and risks overlooking bugs.
+- **Estimated Lines of Code**:
+  - Reviews tend to become difficult when a PR exceeds 200–400 lines. Consider dividing the PR if the changes are extensive (see [Stacked PRs](spec://PB-WORKFLOW-EN#stacked-prs)).
+- **Handling Refactoring**:
+  - Ideally, feature additions and refactoring should be in separate PRs.
+"""
+
+[[markdown #structure]] "PR Structure (How to Write an Overview)"
+display.menu_group = "Basics"
+body = """markdown
+Explain "What," "Why," and "How" you changed the code so reviewers can understand the PR immediately.
+
+### Title
+
+- **Use Prefixes**: Use `feat:`, `fix:`, `refactor:`, `docs:`, etc., to clearly indicate the type of change.
+- **Concise Summary**: Make it understandable at a glance (e.g., `feat: Implement login functionality`).
+- **Linking IDs**: Include ticket numbers or task IDs if applicable (e.g., `[ISSUE-123] fix: Correct validation errors`).
+
+### Body
+
+Using the following template is recommended:
+
+- **Changes/Purpose**: Why is this change necessary? What is the background?
+- **Key Changes**: Specifically what was changed and how (include technical design decisions for major changes).
+- **Scope of Impact**: Are there other areas affected by this change?
+- **Related Links (Primary Sources)**:
+  - URLs for related tickets (Issues), documentation, and **primary sources consulted (official docs, technical specs, etc.)**.
+  - Provide reliable sources to support the validity of the implementation, rather than just secondary sources (like technical blogs).
+"""
+
+[[markdown #testing-and-evidence]] "Testing and Evidence"
+display.menu_group = "Verification"
+body = """markdown
+Provide test results to prove that the changes work correctly.
+
+- **Test Details**: Types of tests conducted (unit tests, manual tests, etc.) and the cases verified.
+- **Attach Evidence**:
+  - For UI changes, attach screenshots or videos of the "Before" and "After" states.
+  - Pasting logs or execution results in text format is also effective.
+- **Test Automation**: If test code is included, ensure that all tests pass in CI.
+"""
+
+[[checklist #review-request-checklist]] "Pre-Review Request Checklist"
+display.menu_group = "Verification"
+kind = verify
+
+[item #self-review] "Reviewed own diff, removed debug artifacts (e.g. console.log), and finalized naming" { category = "Self-Review", required = true, evidence = "Verified git diff" }
+[item #self-comment] "Added self-comments explaining non-obvious intent to save reviewer time" { category = "Reviewer UX", required = false }
+[item #focus-points] "Highlighted critical files or core logic when the PR is broad" { category = "Structure", required = false }
+[item #draft-pr] "Used Draft PR while in progress and switched to Ready for review once verified" { category = "Process", required = true }
+[item #diagrams] "Included sequence/architecture diagrams or tables for complex flows" { category = "Clarity", required = false }
+
+[[links #related]] "Related Documents"
+display.menu_group = "References"
+
+[link] "Development Workflow & AI Collaboration" { href = &PB-WORKFLOW-EN }
+[link] "Issue Creation Policy" { href = &CODE-ISSUE-EN }
+[link] "Code Review Perspectives" { href = &CODE-REVIEW-EN }
+[link] "Commit Conventions" { href = &CODE-COMMIT-EN }

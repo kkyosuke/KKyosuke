@@ -1,0 +1,75 @@
+[spec RULE-IMPL-EN] "Implementation Patterns & Rules"
+version = 1
+doc_status = active
+lang = "en"
+description = "Shared engineering principles and implementation standards applied across projects and exposed via kyosuke's personal MCP server (mcp.kyosuke.dev)."
+
+[[markdown #core-principles]] "Core Principles"
+display.menu_group = "Principles"
+body = """markdown
+1. **Simplicity & Single Responsibility**:
+   - Keep each module, class, and function focused on a single clear responsibility.
+   - Split functions once they grow complex (roughly >100 lines) or diverge from their name.
+2. **Primary-Source Decisions**:
+   - Verify runtime, framework, and library behavior against official documentation, type definitions, or source code rather than guessing.
+3. **Small, Verified Changes**:
+   - Separate feature work from unrelated refactors.
+   - Verify typecheck, lint, tests, and bundle dry-runs before wrapping up.
+"""
+
+[[table #layering]] "Layering & Structure"
+display.menu_group = "Principles"
+| "Layer" | "Typical Directories" | "Responsibility" |
+| --- | --- | --- |
+| "**Entrypoints / Routing**" | "`index.ts`, `handlers/`" | "Limit to auth, validation, and HTTP/event wiring" |
+| "**Core Logic**" | "`jobs/`, `mcp/`, `services/`" | "Encapsulate workflows and domain decisions" |
+| "**I/O & Data**" | "`datasource/`, `data/`, `lib/`" | "Isolate database, KV, external APIs, and static document loading" |
+| "**Configuration**" | "`config/`" | "Centralize constants and runtime env resolution (Cloudflare Workers bindings + local Bun/Node)" |
+
+[[compare #naming-quality]] "Naming & Code Quality (Do / Don't)"
+display.menu_group = "Naming & Quality"
+mode = do_dont
+
+[left] "Do"
+body = """markdown
+- Use clear nouns for entities/types and action verbs for functions/methods.
+- Name modules after their concrete responsibility (`numbers`, `dates`, `validation`, `formatting`).
+- Extract magic numbers and meaningful string literals into named constants.
+- Use a structured `Logger` instead of raw console output.
+- Write comments to explain **why** (constraints, trade-offs, non-obvious intent).
+"""
+
+[right] "Don't"
+body = """markdown
+- Never create vague dumping grounds named `util`, `utils`, or `helper`.
+- Never leave behind debug logs, raw `console` calls, unused variables/imports, or commented-out blocks.
+- Do not write comments that merely restate what the code already says.
+"""
+
+[[markdown #ts-workers-defaults]] "TypeScript / Bun / Cloudflare Workers Defaults"
+display.menu_group = "Runtime Standards"
+body = """markdown
+- **Strict Typing**: `strict: true`, `noUncheckedIndexedAccess: true`, no `any`, no non-null assertions (`!`).
+- **Formatting & Linting**: Biome (or Bun built-in Oxlint + Format) with warnings treated as errors. Ban raw HTML elements via `noRestrictedElements` in apps with a shared UI kit.
+- **Edge Compatibility**: Guard `process.env` with `typeof process !== "undefined"`, and bundle text assets (`.md`, `.css`, `.html`, `.jiku`) via `with { type: "text" }` and Wrangler text rules.
+- **Security**: Use constant-time comparison for secrets/tokens and never leak credentials into logs, configs, or status endpoints.
+"""
+
+[[markdown #validation-and-testing]] "Validation & Testing"
+display.menu_group = "Runtime Standards"
+body = """markdown
+- Validate external inputs at system boundaries (HTTP, Server Actions, webhooks, MCP arguments) with closed Valibot (`strictObject` / `strictTuple`) or Zod schemas, rejecting unknown keys/extra args fail-closed.
+- Cover happy paths, auth/authz failures (`401` / `403`), cross-tenant direct ID rejections with zero side effects, invalid routes/inputs (`400`/`404`/`405`), targeted mutation checks, and offline/fallback paths with automated tests.
+"""
+
+[[links #related]] "Related Documents"
+display.menu_group = "References"
+
+[link] "Development Workflow & AI Collaboration" { href = &PB-WORKFLOW-EN }
+[link] "Standard Directory Structure & Layer Architecture" { href = &PB-STRUCTURE-EN }
+[link] "Quality Assurance, Testing & Mechanical Enforcement" { href = &PB-QUALITY-EN }
+[link] "CI/CD, Infrastructure & Security Operations" { href = &PB-CICD-EN }
+[link] "Documentation Guidelines" { href = &RULE-DOC-EN }
+[link] "Commit Conventions" { href = &CODE-COMMIT-EN }
+[link] "Pull Request Creation Policy" { href = &CODE-PR-EN }
+[link] "Code Review Perspectives" { href = &CODE-REVIEW-EN }

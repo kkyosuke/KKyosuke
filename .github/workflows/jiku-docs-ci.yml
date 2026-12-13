@@ -1,0 +1,56 @@
+name: Jiku Docs CI
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "docs/**"
+      - "setup/**"
+      - "installation/**"
+      - "tools/jiku/**"
+      - "service/web/src/generated/**"
+      - "service/mcp/src/generated/**"
+      - ".github/workflows/jiku-docs-ci.yml"
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - "docs/**"
+      - "setup/**"
+      - "installation/**"
+      - "tools/jiku/**"
+      - "service/web/src/generated/**"
+      - "service/mcp/src/generated/**"
+      - ".github/workflows/jiku-docs-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-jiku-docs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./tools/jiku
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: "./tools/jiku/.nvmrc"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: "./tools/jiku/.bun-version"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify Jiku Specs, Pre-rendered Drift, Tests & Lint
+        run: bun run verify

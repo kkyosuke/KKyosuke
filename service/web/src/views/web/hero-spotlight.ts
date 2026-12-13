@@ -1,4 +1,4 @@
-import { escapeHtml } from "../../lib/markdown";
+import { escapeHtml } from "../../lib/html";
 
 export const HERO_WORDMARK = "kkyosuke";
 

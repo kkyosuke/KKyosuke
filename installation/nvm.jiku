@@ -1,0 +1,36 @@
+[spec SETUP-NVM] "nvm Installation & Commands"
+version = 1
+doc_status = active
+lang = "en"
+description = "Node Version Manager (nvm) installation, aliases, .nvmrc pinning, and zsh auto-switching."
+
+[[runbook #install]] "Installation (Prerequisites)"
+display.menu_group = "Installation"
+trigger = "Installing Node Version Manager into ~/.nvm"
+
+[step #install-script] "Run Official nvm Installer"
+action = "Install nvm into ~/.nvm using the official install script (https://github.com/nvm-sh/nvm)."
+command = "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash"
+
+[step #reload-shell] "Reload Shell Configuration"
+action = "Restart your terminal or reload ~/.zshrc to load nvm settings."
+command = "source ~/.zshrc"
+verify = "Run `nvm --version`."
+
+[[table #commands]] "Common nvm Commands"
+display.menu_group = "Commands"
+caption = "The first version installed becomes the default; new shells start with `nvm alias default`."
+| "Task" | "Command" | "Notes" |
+| --- | --- | --- |
+| "Install latest Node release" | "`nvm install node`" | "`node` is an alias for the latest version" |
+| "Install specific Node version" | "`nvm install 14.7.0`" | "Supports any version (e.g., `16.3.0`, `24`)" |
+| "Set an alias" | "`nvm alias my_alias v14.4.0`" | "Alias must not contain spaces or slashes" |
+| "Get currently active version" | "`nvm current`" | "Prints the active Node version" |
+| "Pin version for directory" | "`node -v > .nvmrc`" | "Writes active version into `.nvmrc`" |
+
+[[links #references]] "Auto Switching & References"
+display.menu_group = "References"
+
+[link] "nvm GitHub Repository" { href = "https://github.com/nvm-sh/nvm" }
+[link] "Auto switching in zsh (.nvmrc)" { href = "https://github.com/nvm-sh/nvm?tab=readme-ov-file#zsh", description = "Automatically invoke nvm use when entering a directory containing .nvmrc" }
+[link] "Mac Environment Setup" { href = &SETUP-MAC }

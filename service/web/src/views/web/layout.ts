@@ -3,8 +3,8 @@ import {
 	PROFILE,
 	type SupportedLang,
 } from "../../data/profile";
-import { escapeHtml } from "../../lib/markdown";
-import { STYLES_HREF } from "./assets";
+import { escapeHtml } from "../../lib/html";
+import { JIKU_CSS_HREF, JIKU_RUNTIME_HREF, STYLES_HREF } from "./assets";
 
 export type ActiveNavSection = "home" | "about" | "products" | "work" | "docs";
 
@@ -24,6 +24,8 @@ export interface PageLayoutOptions {
 		ja: string;
 		en: string;
 	};
+	/** Load Jiku stylesheet and interactive runtime script (document reader pages only) */
+	includeJikuAssets?: boolean;
 	/** Optional page-specific inline scripts rendered after shared layout script */
 	extraScripts?: string;
 }
@@ -288,6 +290,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 		modeLabel = "NORMAL",
 		bufferName = "kyosuke.dev",
 		langUrls,
+		includeJikuAssets = false,
 		extraScripts = "",
 	} = options;
 	const jaUrlAttr = langUrls
@@ -295,6 +298,12 @@ export function renderLayout(options: PageLayoutOptions): string {
 		: "";
 	const enUrlAttr = langUrls
 		? ` data-lang-href="${escapeHtml(langUrls.en)}"`
+		: "";
+	const jikuStylesLink = includeJikuAssets
+		? `\n\t<link rel="stylesheet" href="${JIKU_CSS_HREF}" />`
+		: "";
+	const jikuRuntimeScript = includeJikuAssets
+		? `\n\t<script defer src="${JIKU_RUNTIME_HREF}"></script>`
 		: "";
 
 	return `<!DOCTYPE html>
@@ -307,7 +316,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 	<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d0f0e'/%3E%3Crect x='1.5' y='1.5' width='29' height='29' rx='4.5' fill='none' stroke='%2357c596' stroke-opacity='0.5'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%2357c596' font-family='monospace' font-weight='700' font-size='16'%3E%3E_%3C/text%3E%3C/svg%3E" />
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-	<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+	<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />${jikuStylesLink}
 	<link rel="stylesheet" href="${STYLES_HREF}" />
 	<script>
 		(function () {
@@ -420,7 +429,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 		</div>
 	</footer>
 
-	${renderLayoutScript()}
+	${renderLayoutScript()}${jikuRuntimeScript}
 	${extraScripts}
 </body>
 </html>`;

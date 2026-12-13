@@ -1,5 +1,5 @@
 import { PROFILE, type SupportedLang } from "../../data/profile";
-import { escapeHtml } from "../../lib/markdown";
+import { escapeHtml } from "../../lib/html";
 import { renderBilingual, renderLayout } from "./layout";
 
 export function renderAboutPage(lang: SupportedLang = "ja"): string {

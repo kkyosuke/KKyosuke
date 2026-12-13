@@ -5,7 +5,7 @@ import {
 	type SetupDocEntry,
 } from "../../data/docs";
 import { PROFILE, type SupportedLang } from "../../data/profile";
-import { escapeHtml, renderMarkdown } from "../../lib/markdown";
+import { escapeHtml } from "../../lib/html";
 import { renderBilingual, renderLayout } from "./layout";
 
 function renderSidebarGroup(
@@ -166,8 +166,8 @@ export function renderDocsIndexPage(lang: SupportedLang = "ja"): string {
 					<span data-i18n="en">Engineering Handbook &amp; Playbook</span>
 				</h1>
 				<p class="page-lead">
-					<span data-i18n="ja">Web SaaS・業務アプリ・CLI・OSS 開発の実戦から抽出した kyosuke 標準の「開発の進め方」「ディレクトリ構成」「品質保証」「CI/CD」と開発規約を公開しています。すべて Personal MCP（mcp.kyosuke.dev）と単一ソースで同期されています。</span>
-					<span data-i18n="en">kyosuke's engineering playbook, standard directory blueprints, QA/CI rules, and Git conventions distilled from production systems — synced from the same Markdown source as mcp.kyosuke.dev.</span>
+					<span data-i18n="ja">Web SaaS・業務アプリ・CLI・OSS 開発の実戦から抽出した kyosuke 標準の「開発の進め方」「ディレクトリ構成」「品質保証」「CI/CD」と開発規約を <strong>Jiku</strong> で構造化管理し、Jiku 公式レンダラーで公開しています。すべて Personal MCP（mcp.kyosuke.dev）と単一ソースで同期されています。</span>
+					<span data-i18n="en">kyosuke's engineering playbook, standard directory blueprints, QA/CI rules, and Git conventions authored in <strong>Jiku</strong> and rendered with Jiku's official renderer — synced from the exact same source as mcp.kyosuke.dev.</span>
 				</p>
 			</div>
 		</section>
@@ -218,8 +218,8 @@ export function renderDocsIndexPage(lang: SupportedLang = "ja"): string {
 				: "開発プレイブック・開発規約 — kyosuke",
 		description:
 			lang === "en"
-				? "kyosuke's development playbook (workflow, directory blueprints, testing, CI/CD), coding rules, and Git conventions synced with mcp.kyosuke.dev."
-				: "開発の進め方・標準ディレクトリ構成・品質保証・CI/CD プレイブックおよび開発規約（mcp.kyosuke.dev と単一ソース同期）。",
+				? "kyosuke's development playbook (workflow, directory blueprints, testing, CI/CD), coding rules, and Git conventions authored in Jiku and synced with mcp.kyosuke.dev."
+				: "Jiku で記述した開発の進め方・標準ディレクトリ構成・品質保証・CI/CD プレイブックおよび開発規約（mcp.kyosuke.dev と単一ソース同期）。",
 		lang,
 		activeNav: "docs",
 		modeLabel: "DOCS",
@@ -235,22 +235,19 @@ export function renderGuidelineReaderPage(
 	const activePath = `/docs/${lang}/${doc.slug}`;
 	const docsHref = lang === "en" ? "/docs?lang=en" : "/docs";
 	const githubUrl = `${PROFILE.links.repo}/blob/main/${doc.githubPath[lang]}`;
-	const articleHtml = renderMarkdown(doc.content[lang], { docLang: lang });
 
 	const bodyHtml = `
 		<div class="container reader-layout">
 			${renderSidebar(lang, activePath)}
-			<article class="reader-article">
+			<article class="reader-article reader-article-jiku">
 				<div class="reader-toolbar">
 					<span>${escapeHtml(doc.githubPath[lang])}</span>
 					<div class="reader-toolbar-links">
 						<a href="${docsHref}">${lang === "en" ? "← All Docs" : "← ドキュメント一覧"}</a>
-						<a href="${escapeHtml(githubUrl)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+						<a href="${escapeHtml(githubUrl)}" target="_blank" rel="noopener noreferrer">GitHub (.jiku) ↗</a>
 					</div>
 				</div>
-				<div class="prose">
-					${articleHtml}
-				</div>
+				${doc.html[lang]}
 			</article>
 		</div>
 	`;
@@ -263,6 +260,7 @@ export function renderGuidelineReaderPage(
 		modeLabel: doc.category === "playbook" ? "PLAYBOOK" : "DOCS",
 		bufferName: doc.githubPath[lang],
 		bodyHtml,
+		includeJikuAssets: true,
 		langUrls: {
 			ja: `/docs/ja/${doc.slug}`,
 			en: `/docs/en/${doc.slug}`,
@@ -278,22 +276,19 @@ export function renderSetupReaderPage(
 	const activePath = `/docs/setup/${setup.slug}${setupLangQuery}`;
 	const docsHref = lang === "en" ? "/docs?lang=en" : "/docs";
 	const githubUrl = `${PROFILE.links.repo}/blob/main/${setup.githubPath}`;
-	const articleHtml = renderMarkdown(setup.content);
 
 	const bodyHtml = `
 		<div class="container reader-layout">
 			${renderSidebar(lang, activePath)}
-			<article class="reader-article">
+			<article class="reader-article reader-article-jiku">
 				<div class="reader-toolbar">
 					<span>${escapeHtml(setup.githubPath)}</span>
 					<div class="reader-toolbar-links">
 						<a href="${docsHref}">${lang === "en" ? "← All Docs" : "← ドキュメント一覧"}</a>
-						<a href="${escapeHtml(githubUrl)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+						<a href="${escapeHtml(githubUrl)}" target="_blank" rel="noopener noreferrer">GitHub (.jiku) ↗</a>
 					</div>
 				</div>
-				<div class="prose">
-					${articleHtml}
-				</div>
+				${setup.html}
 			</article>
 		</div>
 	`;
@@ -306,6 +301,7 @@ export function renderSetupReaderPage(
 		modeLabel: "SETUP",
 		bufferName: setup.githubPath,
 		bodyHtml,
+		includeJikuAssets: true,
 		langUrls: {
 			ja: `/docs/setup/${setup.slug}?lang=ja`,
 			en: `/docs/setup/${setup.slug}?lang=en`,

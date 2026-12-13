@@ -1,0 +1,68 @@
+[spec SETUP-MAC] "Mac Environment Setup"
+version = 1
+doc_status = active
+lang = "ja"
+description = "A memorandum for building local Mac environment — Applications, Homebrew packages (Lazygit, Hack Nerd Font, Neovim, Colima/Docker), Go, Rust, and nvm."
+
+[[links #applications]] "Applications"
+display.menu_group = "Mac"
+
+[link] "Google Chrome" { href = "https://www.google.com/chrome/", description = "Primary browser" }
+[link] "Slack" { href = "https://slack.com/intl/ja-jp/", description = "Team communication" }
+
+[[table #homebrew-packages]] "Homebrew Packages"
+display.menu_group = "Homebrew"
+caption = "Install via `brew install {package_name}` (https://brew.sh/)."
+| "Tool" | "Brew Formula / Cask" | "Notes" |
+| --- | --- | --- |
+| "[Lazygit](https://github.com/kdheepak/lazygit.nvim)" | "`lazygit`" | "Set up [config](https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md)" |
+| "[Hack Nerd Font](https://www.programmingfonts.org/#hack)" | "`font-hack-nerd-font`" | "Needs to be selected in Terminal Settings" |
+| "[Neovim](https://neovim.io/)" | "`neovim`" | "See [Neovim Installation](spec://SETUP-NEOVIM)" |
+| "[Colima](https://github.com/abiosoft/colima)" | "`colima`" | "Lightweight container runtime on macOS (pair with `docker`, `docker-compose`, `docker-buildx`)" |
+
+[[runbook #colima-docker-setup]] "Colima & Docker CLI Plugin Setup"
+display.menu_group = "Homebrew"
+trigger = "Setting up Docker runtime, Buildx, and Docker Compose via Colima on macOS"
+prerequisites = ["Homebrew is installed (https://brew.sh/)"]
+
+[step #install-colima] "Install Colima & Docker CLI"
+action = "Install colima, docker client, and docker-compose via Homebrew."
+command = "brew install colima docker docker-compose docker-buildx"
+
+[step #link-socket] "Expose Colima Docker Socket for VS Code"
+action = "Symlink Colima's docker.sock to /var/run/docker.sock so VS Code and tools detect it."
+command = "sudo ln -sf ~/.colima/docker.sock /var/run/docker.sock"
+
+[step #link-plugins] "Register Docker CLI Plugins (buildx & compose)"
+action = "Link docker-buildx and docker-compose binaries into ~/.docker/cli-plugins."
+command = """bash
+mkdir -p ~/.docker/cli-plugins
+ln -sfn "$(which docker-buildx)" ~/.docker/cli-plugins/docker-buildx
+ln -sfn "$(which docker-compose)" ~/.docker/cli-plugins/docker-compose
+"""
+verify = "Run `docker compose version` and `docker buildx version` without errors."
+
+[[callout #homebrew-services]] "Homebrew Services"
+display.menu_group = "Homebrew"
+tone = info
+body = """markdown
+Manage background services using [Homebrew Services](https://github.com/Homebrew/homebrew-services?tab=readme-ov-file#homebrew-services).
+"""
+
+[[markdown #other-runtimes]] "Others (Go, Rust, nvm)"
+display.menu_group = "Runtimes"
+body = """markdown
+- **[Go](https://go.dev/)**
+- **[Rust](https://www.rust-lang.org/learn/get-started)**
+  - `rustup`: the Rust installer and version management tool
+  - `Cargo`: the Rust build tool and package manager
+- **[nvm](https://github.com/nvm-sh/nvm)**
+  - directory 変更時に `.nvmrc` の読み込み: [zsh での対応](https://github.com/nvm-sh/nvm?tab=readme-ov-file#zsh)（詳細は [nvm Installation & Commands](spec://SETUP-NVM)）
+"""
+
+[[links #related]] "Related Setup Guides"
+display.menu_group = "References"
+
+[link] "Neovim Installation" { href = &SETUP-NEOVIM }
+[link] "nvm Installation & Commands" { href = &SETUP-NVM }
+[link] "Firebase CLI Setup" { href = &SETUP-FIREBASE }

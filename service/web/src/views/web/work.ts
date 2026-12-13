@@ -1,7 +1,7 @@
 import { GUIDELINE_DOCS } from "../../data/docs";
 import { PROFILE, type SupportedLang } from "../../data/profile";
 import { WORK_DATA, type WorkOffering } from "../../data/work";
-import { escapeHtml } from "../../lib/markdown";
+import { escapeHtml } from "../../lib/html";
 import { renderBilingual, renderLayout } from "./layout";
 
 function renderOfferingDetailCard(offering: WorkOffering): string {

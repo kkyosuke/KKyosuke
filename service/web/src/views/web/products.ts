@@ -6,7 +6,7 @@ import {
 	type ProductEntry,
 } from "../../data/products";
 import { PROFILE, type SupportedLang } from "../../data/profile";
-import { escapeHtml } from "../../lib/markdown";
+import { escapeHtml } from "../../lib/html";
 import { renderBilingual, renderLayout } from "./layout";
 
 function renderProductCard(product: ProductEntry): string {

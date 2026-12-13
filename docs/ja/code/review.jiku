@@ -1,0 +1,64 @@
+[spec CODE-REVIEW-JA] "コードレビュー観点"
+version = 1
+doc_status = active
+lang = "ja"
+description = "コードレビューおよび独立 AI 差分レビューを行う際のガイドライン、コメントプレフィックス、チェックリスト。"
+
+[[markdown #pr-description]] "PR の記載内容の確認"
+display.menu_group = "PR 確認"
+body = """markdown
+タイトルと内容に関して、以下の観点で記載されているか確認します。
+
+### タイトル
+
+- タイトルだけで何の対応をしたかわかるようになっているか。
+- 対応したチケットの番号や機能の ID が記載されているか。
+- 識別子だけでなく、テキストでも対応内容が記載されているか。
+
+### 内容
+
+- **対応内容**: どのような対応をしたか、対応するに至る経緯は何であるか。
+- **修正箇所**: 具体的にどのような修正をしたか、どのように考えて修正したか。
+- **確認に必要な追加情報**: パッケージを追加した場合には詳細リンク、その他前提知識として必要な情報が記載されているか。
+- **テスト観点**: どのようなテストを行ったか、エビデンス（スクリーンショットやログなど）が添付されているか。
+- **関連ページ**: 参考にしたドキュメントや PR などが記載されているか。
+"""
+
+[[table #comment-prefixes]] "コメントのプレフィックス"
+display.menu_group = "プレフィックス"
+caption = "レビューコメントの意図と重要度を明確にするため、以下のプレフィックスを活用する。"
+| "プレフィックス" | "意図・重要度" |
+| --- | --- |
+| "**`must`**" | "対応が必須の指摘（未解決のままマージ不可）" |
+| "**`want`**" | "可能であれば対応してほしい提案" |
+| "**`nits`**" | "些細な指摘（修正の可否は問わない）" |
+| "**`Q`**" | "質問や意図の確認" |
+
+[[checklist #review-checklist]] "コードのチェック観点（8 項目）"
+display.menu_group = "チェックリスト"
+kind = verify
+
+[item #io] "IN と OUT の確認: 実装の入力・出力が設計（UI 呼び出しパラメータ・API リクエスト/レスポンス等）と一致している" { category = "設計整合", required = true }
+[item #logic] "ロジックの確認: 取得 SQL 条件・CRUD パラメータ・条件分岐・エラーハンドリングが適切である" { category = "正確性", required = true }
+[item #tests] "テストの網羅性: テストコードの記述・必要パターン・実行速度（テストなし時は実施方法とエビデンス）が十分である" { category = "テスト", required = true }
+[item #consistency] "記述方法の統一: プロジェクト標準の実装フロー（例: controller → transaction → service → repository）・命名・ファイル分割粒度が統一されている" { category = "一貫性", required = true }
+[item #naming] "命名規則: 実体系は格納値が推測できる名詞、動作系は動詞始まりで処理・戻り値が推測できる名前になっている" { category = "可読性", required = true }
+[item #granularity] "クラス・関数の分割粒度: 処理がシンプルで関数名と中身が一致している（100行超や責務過多がない）" { category = "設計", required = true }
+[item #comments] "コメントの適切さ: 複雑な仕様・背景・意図がプロジェクト方針の言語で補足されている" { category = "可読性", required = false }
+[item #antipatterns] "禁止事項・アンチパターンがない: マジックナンバー直書き・関数/クラス肥大化・デバッグコード混入（console.log / 一時コメントアウト / 未使用変数）がない" { category = "禁止事項", required = true }
+
+[[callout #constructive-review]] "建設的なレビュー姿勢（アンチパターン防止）"
+display.menu_group = "チェックリスト"
+tone = info
+body = """markdown
+- レビューは「コード」に対して行うものであり、「人格」を否定するような表現は避ける。
+- 攻撃的な言葉遣いをせず、意図と代替案を添えた建設的なフィードバックを心がける。
+"""
+
+[[links #related]] "関連ドキュメント"
+display.menu_group = "参照"
+
+[link] "開発の進め方・AI 協働ワークフロー" { href = &PB-WORKFLOW-JA }
+[link] "Issue作成方針" { href = &CODE-ISSUE-JA }
+[link] "Pull Request作成方針" { href = &CODE-PR-JA }
+[link] "コミット規約" { href = &CODE-COMMIT-JA }

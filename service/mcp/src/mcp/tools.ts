@@ -8,6 +8,7 @@ import {
 	renderProjectBlueprintMarkdown,
 } from "../data/blueprints";
 import {
+	DOC_OUTPUT_FORMATS,
 	GUIDELINE_LIST,
 	GUIDELINE_TOPICS,
 	getGuidelineContent,
@@ -63,7 +64,7 @@ export function registerTools(
 		{
 			title: "Get kyosuke Development Playbook",
 			description:
-				"Returns kyosuke's end-to-end engineering playbook distilled from production web SaaS, business apps, CLIs, and OSS: 7-step AI workflow, standard directory structures, mechanical QA/testing & mutation testing, and CI/CD + security operations.",
+				"Returns kyosuke's end-to-end engineering playbook distilled from production web SaaS, business apps, CLIs, and OSS: 7-step AI workflow, standard directory structures, mechanical QA/testing & mutation testing, and CI/CD + security operations. Authored in Jiku; defaults to LLM-friendly Markdown with optional JSON or raw Jiku output.",
 			inputSchema: {
 				section: z
 					.enum(["all", ...PLAYBOOK_TOPICS])
@@ -75,11 +76,19 @@ export function registerTools(
 					.enum(["ja", "en"])
 					.default("ja")
 					.describe("ドキュメントの言語（ja または en、デフォルト: ja）"),
+				format: z
+					.enum(DOC_OUTPUT_FORMATS)
+					.default("markdown")
+					.describe(
+						"出力形式（markdown [既定・AI向け推奨] / json [Jiku SpecDocument JSON] / jiku [Jiku 原本]）",
+					),
 			},
 			annotations: READ_ONLY_ANNOTATIONS,
 		},
-		async ({ section, lang }) => ({
-			content: [{ type: "text", text: getPlaybookContent(section, lang) }],
+		async ({ section, lang, format }) => ({
+			content: [
+				{ type: "text", text: getPlaybookContent(section, lang, format) },
+			],
 		}),
 	);
 
@@ -118,11 +127,14 @@ export function registerTools(
 		{
 			title: "List kyosuke Playbook, Blueprints, Guidelines & Setup Memos",
 			description:
-				"Lists all development playbook docs, project directory blueprints, implementation/documentation rules, Git/GitHub conventions (ja/en), and local setup guides.",
+				"Lists all Jiku-authored development playbook docs, project directory blueprints, implementation/documentation rules, Git/GitHub conventions (ja/en), and local setup guides.",
 			annotations: READ_ONLY_ANNOTATIONS,
 		},
 		async () => {
 			const payload = {
+				sourceFormat: "jiku",
+				supportedFormats: DOC_OUTPUT_FORMATS,
+				defaultFormat: "markdown",
 				persona: {
 					uri: "kyosuke://persona",
 					description:
@@ -149,6 +161,7 @@ export function registerTools(
 				guidelines: GUIDELINE_LIST.map((item) => ({
 					topic: item.topic,
 					category: item.category,
+					specKey: item.specKey,
 					tags: item.tags,
 					whenToUse: item.whenToUse,
 					title: item.title,
@@ -160,6 +173,7 @@ export function registerTools(
 				})),
 				setupGuides: SETUP_GUIDE_LIST.map((item) => ({
 					topic: item.topic,
+					specKey: item.specKey,
 					title: item.title,
 					description: item.description,
 					uri: item.uri,
@@ -177,7 +191,7 @@ export function registerTools(
 		{
 			title: "Get Development Playbook, Guideline or Rule",
 			description:
-				"Fetches one of kyosuke's playbook chapters, engineering rules, or Git/GitHub conventions in Japanese or English.",
+				"Fetches one of kyosuke's Jiku-authored playbook chapters, engineering rules, or Git/GitHub conventions in Japanese or English (defaults to Markdown; also supports structured JSON or raw Jiku).",
 			inputSchema: {
 				topic: z
 					.enum(GUIDELINE_TOPICS)
@@ -186,11 +200,19 @@ export function registerTools(
 					.enum(["ja", "en"])
 					.default("ja")
 					.describe("ドキュメントの言語（ja または en、デフォルト: ja）"),
+				format: z
+					.enum(DOC_OUTPUT_FORMATS)
+					.default("markdown")
+					.describe(
+						"出力形式（markdown [既定・AI向け推奨] / json [Jiku SpecDocument JSON] / jiku [Jiku 原本]）",
+					),
 			},
 			annotations: READ_ONLY_ANNOTATIONS,
 		},
-		async ({ topic, lang }) => ({
-			content: [{ type: "text", text: getGuidelineContent(topic, lang) }],
+		async ({ topic, lang, format }) => ({
+			content: [
+				{ type: "text", text: getGuidelineContent(topic, lang, format) },
+			],
 		}),
 	);
 
@@ -320,14 +342,20 @@ export function registerTools(
 		{
 			title: "Get Environment Setup Guide",
 			description:
-				"Fetches kyosuke's local environment setup memo (mac, neovim, nvm, or firebase).",
+				"Fetches kyosuke's Jiku-authored local environment setup memo (mac, neovim, nvm, or firebase). Defaults to Markdown; also supports structured JSON or raw Jiku.",
 			inputSchema: {
 				topic: z.enum(SETUP_TOPICS).describe("取得する環境構築メモのトピック"),
+				format: z
+					.enum(DOC_OUTPUT_FORMATS)
+					.default("markdown")
+					.describe(
+						"出力形式（markdown [既定・AI向け推奨] / json [Jiku SpecDocument JSON] / jiku [Jiku 原本]）",
+					),
 			},
 			annotations: READ_ONLY_ANNOTATIONS,
 		},
-		async ({ topic }) => ({
-			content: [{ type: "text", text: getSetupGuideContent(topic) }],
+		async ({ topic, format }) => ({
+			content: [{ type: "text", text: getSetupGuideContent(topic, format) }],
 		}),
 	);
 }

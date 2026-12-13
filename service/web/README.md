@@ -1,7 +1,7 @@
 # kyosuke-dev (Homepage & Docs Reader)
 
 `kyosuke.dev` で配信する kyosuke の個人ホームページおよび開発規約・環境構築メモリーダーです。
-GitHub Pages から Cloudflare Workers へ移行し、Personal Remote MCP（`service/mcp`）と単一ソース（`docs/`・`setup/`・`installation/`）を共有しています。
+GitHub Pages から Cloudflare Workers へ移行し、Jiku 単一正本（`docs/**/*.jiku`・`setup/mac.jiku`・`installation/*.jiku`）から `tools/jiku/` でビルド時プリレンダリングした HTML / CSS / ランタイム JS を Personal Remote MCP（`service/mcp`）と単一ソースで共有しています。
 
 ## ルート一覧
 
@@ -11,12 +11,13 @@ GitHub Pages から Cloudflare Workers へ移行し、Personal Remote MCP（`ser
 - `/work` — お仕事のご相談（開発・IT顧問・Claude Code などの AI 勉強会）＋連絡先
 - `/docs` — Engineering Handbook & Playbook インデックス（Personal MCP 連携ガイド付き）
 - `/playbook` — `/docs#playbook` へのショートカットリダイレクト
-- `/docs/:lang/:slug` — 開発プレイブック・規約リーダー（`ja` / `en` × `workflow` / `directory-structure` / `quality-and-testing` / `ci-cd-and-security` / `implementation` / `documentation` / `commit` / `issue` / `pull-request` / `review`）
+- `/docs/:lang/:slug` — Jiku レンダラーで描画された開発プレイブック・規約リーダー（`ja` / `en` × `workflow` / `directory-structure` / `quality-and-testing` / `ci-cd-and-security` / `implementation` / `documentation` / `commit` / `issue` / `pull-request` / `review`）
 - `/docs/setup/:slug` — 環境構築メモリーダー（`mac` / `neovim` / `nvm` / `firebase`）
+- `/jiku.css`, `/jiku-runtime.js` — ドキュメントリーダー用 Jiku 公式スタイル・インタラクティブランタイム（コンテンツハッシュによる長期キャッシュ）
 - `/health` — ヘルスチェック
-- `/:lang`, `/:lang/`, `/:lang/playbook/:slug(.html)`, `/:lang/code/:slug(.html)`, `/:lang/rules/:slug(.html)`, `/setup/:slug` — 旧 URL からの 301 互換リダイレクト
+- `/:lang`, `/:lang/`, `/:lang/playbook/:slug(.html|.md|.jiku)`, `/:lang/code/:slug(.html|.md|.jiku)`, `/:lang/rules/:slug(.html|.md|.jiku)`, `/setup/:slug` — 旧 URL からの 301 互換リダイレクト
 
-プロフィール・サービス・お仕事メニューを更新する場合は `src/data/profile.ts`・`src/data/products.ts`・`src/data/work.ts` を編集してください。
+プロフィール・サービス・お仕事メニューを更新する場合は `src/data/profile.ts`・`src/data/products.ts`・`src/data/work.ts` を編集してください。ドキュメントを更新した場合は `tools/jiku/` で `bun run generate` を実行してプリレンダリング成果物を同期してください。
 
 ## ローカル開発
 

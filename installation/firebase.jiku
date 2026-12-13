@@ -1,0 +1,37 @@
+[spec SETUP-FIREBASE] "Firebase CLI"
+version = 1
+doc_status = active
+lang = "en"
+description = "Standalone firebase-tools installation, authentication, and project initialization."
+
+[[callout #prerequisites]] "Prerequisites"
+display.menu_group = "Setup"
+tone = info
+body = """markdown
+None required for the standalone binary distribution of [firebase-tools](https://github.com/firebase/firebase-tools).
+"""
+
+[[runbook #setup]] "Install, Authenticate & Initialize"
+display.menu_group = "Setup"
+trigger = "Setting up Firebase CLI on a local machine"
+
+[step #install] "Install Standalone Firebase CLI"
+action = "Download and install the standalone firebase-tools binary."
+command = "curl -sL firebase.tools | bash"
+
+[step #login] "Authenticate Account"
+action = "Sign in to Firebase via browser OAuth."
+command = "firebase login"
+
+[step #init] "Initialize Firebase Project"
+action = "Scaffold Firebase configuration files inside your project directory."
+command = "firebase init"
+verify = "Verify `firebase.json` is generated and `firebase projects:list` succeeds."
+
+[[links #references]] "Official Documentation & Related Guides"
+display.menu_group = "References"
+
+[link] "firebase-tools Repository" { href = "https://github.com/firebase/firebase-tools" }
+[link] "Configuration Commands" { href = "https://github.com/firebase/firebase-tools?tab=readme-ov-file#configuration-commands" }
+[link] "Initialize a Firebase Project" { href = "https://firebase.google.com/docs/cli#initialize_a_firebase_project" }
+[link] "Mac Environment Setup" { href = &SETUP-MAC }
