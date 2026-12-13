@@ -5,6 +5,7 @@ import { bundleRoutes } from "./src/handlers/bundle";
 import { mcpRoutes } from "./src/handlers/mcp";
 import { metadataRoutes } from "./src/handlers/metadata";
 import { scriptRoutes } from "./src/handlers/scripts";
+import { skillsRoutes } from "./src/handlers/skills";
 
 export const app = new Hono<{ Bindings: McpAppBindings }>();
 
@@ -12,7 +13,7 @@ app.use(
 	"*",
 	cors({
 		origin: "*",
-		allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
+		allowMethods: ["GET", "HEAD", "POST", "DELETE", "OPTIONS"],
 		allowHeaders: [
 			"Content-Type",
 			"Authorization",
@@ -36,6 +37,7 @@ app.use("*", async (context, next) => {
 
 app.route("/", metadataRoutes);
 app.route("/", scriptRoutes);
+app.route("/", skillsRoutes);
 app.route("/", bundleRoutes);
 app.route("/", mcpRoutes);
 

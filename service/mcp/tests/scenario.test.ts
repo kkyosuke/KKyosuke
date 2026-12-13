@@ -612,4 +612,102 @@ describe("MCP scenario: auth protection, CORS, health, and stateless HTTP errors
 		const deleteBody = (await deleteRes.json()) as JsonRpcResponse;
 		expect(deleteBody.error?.code).toBe(-32000);
 	});
+
+	test("serves public Agent Skills well-known discovery endpoints (v0.2.0 and v0.1.0) even when MCP_AUTH_TOKEN is enabled without exposing secrets", async () => {
+		const protectedEnv: McpAppBindings = {
+			MCP_URL: "https://mcp.kyosuke.dev",
+			MCP_AUTH_TOKEN: "secret-personal-token",
+		};
+
+		const metaRes = await app.fetch(
+			new Request("http://localhost/"),
+			protectedEnv,
+		);
+		expect(metaRes.status).toBe(200);
+		const meta = (await metaRes.json()) as {
+			endpoints: { agentSkillsIndex: string; skillsIndex: string };
+			install: {
+				allWithSkills: string;
+				skillsOnly: string;
+				npxSkillsRepo: string;
+				claudePlugin: string;
+			};
+			capabilities: { skills: string[] };
+		};
+		expect(meta.endpoints.agentSkillsIndex).toBe(
+			"https://mcp.kyosuke.dev/.well-known/agent-skills/index.json",
+		);
+		expect(meta.endpoints.skillsIndex).toBe(
+			"https://mcp.kyosuke.dev/.well-known/skills/index.json",
+		);
+		expect(meta.install.allWithSkills).toContain("--with-skills");
+		expect(meta.install.skillsOnly).toContain("--skills-only");
+		expect(meta.install.npxSkillsRepo).toBe("npx skills add kkyosuke/KKyosuke");
+		expect(meta.install.claudePlugin).toContain("kk@kyosuke-skills");
+		expect(meta.capabilities.skills).toEqual([
+			"kk-dev-workflow",
+			"kk-git-workflow",
+			"kk-code-review",
+			"kk-write-doc",
+		]);
+
+		const v2Res = await app.fetch(
+			new Request("http://localhost/.well-known/agent-skills/index.json"),
+			protectedEnv,
+		);
+		expect(v2Res.status).toBe(200);
+		const v2Text = await v2Res.text();
+		expect(v2Text).not.toContain("secret-personal-token");
+		const v2Json = JSON.parse(v2Text) as {
+			$schema: string;
+			skills: Array<{
+				name: string;
+				type: string;
+				url: string;
+				digest: string;
+			}>;
+		};
+		expect(v2Json.$schema).toBe(
+			"https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+		);
+		expect(v2Json.skills.map((s) => s.name)).toEqual(meta.capabilities.skills);
+
+		const archiveRes = await app.fetch(
+			new Request(
+				"http://localhost/.well-known/agent-skills/kk-dev-workflow.tar.gz",
+			),
+			protectedEnv,
+		);
+		expect(archiveRes.status).toBe(200);
+		expect(archiveRes.headers.get("content-type")).toBe("application/gzip");
+		expect((await archiveRes.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+
+		const v1Res = await app.fetch(
+			new Request("http://localhost/.well-known/skills/index.json"),
+			protectedEnv,
+		);
+		expect(v1Res.status).toBe(200);
+		const v1Json = (await v1Res.json()) as {
+			skills: Array<{ name: string; files: string[] }>;
+		};
+		expect(v1Json.skills.length).toBe(4);
+		expect(v1Json.skills[0]?.files).toContain("SKILL.md");
+
+		const skillMdRes = await app.fetch(
+			new Request(
+				"http://localhost/.well-known/skills/kk-code-review/SKILL.md",
+			),
+			protectedEnv,
+		);
+		expect(skillMdRes.status).toBe(200);
+		expect(await skillMdRes.text()).toContain("name: kk-code-review");
+
+		const traversalRes = await app.fetch(
+			new Request(
+				"http://localhost/.well-known/skills/kk-code-review/..%2Fkk-write-doc%2FSKILL.md",
+			),
+			protectedEnv,
+		);
+		expect(traversalRes.status).toBe(404);
+	});
 });

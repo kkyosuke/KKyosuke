@@ -158,6 +158,25 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 			expect(productDetailHtml).toContain('class="panel arch-panel"');
 			expect(productDetailHtml).toContain('class="arch-node"');
 
+			// Verify well-known Agent Skills discovery index and archive SHA-256 digests over live HTTP
+			const { createHash } = await import("node:crypto");
+			const skillsIndexRes = await fetch(
+				`${baseUrl}/.well-known/agent-skills/index.json`,
+			);
+			expect(skillsIndexRes.status).toBe(200);
+			const skillsIndex = (await skillsIndexRes.json()) as {
+				$schema: string;
+				skills: Array<{ name: string; url: string; digest: string }>;
+			};
+			expect(skillsIndex.skills.length).toBe(4);
+			for (const skill of skillsIndex.skills) {
+				const archiveRes = await fetch(`${baseUrl}${skill.url}`);
+				expect(archiveRes.status).toBe(200);
+				const bytes = new Uint8Array(await archiveRes.arrayBuffer());
+				const actualDigest = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+				expect(actualDigest).toBe(skill.digest);
+			}
+
 			// Unknown path returns 404
 			const notFoundRes = await fetch(`${baseUrl}/does-not-exist`);
 			expect(notFoundRes.status).toBe(404);

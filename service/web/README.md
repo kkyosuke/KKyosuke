@@ -16,6 +16,7 @@ GitHub Pages から Cloudflare Workers へ移行し、Jiku 単一正本（`docs/
 - `/docs/:lang/:slug` — Jiku レンダラーで描画された開発プレイブック・規約リーダー（`ja` / `en` × `workflow` / `directory-structure` / `quality-and-testing` / `ci-cd-and-security` / `implementation` / `documentation` / `commit` / `issue` / `pull-request` / `review`）
 - `/docs/setup/:slug` — 環境構築メモリーダー（`mac` / `neovim` / `nvm` / `firebase`）
 - `/jiku.css`, `/jiku-runtime.js` — ドキュメントリーダー用 Jiku 公式スタイル・インタラクティブランタイム（コンテンツハッシュによる長期キャッシュ）
+- `/.well-known/agent-skills/*`, `/.well-known/skills/*` — Agent Skills Discovery（RFC v0.2.0 `.tar.gz`＋SHA-256 ダイジェストおよび v0.1.0 互換）配信エンドポイント（`npx skills add https://kyosuke.dev` 対応）
 - `/health` — ヘルスチェック
 - `/:lang`, `/:lang/`, `/:lang/playbook/:slug(.html|.md|.jiku)`, `/:lang/code/:slug(.html|.md|.jiku)`, `/:lang/rules/:slug(.html|.md|.jiku)`, `/setup/:slug` — 旧 URL からの 301 互換リダイレクト
 

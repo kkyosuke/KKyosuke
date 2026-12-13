@@ -9,6 +9,7 @@ on:
       - "docs/**"
       - "setup/**"
       - "installation/**"
+      - "skills/**"
       - ".github/workflows/web-ci.yml"
   pull_request:
     branches: [ "main" ]
@@ -18,6 +19,7 @@ on:
       - "docs/**"
       - "setup/**"
       - "installation/**"
+      - "skills/**"
       - ".github/workflows/web-ci.yml"
   workflow_dispatch:
 

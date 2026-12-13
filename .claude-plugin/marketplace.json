@@ -1,0 +1,22 @@
+{
+	"$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+	"name": "kyosuke-skills",
+	"owner": {
+		"name": "kyosuke",
+		"url": "https://kyosuke.dev"
+	},
+	"metadata": {
+		"description": "kyosuke's personal engineering skills (kk-dev-workflow, kk-git-workflow, kk-code-review, kk-write-doc).",
+		"version": "0.1.0"
+	},
+	"plugins": [
+		{
+			"name": "kk",
+			"displayName": "kyosuke Engineering Skills",
+			"source": "./",
+			"description": "Personal engineering workflow, directory blueprints, Git/PR conventions, code review checklist, and Jiku/Markdown documentation skills.",
+			"category": "development",
+			"tags": ["workflow", "git", "code-review", "documentation", "jiku"]
+		}
+	]
+}

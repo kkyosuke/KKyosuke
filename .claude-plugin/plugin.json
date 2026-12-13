@@ -1,0 +1,14 @@
+{
+	"$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+	"name": "kk",
+	"displayName": "kyosuke Engineering Skills",
+	"version": "0.1.0",
+	"description": "Personal engineering workflow, directory blueprints, Git/PR conventions, code review checklist, and Jiku/Markdown documentation skills.",
+	"author": {
+		"name": "kyosuke",
+		"url": "https://kyosuke.dev"
+	},
+	"homepage": "https://kyosuke.dev/docs",
+	"repository": "https://github.com/kkyosuke/KKyosuke",
+	"keywords": ["workflow", "git", "code-review", "documentation", "jiku"]
+}

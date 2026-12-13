@@ -309,8 +309,11 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 
 		const installScript = renderInstallScript("https://mcp.example.dev/");
 		expect(installScript).toContain("https://mcp.example.dev");
+		expect(installScript).toContain("kk-dev-workflow");
+		expect(installScript).toContain("kk-write-doc");
 		expect(installScript).not.toContain("__MCP_URL__");
 		expect(installScript).not.toContain("__SESSION_START_SCRIPT__");
+		expect(installScript).not.toContain("__SKILL_NAMES__");
 	});
 });
 
@@ -351,7 +354,7 @@ describe("MCP unit: hook setup command & payload builder", () => {
 		);
 	});
 
-	test("buildHookSetupPayload resolves global vs workspace target files and generic MCP client config", () => {
+	test("buildHookSetupPayload resolves global vs workspace target files, skills discovery, and generic MCP client config", () => {
 		const globalPayload = buildHookSetupPayload(
 			"https://mcp.kyosuke.dev/",
 			"all",
@@ -359,6 +362,23 @@ describe("MCP unit: hook setup command & payload builder", () => {
 		);
 		expect(globalPayload.mcpEndpoint).toBe("https://mcp.kyosuke.dev/mcp");
 		expect(globalPayload.bundleEndpoint).toBe("https://mcp.kyosuke.dev/bundle");
+		expect(globalPayload.withSkillsCommand).toContain("--with-skills");
+		expect(globalPayload.skillsOnlyCommand).toContain("--skills-only");
+		expect(globalPayload.skillsDiscovery.agentSkillsIndex).toBe(
+			"https://mcp.kyosuke.dev/.well-known/agent-skills/index.json",
+		);
+		expect(globalPayload.skillsDiscovery.legacySkillsIndex).toBe(
+			"https://mcp.kyosuke.dev/.well-known/skills/index.json",
+		);
+		expect(globalPayload.skillsDiscovery.npxSkillsRepo).toBe(
+			"npx skills add kkyosuke/KKyosuke",
+		);
+		expect(globalPayload.skillsDiscovery.npxSkillsWellKnown).toBe(
+			"npx skills add https://mcp.kyosuke.dev",
+		);
+		expect(globalPayload.skillsDiscovery.claudePluginInstall).toBe(
+			"claude plugin install kk@kyosuke-skills",
+		);
 		expect(globalPayload.genericMcpClient.transport).toBe("streamable-http");
 		expect(globalPayload.genericMcpClient.url).toBe(
 			"https://mcp.kyosuke.dev/mcp",
@@ -375,6 +395,11 @@ describe("MCP unit: hook setup command & payload builder", () => {
 			"~/.codex/config.toml",
 			"~/.codex/hooks.json",
 		]);
+		expect(globalPayload.skillsManaged).toEqual({
+			agy: "~/.gemini/config/skills/kk-*",
+			claude: "~/.claude/skills/kk-*",
+			codex: "~/.agents/skills/kk-*",
+		});
 
 		const workspacePayload = buildHookSetupPayload(
 			"https://mcp.kyosuke.dev",
@@ -390,6 +415,11 @@ describe("MCP unit: hook setup command & payload builder", () => {
 			"./.codex/config.toml",
 			"./.codex/hooks.json",
 		]);
+		expect(workspacePayload.skillsManaged).toEqual({
+			agy: "./.agents/skills/kk-*",
+			claude: "./.claude/skills/kk-*",
+			codex: "./.agents/skills/kk-*",
+		});
 	});
 });
 

@@ -388,4 +388,277 @@ describe("MCP E2E: live HTTP server, installer, SessionStart hooks, offline fall
 			rmSync(fakeHome, { recursive: true, force: true });
 		}
 	}, 15000);
+
+	test("installer --skills-only and --with-skills download, verify SHA-256 tar.gz archives, preserve custom skills, and uninstall cleanly across Python3 and Node.js runtimes", async () => {
+		const { existsSync } = await import("node:fs");
+		const server = Bun.serve({
+			port: 0,
+			fetch(request) {
+				const origin = new URL(request.url).origin;
+				return app.fetch(request, { MCP_URL: origin });
+			},
+		});
+
+		const fakeHome = mkdtempSync(join(tmpdir(), "kyosuke-skills-e2e-"));
+		const workspaceDir = join(fakeHome, "workspace");
+		const nodeBinDir = join(fakeHome, "node-bin");
+		mkdirSync(workspaceDir, { recursive: true });
+		mkdirSync(nodeBinDir, { recursive: true });
+
+		try {
+			const baseUrl = server.url.origin;
+			const installRes = await fetch(`${baseUrl}/install.sh`);
+			expect(installRes.status).toBe(200);
+			const installScript = await installRes.text();
+			expect(installScript).not.toContain("__SKILL_NAMES__");
+
+			const scriptPath = join(fakeHome, "install.sh");
+			writeFileSync(scriptPath, installScript, { mode: 0o755 });
+			const syntaxCheck = await runSubprocess(["sh", "-n", scriptPath]);
+			expect(syntaxCheck.exitCode).toBe(0);
+
+			// Seed custom user skills to verify non-destructive install & uninstall
+			const agyCustom = join(
+				fakeHome,
+				".gemini/config/skills/my-custom/SKILL.md",
+			);
+			const claudeCustom = join(fakeHome, ".claude/skills/my-custom/SKILL.md");
+			const codexCustom = join(fakeHome, ".agents/skills/my-custom/SKILL.md");
+			for (const customPath of [agyCustom, claudeCustom, codexCustom]) {
+				mkdirSync(join(customPath, ".."), { recursive: true });
+				writeFileSync(customPath, "---\nname: my-custom\n---\nkeep me\n");
+			}
+
+			const envWithFakeHome = {
+				...process.env,
+				HOME: fakeHome,
+				CODEX_HOME: join(fakeHome, ".codex"),
+			};
+
+			// 1. Conflicting flags must fail with non-zero exit code
+			const conflictRun = await runSubprocess(
+				["sh", scriptPath, "--with-skills", "--skills-only"],
+				{ env: envWithFakeHome },
+			);
+			expect(conflictRun.exitCode).not.toBe(0);
+
+			// 2. Dry-run --skills-only writes nothing
+			const dryRun = await runSubprocess(
+				["sh", scriptPath, "--skills-only", "--dry-run"],
+				{ env: envWithFakeHome },
+			);
+			expect(dryRun.exitCode).toBe(0);
+			expect(
+				existsSync(
+					join(fakeHome, ".gemini/config/skills/kk-dev-workflow/SKILL.md"),
+				),
+			).toBe(false);
+
+			// 3. --skills-only installs all 4 kk-* skills across Agy, Claude, Codex without touching MCP/hooks
+			const skillsOnlyRun = await runSubprocess(
+				[
+					"sh",
+					scriptPath,
+					"--target",
+					"all",
+					"--scope",
+					"global",
+					"--skills-only",
+				],
+				{ env: envWithFakeHome },
+			);
+			expect(skillsOnlyRun.exitCode).toBe(0);
+			expect(existsSync(join(fakeHome, ".claude.json"))).toBe(false);
+			expect(
+				existsSync(join(fakeHome, ".kyosuke/hooks/session-start.sh")),
+			).toBe(false);
+
+			for (const root of [
+				join(fakeHome, ".gemini/config/skills"),
+				join(fakeHome, ".claude/skills"),
+				join(fakeHome, ".agents/skills"),
+			]) {
+				expect(
+					readFileSync(join(root, "my-custom/SKILL.md"), "utf8"),
+				).toContain("keep me");
+				expect(
+					readFileSync(join(root, "kk-dev-workflow/SKILL.md"), "utf8"),
+				).toContain("name: kk-dev-workflow");
+				expect(
+					readFileSync(
+						join(root, "kk-dev-workflow/references/blueprints.md"),
+						"utf8",
+					),
+				).toContain("fullstack-monorepo");
+				expect(
+					readFileSync(
+						join(root, "kk-git-workflow/references/commit.md"),
+						"utf8",
+					),
+				).toContain("# コミット規約");
+				expect(
+					readFileSync(
+						join(root, "kk-code-review/references/review.md"),
+						"utf8",
+					),
+				).toContain("# コードレビュー観点");
+				expect(
+					readFileSync(
+						join(root, "kk-write-doc/references/documentation.md"),
+						"utf8",
+					),
+				).toContain("# ドキュメントの書き方");
+			}
+
+			// 4. Workspace scope deduplicates ./.agents/skills across agy + codex and installs ./.claude/skills
+			const wsSkillsRun = await runSubprocess(
+				[
+					"sh",
+					scriptPath,
+					"--target",
+					"all",
+					"--scope",
+					"workspace",
+					"--skills-only",
+				],
+				{ cwd: workspaceDir, env: envWithFakeHome },
+			);
+			expect(wsSkillsRun.exitCode).toBe(0);
+			expect(
+				existsSync(
+					join(workspaceDir, ".agents/skills/kk-dev-workflow/SKILL.md"),
+				),
+			).toBe(true);
+			expect(
+				existsSync(
+					join(workspaceDir, ".claude/skills/kk-code-review/SKILL.md"),
+				),
+			).toBe(true);
+			expect(wsSkillsRun.stdout.match(/-> \.\/\.agents\/skills/g)?.length).toBe(
+				1,
+			);
+
+			// 5. Node.js fallback runtime (no python3 in PATH) handles --with-skills install and uninstall
+			const nodePath = Bun.which("node");
+			if (nodePath) {
+				for (const tool of ["sh", "mkdir", "dirname", "chmod", "cat", "rm"]) {
+					const found = Bun.which(tool);
+					if (found) {
+						symlinkSync(found, join(nodeBinDir, tool));
+					}
+				}
+				symlinkSync(nodePath, join(nodeBinDir, "node"));
+
+				const nodeEnv = {
+					HOME: fakeHome,
+					CODEX_HOME: join(fakeHome, ".codex"),
+					PATH: nodeBinDir,
+				};
+				const nodeInstall = await runSubprocess(
+					[
+						"sh",
+						scriptPath,
+						"--target",
+						"all",
+						"--scope",
+						"global",
+						"--with-skills",
+					],
+					{ env: nodeEnv },
+				);
+				expect(nodeInstall.exitCode).toBe(0);
+				expect(existsSync(join(fakeHome, ".claude.json"))).toBe(true);
+				expect(
+					existsSync(
+						join(
+							fakeHome,
+							".claude/skills/kk-write-doc/references/documentation.md",
+						),
+					),
+				).toBe(true);
+
+				// Stop server and verify offline --uninstall --with-skills still cleans kk-* while keeping custom skills
+				server.stop(true);
+				const offlineUninstall = await runSubprocess(
+					[
+						"sh",
+						scriptPath,
+						"--target",
+						"all",
+						"--scope",
+						"global",
+						"--with-skills",
+						"--uninstall",
+					],
+					{ env: nodeEnv },
+				);
+				expect(offlineUninstall.exitCode).toBe(0);
+				for (const root of [
+					join(fakeHome, ".gemini/config/skills"),
+					join(fakeHome, ".claude/skills"),
+					join(fakeHome, ".agents/skills"),
+				]) {
+					expect(existsSync(join(root, "my-custom/SKILL.md"))).toBe(true);
+					expect(existsSync(join(root, "kk-dev-workflow"))).toBe(false);
+					expect(existsSync(join(root, "kk-git-workflow"))).toBe(false);
+					expect(existsSync(join(root, "kk-code-review"))).toBe(false);
+					expect(existsSync(join(root, "kk-write-doc"))).toBe(false);
+				}
+			}
+
+			// 6. Tampered digest server fails closed without writing corrupted skill files
+			const badServer = Bun.serve({
+				port: 0,
+				fetch(request) {
+					const pathname = new URL(request.url).pathname;
+					if (pathname === "/.well-known/agent-skills/index.json") {
+						return new Response(
+							JSON.stringify({
+								$schema:
+									"https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+								skills: [
+									{
+										name: "kk-code-review",
+										type: "skill-md",
+										description: "tampered",
+										url: "/.well-known/agent-skills/kk-code-review/SKILL.md",
+										digest: `sha256:${"0".repeat(64)}`,
+									},
+								],
+							}),
+							{ headers: { "Content-Type": "application/json" } },
+						);
+					}
+					return new Response("---\nname: kk-code-review\n---\ntampered\n");
+				},
+			});
+			try {
+				const tamperedRun = await runSubprocess(
+					[
+						"sh",
+						scriptPath,
+						"--url",
+						badServer.url.origin,
+						"--target",
+						"agy",
+						"--scope",
+						"global",
+						"--skills-only",
+					],
+					{ env: envWithFakeHome },
+				);
+				expect(tamperedRun.exitCode).not.toBe(0);
+				expect(
+					existsSync(
+						join(fakeHome, ".gemini/config/skills/kk-code-review/SKILL.md"),
+					),
+				).toBe(false);
+			} finally {
+				badServer.stop(true);
+			}
+		} finally {
+			server.stop(true);
+			rmSync(fakeHome, { recursive: true, force: true });
+		}
+	}, 20000);
 });

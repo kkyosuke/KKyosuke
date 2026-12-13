@@ -1,14 +1,28 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { collectSpecLintWarnings } from "@jiku-lang/jiku/lint";
 import { formatSpecJiku, parseSpecJiku } from "@jiku-lang/jiku/spec-blocks";
+import { GUIDELINE_TOPICS } from "../../../service/shared/catalog";
+import {
+	AGENT_SKILLS_DISCOVERY_SCHEMA,
+	SKILL_DEFINITIONS,
+	SKILL_NAMES,
+	type SkillsBundlePayload,
+} from "../../../service/shared/skills-catalog";
 import {
 	buildAllArtifacts,
 	type McpGeneratedPayload,
 	OUTPUT_FILES,
+	REPO_ROOT,
 	resolveWebLink,
 	type WebGeneratedPayload,
 } from "../src/build";
 import { DOC_MANIFEST } from "../src/manifest";
+import {
+	buildDeterministicTarGz,
+	parseAndValidateSkillMd,
+	validateClaudePluginManifests,
+} from "../src/skills-build";
 import { describe, expect, test } from "bun:test";
 
 const ALLOWED_PUBLIC_GITHUB_REPOS = new Set([
@@ -34,22 +48,47 @@ describe("tools/jiku pre-render pipeline", () => {
 	test("buildAllArtifacts produces deterministic outputs matching files on disk", async () => {
 		const artifacts = await buildAllArtifacts();
 		expect(artifacts.docCount).toBe(24);
+		expect(artifacts.skillCount).toBe(4);
 		expect(artifacts.runtimeModules.length).toBeGreaterThanOrEqual(4);
 
-		const [diskWebDocs, diskCss, diskRuntime, diskMcpDocs] = await Promise.all([
-			readFile(OUTPUT_FILES.webDocsJson, "utf8"),
-			readFile(OUTPUT_FILES.webJikuCss, "utf8"),
-			readFile(OUTPUT_FILES.webJikuRuntimeJs, "utf8"),
-			readFile(OUTPUT_FILES.mcpDocsJson, "utf8"),
-		]);
+		const [diskWebDocs, diskCss, diskRuntime, diskMcpDocs, diskSkillsBundle] =
+			await Promise.all([
+				readFile(OUTPUT_FILES.webDocsJson, "utf8"),
+				readFile(OUTPUT_FILES.webJikuCss, "utf8"),
+				readFile(OUTPUT_FILES.webJikuRuntimeJs, "utf8"),
+				readFile(OUTPUT_FILES.mcpDocsJson, "utf8"),
+				readFile(OUTPUT_FILES.skillsBundleJson, "utf8"),
+			]);
 
 		expect(diskWebDocs).toBe(artifacts.webDocsJson);
 		expect(diskCss).toBe(artifacts.webJikuCss);
 		expect(diskRuntime).toBe(artifacts.webJikuRuntimeJs);
 		expect(diskMcpDocs).toBe(artifacts.mcpDocsJson);
+		expect(diskSkillsBundle).toBe(artifacts.skillsBundleJson);
+
+		for (const file of artifacts.skillFiles) {
+			const diskSkillFile = await readFile(file.absolutePath, "utf8");
+			expect(diskSkillFile).toBe(file.content);
+		}
 
 		const webPayload = JSON.parse(artifacts.webDocsJson) as WebGeneratedPayload;
 		const mcpPayload = JSON.parse(artifacts.mcpDocsJson) as McpGeneratedPayload;
+		const skillsPayload = JSON.parse(
+			artifacts.skillsBundleJson,
+		) as SkillsBundlePayload;
+
+		expect(skillsPayload.schema).toBe(AGENT_SKILLS_DISCOVERY_SCHEMA);
+		expect(skillsPayload.skills.map((skill) => skill.name)).toEqual([
+			...SKILL_NAMES,
+		]);
+		for (const skill of skillsPayload.skills) {
+			expect(skill.files).toContain("SKILL.md");
+			expect(skill.contents["SKILL.md"]).toContain(`name: ${skill.name}`);
+			const archiveBytes = Buffer.from(skill.archiveBase64, "base64");
+			expect(archiveBytes.length).toBe(skill.archiveSize);
+			const digest = `sha256:${createHash("sha256").update(archiveBytes).digest("hex")}`;
+			expect(digest).toBe(skill.archiveDigest);
+		}
 
 		for (const entry of DOC_MANIFEST) {
 			const webDoc =
@@ -74,24 +113,100 @@ describe("tools/jiku pre-render pipeline", () => {
 		}
 	});
 
+	test("SKILL_DEFINITIONS covers every guideline topic exactly once and Claude plugin manifests validate", async () => {
+		const coveredTopics = SKILL_DEFINITIONS.flatMap((def) => [
+			...def.guidelineTopics,
+		]);
+		expect(coveredTopics.length).toBe(GUIDELINE_TOPICS.length);
+		expect(new Set(coveredTopics)).toEqual(new Set(GUIDELINE_TOPICS));
+		await expect(
+			validateClaudePluginManifests(REPO_ROOT),
+		).resolves.toBeUndefined();
+	});
+
 	test("generated outputs only link to allowlisted public GitHub repositories and contain no local filesystem paths", async () => {
-		const [webDocs, mcpDocs] = await Promise.all([
+		const [webDocs, mcpDocs, skillsBundle] = await Promise.all([
 			readFile(OUTPUT_FILES.webDocsJson, "utf8"),
 			readFile(OUTPUT_FILES.mcpDocsJson, "utf8"),
+			readFile(OUTPUT_FILES.skillsBundleJson, "utf8"),
 		]);
 
 		const localPathPattern = /\/(?:home|Users)\/[A-Za-z0-9._-]+/;
 		expect(localPathPattern.test(webDocs)).toBe(false);
 		expect(localPathPattern.test(mcpDocs)).toBe(false);
+		expect(localPathPattern.test(skillsBundle)).toBe(false);
 
 		const repoPattern =
 			/https?:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/gi;
-		for (const payload of [webDocs, mcpDocs]) {
+		for (const payload of [webDocs, mcpDocs, skillsBundle]) {
 			for (const match of payload.matchAll(repoPattern)) {
 				const repoSlug = match[1]?.toLowerCase() ?? "";
 				expect(ALLOWED_PUBLIC_GITHUB_REPOS.has(repoSlug)).toBe(true);
 			}
 		}
+	});
+
+	test("parseAndValidateSkillMd and buildDeterministicTarGz enforce spec compliance and archive safety", () => {
+		const validMd = [
+			"---",
+			"name: kk-code-review",
+			"description: >-",
+			"  Review PR diffs with kyosuke checklist.",
+			"---",
+			"",
+			"# Review",
+			"See [references/review.md](references/review.md).",
+		].join("\n");
+		const parsed = parseAndValidateSkillMd(
+			"kk-code-review",
+			validMd,
+			new Set(["references/review.md"]),
+		);
+		expect(parsed.name).toBe("kk-code-review");
+		expect(parsed.description).toBe("Review PR diffs with kyosuke checklist.");
+
+		// Reject name mismatch, missing ref link, broken ref link, and oversized SKILL.md
+		expect(() =>
+			parseAndValidateSkillMd(
+				"kk-code-review",
+				validMd.replace("kk-code-review", "other-name"),
+				new Set(["references/review.md"]),
+			),
+		).toThrow();
+		expect(() =>
+			parseAndValidateSkillMd(
+				"kk-code-review",
+				validMd,
+				new Set(["references/review.md", "references/unlinked.md"]),
+			),
+		).toThrow();
+		expect(() =>
+			parseAndValidateSkillMd(
+				"kk-code-review",
+				`${validMd}\nSee [references/missing.md](references/missing.md).`,
+				new Set(["references/review.md"]),
+			),
+		).toThrow();
+		expect(() =>
+			parseAndValidateSkillMd(
+				"kk-code-review",
+				`${validMd}\n${"line\n".repeat(510)}`,
+				new Set(["references/review.md"]),
+			),
+		).toThrow();
+
+		// Deterministic tar.gz bytes & path traversal rejection
+		const tgzA = buildDeterministicTarGz({
+			"SKILL.md": validMd,
+			"references/review.md": "# Review\n",
+		});
+		const tgzB = buildDeterministicTarGz({
+			"references/review.md": "# Review\n",
+			"SKILL.md": validMd,
+		});
+		expect(Buffer.compare(tgzA, tgzB)).toBe(0);
+		expect(() => buildDeterministicTarGz({ "../escape.md": "bad" })).toThrow();
+		expect(() => buildDeterministicTarGz({ "/abs/path.md": "bad" })).toThrow();
 	});
 
 	test("embedded Jiku template examples in documentation.jiku parse cleanly in canonical Jiku format with zero lint warnings", async () => {
