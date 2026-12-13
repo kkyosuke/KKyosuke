@@ -4,6 +4,24 @@
 
 ## 目次
 
+### 開発プレイブック (`playbook/`)
+
+- **[開発の進め方・AI 協働ワークフロー](playbook/workflow.md)**
+  - 作業隔離から設計・実装・Draft PR・独立 AI 差分レビュー（1〜3回）・Stacked PRs・Squash Merge までの標準開発プロセスと `AGENTS.md` テンプレート。
+- **[標準ディレクトリ構成・レイヤー設計](playbook/directory-structure.md)**
+  - Full-stack Monorepo・Next.js SaaS・Workers/MCP・Rust CLI/Workspace の標準ディレクトリ構成、依存方向 DAG、`doc/` 設計。
+- **[品質保証・テスト・機械強制ルール](playbook/quality-and-testing.md)**
+  - アーキテクチャ境界テスト・循環依存ゼロ・権限マトリクス・標的ミューテーションテスト・CLS 検証・カバレッジ負債管理。
+- **[CI/CD・インフラ・セキュリティ運用](playbook/ci-cd-and-security.md)**
+  - 開発環境隔離・GitHub Actions 40桁 SHA 固定・Build/Deploy 権限分離・2重リリースゲート・forward-only DB 移行。
+
+### 実装ルール・ドキュメント方針 (`rules/`)
+
+- **[実装方式・実装ルール](rules/implementation.md)**
+  - 責務分離、レイヤー構成、命名規則、TypeScript/Workers標準、エラーハンドリングおよびテスト方針。
+- **[ドキュメントの書き方](rules/documentation.md)**
+  - 結論ファースト・一次ソース重視の記述原則と、README・設計書・ADRの構成テンプレート。
+
 ### 開発プロセス・規約 (`code/`)
 
 - **[コミット規約](code/commit.md)**
@@ -14,11 +32,4 @@
   - プルリクエスト（PR）作成時の粒度、構成、テスト・エビデンスの記載、およびレビュー依頼時の注意点。
 - **[コードレビュー観点](code/review.md)**
   - コードレビュー時のチェックリスト、PR記載内容の確認項目、およびレビューコメントのプレフィックス。
-
-### 実装ルール・ドキュメント方針 (`rules/`)
-
-- **[実装方式・実装ルール](rules/implementation.md)**
-  - 責務分離、レイヤー構成、命名規則、TypeScript/Workers標準、エラーハンドリングおよびテスト方針。
-- **[ドキュメントの書き方](rules/documentation.md)**
-  - 結論ファースト・一次ソース重視の記述原則と、README・設計書・ADRの構成テンプレート。
 

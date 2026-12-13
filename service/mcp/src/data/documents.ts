@@ -10,6 +10,18 @@ import enPullRequestDoc from "../../../../docs/en/code/pull-request.md" with {
 import enReviewDoc from "../../../../docs/en/code/review.md" with {
 	type: "text",
 };
+import enCiCdDoc from "../../../../docs/en/playbook/ci-cd-and-security.md" with {
+	type: "text",
+};
+import enDirectoryStructureDoc from "../../../../docs/en/playbook/directory-structure.md" with {
+	type: "text",
+};
+import enQualityTestingDoc from "../../../../docs/en/playbook/quality-and-testing.md" with {
+	type: "text",
+};
+import enWorkflowDoc from "../../../../docs/en/playbook/workflow.md" with {
+	type: "text",
+};
 import enDocumentationDoc from "../../../../docs/en/rules/documentation.md" with {
 	type: "text",
 };
@@ -26,6 +38,18 @@ import jaPullRequestDoc from "../../../../docs/ja/code/pull-request.md" with {
 	type: "text",
 };
 import jaReviewDoc from "../../../../docs/ja/code/review.md" with {
+	type: "text",
+};
+import jaCiCdDoc from "../../../../docs/ja/playbook/ci-cd-and-security.md" with {
+	type: "text",
+};
+import jaDirectoryStructureDoc from "../../../../docs/ja/playbook/directory-structure.md" with {
+	type: "text",
+};
+import jaQualityTestingDoc from "../../../../docs/ja/playbook/quality-and-testing.md" with {
+	type: "text",
+};
+import jaWorkflowDoc from "../../../../docs/ja/playbook/workflow.md" with {
 	type: "text",
 };
 import jaDocumentationDoc from "../../../../docs/ja/rules/documentation.md" with {
@@ -50,17 +74,38 @@ import installScriptTemplate from "../scripts/install.sh" with { type: "text" };
 import sessionStartScriptTemplate from "../scripts/session-start.sh" with {
 	type: "text",
 };
+import {
+	getBlueprintUri,
+	PROJECT_BLUEPRINTS,
+	renderProjectBlueprintMarkdown,
+} from "./blueprints";
 
 export type SupportedLang = "ja" | "en";
-export type GuidelineCategory = "code" | "rules";
-export type GuidelineTopic =
-	| "commit"
-	| "issue"
-	| "pull-request"
-	| "review"
-	| "implementation"
-	| "documentation";
-export type SetupTopic = "mac" | "neovim" | "nvm" | "firebase";
+export type GuidelineCategory = "playbook" | "rules" | "code";
+
+export const PLAYBOOK_TOPICS = [
+	"workflow",
+	"directory-structure",
+	"quality-and-testing",
+	"ci-cd-and-security",
+] as const;
+
+export type PlaybookTopic = (typeof PLAYBOOK_TOPICS)[number];
+
+export const GUIDELINE_TOPICS = [
+	...PLAYBOOK_TOPICS,
+	"implementation",
+	"documentation",
+	"commit",
+	"issue",
+	"pull-request",
+	"review",
+] as const;
+
+export type GuidelineTopic = (typeof GUIDELINE_TOPICS)[number];
+
+export const SETUP_TOPICS = ["mac", "neovim", "nvm", "firebase"] as const;
+export type SetupTopic = (typeof SETUP_TOPICS)[number];
 
 export interface GuidelineMetadata {
 	topic: GuidelineTopic;
@@ -81,7 +126,7 @@ export interface SetupGuideMetadata {
 }
 
 export interface RuleSearchHit {
-	kind: "guideline" | "setup";
+	kind: "guideline" | "blueprint" | "setup";
 	topic: string;
 	category: string;
 	title: string;
@@ -115,24 +160,206 @@ const GUIDELINE_CONTENTS: Record<
 	Record<GuidelineTopic, string>
 > = {
 	ja: {
+		workflow: normalizeTextAsset(jaWorkflowDoc),
+		"directory-structure": normalizeTextAsset(jaDirectoryStructureDoc),
+		"quality-and-testing": normalizeTextAsset(jaQualityTestingDoc),
+		"ci-cd-and-security": normalizeTextAsset(jaCiCdDoc),
+		implementation: normalizeTextAsset(jaImplementationDoc),
+		documentation: normalizeTextAsset(jaDocumentationDoc),
 		commit: normalizeTextAsset(jaCommitDoc),
 		issue: normalizeTextAsset(jaIssueDoc),
 		"pull-request": normalizeTextAsset(jaPullRequestDoc),
 		review: normalizeTextAsset(jaReviewDoc),
-		implementation: normalizeTextAsset(jaImplementationDoc),
-		documentation: normalizeTextAsset(jaDocumentationDoc),
 	},
 	en: {
+		workflow: normalizeTextAsset(enWorkflowDoc),
+		"directory-structure": normalizeTextAsset(enDirectoryStructureDoc),
+		"quality-and-testing": normalizeTextAsset(enQualityTestingDoc),
+		"ci-cd-and-security": normalizeTextAsset(enCiCdDoc),
+		implementation: normalizeTextAsset(enImplementationDoc),
+		documentation: normalizeTextAsset(enDocumentationDoc),
 		commit: normalizeTextAsset(enCommitDoc),
 		issue: normalizeTextAsset(enIssueDoc),
 		"pull-request": normalizeTextAsset(enPullRequestDoc),
 		review: normalizeTextAsset(enReviewDoc),
-		implementation: normalizeTextAsset(enImplementationDoc),
-		documentation: normalizeTextAsset(enDocumentationDoc),
 	},
 };
 
 export const GUIDELINE_LIST: readonly GuidelineMetadata[] = [
+	{
+		topic: "workflow",
+		category: "playbook",
+		tags: [
+			"playbook",
+			"workflow",
+			"ai",
+			"worktree",
+			"draft-pr",
+			"stacked-pr",
+			"agents-md",
+			"ssot",
+		],
+		whenToUse: {
+			ja: "タスク着手・設計・実装・Draft PR・独立 AI レビュー・Stacked PR 分割の進め方を確認するとき",
+			en: "When planning or executing any engineering task from worktree setup through Draft PR, independent AI review, and Squash Merge",
+		},
+		title: {
+			ja: "開発の進め方・AI 協働ワークフロー",
+			en: "Development Workflow & AI Collaboration",
+		},
+		description: {
+			ja: "SSoT・機械強制・7ステップ開発サイクル・独立 AI 差分レビュー（1〜3回）・Stacked PRs・AGENTS.md 標準テンプレート。",
+			en: "SSoT, mechanical enforcement, 7-step dev cycle, independent AI diff review loop (1–3 rounds), Stacked PRs, and AGENTS.md template.",
+		},
+		sourcePath: {
+			ja: "docs/ja/playbook/workflow.md",
+			en: "docs/en/playbook/workflow.md",
+		},
+	},
+	{
+		topic: "directory-structure",
+		category: "playbook",
+		tags: [
+			"playbook",
+			"directory",
+			"architecture",
+			"monorepo",
+			"layers",
+			"dag",
+			"nextjs",
+			"hono",
+			"rust",
+			"doc",
+		],
+		whenToUse: {
+			ja: "新規プロジェクト立ち上げ・ディレクトリ構成設計・機能追加時の配置先や層境界を決めるとき",
+			en: "When bootstrapping a repository, designing directory layout, or deciding module placement and layer boundaries",
+		},
+		title: {
+			ja: "標準ディレクトリ構成・レイヤー設計",
+			en: "Standard Directory Structure & Layer Architecture",
+		},
+		description: {
+			ja: "Monorepo・Next.js SaaS・Workers/MCP・Rust CLI/Workspace の標準ディレクトリ構成、依存方向 DAG、doc/ 設計と図表正本ルール。",
+			en: "Canonical directory layouts for Monorepos, Next.js SaaS, Workers/MCP, and Rust CLIs/Workspaces, DAG boundaries, and doc/ structure.",
+		},
+		sourcePath: {
+			ja: "docs/ja/playbook/directory-structure.md",
+			en: "docs/en/playbook/directory-structure.md",
+		},
+	},
+	{
+		topic: "quality-and-testing",
+		category: "playbook",
+		tags: [
+			"playbook",
+			"testing",
+			"mutation",
+			"architecture-test",
+			"authz",
+			"cls",
+			"coverage",
+			"valibot",
+			"biome",
+		],
+		whenToUse: {
+			ja: "テスト設計・権限マトリクス・アーキテクチャ自動テスト・標的ミューテーション・UI CLS/性能検証を行うとき",
+			en: "When designing tests, authorization matrices, architecture guard tests, targeted mutation tests, or UI/CLS checks",
+		},
+		title: {
+			ja: "品質保証・テスト・機械強制ルール",
+			en: "Quality Assurance, Testing & Mechanical Enforcement",
+		},
+		description: {
+			ja: "依存境界・循環ゼロ自動テスト、権限マトリクス 4 ケース、標的ミューテーション、CLS/a11y 検証、カバレッジ負債台帳管理。",
+			en: "Architecture & cycle guards, 4-case authz matrix, targeted mutation testing, CLS/a11y verification, and coverage debt ledgers.",
+		},
+		sourcePath: {
+			ja: "docs/ja/playbook/quality-and-testing.md",
+			en: "docs/en/playbook/quality-and-testing.md",
+		},
+	},
+	{
+		topic: "ci-cd-and-security",
+		category: "playbook",
+		tags: [
+			"playbook",
+			"ci",
+			"cd",
+			"security",
+			"github-actions",
+			"sha-pinning",
+			"release",
+			"migration",
+			"iac",
+			"isolation",
+		],
+		whenToUse: {
+			ja: "GitHub Actions・CI/CD・リリースゲート・DB マイグレーション・IaC・開発環境隔離・セキュリティ設計を行うとき",
+			en: "When configuring GitHub Actions, CI/CD, release gates, forward-only DB migrations, IaC, or dev/prod isolation",
+		},
+		title: {
+			ja: "CI/CD・インフラ・セキュリティ運用",
+			en: "CI/CD, Infrastructure & Security Operations",
+		},
+		description: {
+			ja: "開発環境の本番隔離、40桁 SHA 固定 Actions、Build/Deploy 権限分離、2重リリースゲート、forward-only 移行、二重防御。",
+			en: "Fail-safe local isolation, 40-char SHA-pinned Actions, Build/Deploy separation, double release gates, forward-only migrations.",
+		},
+		sourcePath: {
+			ja: "docs/ja/playbook/ci-cd-and-security.md",
+			en: "docs/en/playbook/ci-cd-and-security.md",
+		},
+	},
+	{
+		topic: "implementation",
+		category: "rules",
+		tags: [
+			"architecture",
+			"implementation",
+			"typescript",
+			"workers",
+			"testing",
+			"biome",
+		],
+		whenToUse: {
+			ja: "コード実装・命名規則・TypeScript/Workers 標準・エラーハンドリングやリファクタリング時",
+			en: "When writing code, enforcing naming conventions, strict TypeScript/Workers defaults, or refactoring modules",
+		},
+		title: {
+			ja: "実装方式・実装ルール",
+			en: "Implementation Patterns & Rules",
+		},
+		description: {
+			ja: "責務分離・レイヤー設計・命名規則（Util禁止）・TypeScript/Workers標準・閉じたバリデーションとテスト方針。",
+			en: "Layering, naming (ban Util/Utils), strict TypeScript/Workers defaults, closed validation, and testing standards.",
+		},
+		sourcePath: {
+			ja: "docs/ja/rules/implementation.md",
+			en: "docs/en/rules/implementation.md",
+		},
+	},
+	{
+		topic: "documentation",
+		category: "rules",
+		tags: ["docs", "readme", "adr", "design-doc", "markdown", "drawio"],
+		whenToUse: {
+			ja: "README・設計書・ADR・手順書などのドキュメント作成・更新時",
+			en: "When writing or updating READMEs, design docs, ADRs, or runbooks",
+		},
+		title: {
+			ja: "ドキュメントの書き方",
+			en: "Documentation Guidelines",
+		},
+		description: {
+			ja: "結論ファースト・一次ソース明記・.drawio.svg 図表正本・README/設計書/ADRテンプレートとMarkdown記法ルール。",
+			en: "Conclusion-first principles, primary-source citations, .drawio.svg diagrams, and README/design-doc/ADR templates.",
+		},
+		sourcePath: {
+			ja: "docs/ja/rules/documentation.md",
+			en: "docs/en/rules/documentation.md",
+		},
+	},
 	{
 		topic: "commit",
 		category: "code",
@@ -201,8 +428,8 @@ export const GUIDELINE_LIST: readonly GuidelineMetadata[] = [
 		category: "code",
 		tags: ["review", "checklist", "must", "want", "nits", "quality"],
 		whenToUse: {
-			ja: "コードレビューやセルフレビューの実施時",
-			en: "When conducting code reviews or self-reviews",
+			ja: "コードレビューやセルフレビュー・独立 AI 差分レビューの実施時",
+			en: "When conducting code reviews, self-reviews, or independent AI diff reviews",
 		},
 		title: {
 			ja: "コードレビュー観点",
@@ -215,55 +442,6 @@ export const GUIDELINE_LIST: readonly GuidelineMetadata[] = [
 		sourcePath: {
 			ja: "docs/ja/code/review.md",
 			en: "docs/en/code/review.md",
-		},
-	},
-	{
-		topic: "implementation",
-		category: "rules",
-		tags: [
-			"architecture",
-			"implementation",
-			"typescript",
-			"workers",
-			"testing",
-			"biome",
-		],
-		whenToUse: {
-			ja: "機能設計・ディレクトリ構成・コード実装・リファクタリング時",
-			en: "When designing architecture, writing code, or refactoring modules",
-		},
-		title: {
-			ja: "実装方式・実装ルール",
-			en: "Implementation Patterns & Rules",
-		},
-		description: {
-			ja: "責務分離・レイヤー設計・命名規則・TypeScript/Workers標準・バリデーションとテスト方針。",
-			en: "Layering, naming, strict TypeScript/Workers defaults, validation, and testing standards.",
-		},
-		sourcePath: {
-			ja: "docs/ja/rules/implementation.md",
-			en: "docs/en/rules/implementation.md",
-		},
-	},
-	{
-		topic: "documentation",
-		category: "rules",
-		tags: ["docs", "readme", "adr", "design-doc", "markdown"],
-		whenToUse: {
-			ja: "README・設計書・ADR・手順書などのドキュメント作成・更新時",
-			en: "When writing or updating READMEs, design docs, ADRs, or runbooks",
-		},
-		title: {
-			ja: "ドキュメントの書き方",
-			en: "Documentation Guidelines",
-		},
-		description: {
-			ja: "結論ファースト・一次ソース明記・README/設計書/ADRテンプレートとMarkdown記法ルール。",
-			en: "Conclusion-first principles, primary-source citations, and README/design-doc/ADR templates.",
-		},
-		sourcePath: {
-			ja: "docs/ja/rules/documentation.md",
-			en: "docs/en/rules/documentation.md",
 		},
 	},
 ] as const;
@@ -323,6 +501,18 @@ export function getGuidelineUri(
 	return `kyosuke://guidelines/${lang}/${topic}`;
 }
 
+export function getPlaybookContent(
+	section: PlaybookTopic | "all" = "all",
+	lang: SupportedLang = "ja",
+): string {
+	if (section !== "all") {
+		return getGuidelineContent(section, lang);
+	}
+	return PLAYBOOK_TOPICS.map((topic) => getGuidelineContent(topic, lang)).join(
+		"\n\n---\n\n",
+	);
+}
+
 export function getSetupGuideContent(topic: SetupTopic): string {
 	return SETUP_CONTENTS[topic];
 }
@@ -345,7 +535,7 @@ export function searchRules(
 	query: string,
 	options?: {
 		lang?: SupportedLang;
-		category?: GuidelineCategory | "setup" | "all";
+		category?: GuidelineCategory | "blueprint" | "setup" | "all";
 	},
 ): RuleSearchHit[] {
 	const lang = options?.lang ?? "ja";
@@ -353,7 +543,12 @@ export function searchRules(
 	const normalized = query.trim().toLowerCase();
 	const hits: RuleSearchHit[] = [];
 
-	if (category === "all" || category === "code" || category === "rules") {
+	if (
+		category === "all" ||
+		category === "playbook" ||
+		category === "code" ||
+		category === "rules"
+	) {
 		for (const item of GUIDELINE_LIST) {
 			if (category !== "all" && item.category !== category) {
 				continue;
@@ -382,6 +577,37 @@ export function searchRules(
 					snippet: normalized
 						? extractMatchingSnippet(content, normalized)
 						: item.description[lang],
+				});
+			}
+		}
+	}
+
+	if (category === "all" || category === "blueprint") {
+		for (const bp of PROJECT_BLUEPRINTS) {
+			const content = renderProjectBlueprintMarkdown(bp.type, lang);
+			const haystack = [
+				"blueprint",
+				bp.type,
+				bp.title[lang],
+				bp.summary[lang],
+				bp.whenToUse[lang],
+				bp.toolchain.join(" "),
+				content,
+			]
+				.join("\n")
+				.toLowerCase();
+
+			if (!normalized || haystack.includes(normalized)) {
+				hits.push({
+					kind: "blueprint",
+					topic: bp.type,
+					category: "blueprint",
+					title: bp.title[lang],
+					uri: getBlueprintUri(bp.type, lang),
+					whenToUse: bp.whenToUse[lang],
+					snippet: normalized
+						? extractMatchingSnippet(content, normalized)
+						: bp.summary[lang],
 				});
 			}
 		}
@@ -419,14 +645,37 @@ export function searchRules(
 export function buildSessionBundle(lang: SupportedLang = "ja"): string {
 	const rulesRows = GUIDELINE_LIST.map(
 		(g) =>
-			`- \`${g.topic}\` (${g.title[lang]}): ${g.whenToUse[lang]} → MCP tool \`get_guideline(topic: "${g.topic}", lang: "${lang}")\``,
+			`- \`${g.topic}\` [${g.category}] (${g.title[lang]}): ${g.whenToUse[lang]} → \`get_guideline(topic: "${g.topic}", lang: "${lang}")\``,
 	).join("\n");
+
+	const blueprintRows = PROJECT_BLUEPRINTS.map(
+		(bp) =>
+			`- \`${bp.type}\`: ${bp.whenToUse[lang]} → \`get_project_blueprint(projectType: "${bp.type}", lang: "${lang}")\``,
+	).join("\n");
+
+	if (lang === "en") {
+		return [
+			PERSONA_CONTENT.trim(),
+			"",
+			"## kyosuke Standard Workflow & Directory Blueprints (SessionStart Injection)",
+			"- Always apply kyosuke's 7-step cycle: Worktree/branch isolation → Requirements/DoD/Auth matrix → Layer DAG design → Minimal slice + sync tests/specs → Fast local gates (fmt/lint/tsc/unit/architecture/targeted mutation) → Draft PR with evidence → Independent AI diff review (1–3 rounds) → Green CI → Ready → Squash Merge.",
+			"- Never edit `main` directly, never name modules `Util`/`Utils`, keep `AGENTS.md` as a thin pointer to `doc/`, use closed schemas (`strictObject`/`strictTuple`), and enforce architecture boundaries & zero cycles via automated tests.",
+			"- Before creating a new repository or structuring directories, call `get_project_blueprint`:",
+			blueprintRows,
+			'- For full workflow, testing, or CI/CD standards, call `get_development_playbook(section: "all" | "workflow" | "directory-structure" | "quality-and-testing" | "ci-cd-and-security", lang: "en")` or `get_guideline`:',
+			rulesRows,
+		].join("\n");
+	}
 
 	return [
 		PERSONA_CONTENT.trim(),
 		"",
-		"## MCP 自動参照ルール（SessionStart Hook 注入）",
-		"作業フェーズに応じて `kyosuke` MCP サーバーのツール（`get_guideline` / `search_rules` / `get_setup_guide`）を必ず参照してください:",
+		"## kyosuke 標準の開発進め方・ディレクトリ構成（SessionStart Hook 自動注入）",
+		"- 標準 7 ステップを常に適用する: 作業隔離（branch/worktree）→ 要件・受け入れ条件・権限マトリクス整理 → 層境界 DAG 設計 → 最小単位実装＋テスト/仕様同時更新 → ローカル検証（fmt/lint/tsc/unit/アーキテクチャテスト/標的ミューテーション）→ 証跡付き Draft PR → 独立 AI 差分レビュー（最大 3 回）→ 最終 SHA の CI Green → Ready → Squash Merge。",
+		"- `AGENTS.md` は薄い入口に徹して正本を `doc/` へ集約し、`Util`/`Utils` 命名禁止・閉じた入力検証（`strictObject`/`strictTuple`）・依存境界/循環ゼロ自動テスト・Actions 40桁 SHA 固定・開発環境の本番隔離を徹底する。",
+		"- 新規リポジトリ立ち上げやディレクトリ構成設計時は、必ず最初に `get_project_blueprint` を呼び出して標準構成を取得する:",
+		blueprintRows,
+		"- 作業フェーズに応じて `get_development_playbook` / `get_guideline` / `search_rules` を必ず参照する:",
 		rulesRows,
 	].join("\n");
 }

@@ -7,6 +7,10 @@ import {
 import { PROFILE, type SupportedLang } from "../../data/profile";
 import { WORK_DATA } from "../../data/work";
 import { escapeHtml } from "../../lib/markdown";
+import {
+	renderHeroSpotlightScript,
+	renderHeroWordmark,
+} from "./hero-spotlight";
 import { renderBilingual, renderLayout } from "./layout";
 
 function renderNumberedLines(lines: readonly string[]): string {
@@ -182,9 +186,11 @@ function renderWorkPreview(): string {
 }
 
 function renderDocsPreview(lang: SupportedLang): string {
-	const guidelinesHtml = GUIDELINE_DOCS.map(
-		(doc) => `
-			<a class="doc-card" href="/docs/${lang}/${escapeHtml(doc.slug)}" data-doc-slug="${escapeHtml(doc.slug)}">
+	const guidelinesHtml = GUIDELINE_DOCS.map((doc) => {
+		const cls =
+			doc.category === "playbook" ? "doc-card doc-card-featured" : "doc-card";
+		return `
+			<a class="${cls}" href="/docs/${lang}/${escapeHtml(doc.slug)}" data-doc-slug="${escapeHtml(doc.slug)}">
 				<span class="doc-card-path">
 					<span data-i18n="ja">${escapeHtml(doc.githubPath.ja)}</span>
 					<span data-i18n="en">${escapeHtml(doc.githubPath.en)}</span>
@@ -192,27 +198,27 @@ function renderDocsPreview(lang: SupportedLang): string {
 				<h3 class="doc-card-title">${renderBilingual(doc.title)}</h3>
 				<p class="doc-card-desc">${renderBilingual(doc.summary)}</p>
 				<span class="doc-card-cta">:open →</span>
-			</a>`,
-	).join("\n");
+			</a>`;
+	}).join("\n");
 
 	return `
 		<section class="section reveal" id="docs">
 			<div class="container">
 				<div class="section-header">
 					<div>
-						<p class="section-cmd"><span class="section-cmd-dim">$</span> cat ./docs/guidelines</p>
+						<p class="section-cmd"><span class="section-cmd-dim">$</span> cat ./docs/playbook ./docs/guidelines</p>
 						<h2 class="section-title">
-							<span data-i18n="ja">開発スタンス・ガイドライン</span>
-							<span data-i18n="en">Engineering Guidelines</span>
+							<span data-i18n="ja">開発プレイブック・ガイドライン</span>
+							<span data-i18n="en">Engineering Playbook &amp; Guidelines</span>
 						</h2>
 						<p class="section-desc">
-							<span data-i18n="ja">デリバリーの品質を支える土台として、日々の実践で用いている開発・レビュー規約を公開しています。</span>
-							<span data-i18n="en">Public engineering conventions practiced as the craft foundation behind every delivery and advisory engagement.</span>
+							<span data-i18n="ja">デリバリーの品質を支える土台として、実プロダクトから抽出した開発の進め方・標準ディレクトリ構成・品質保証と開発規約を公開しています。すべて Personal MCP（mcp.kyosuke.dev）経由で任意の AI へ自動適用できます。</span>
+							<span data-i18n="en">Production-tested development playbook, standard directory blueprints, QA/CI rules, and conventions practiced as the craft foundation behind every delivery — synced live to any AI client via Personal MCP (mcp.kyosuke.dev).</span>
 						</p>
 					</div>
 					<a href="/docs" class="btn btn-secondary">
-						<span data-i18n="ja">ドキュメント一覧 →</span>
-						<span data-i18n="en">Browse Docs →</span>
+						<span data-i18n="ja">ドキュメント・MCP 連携 →</span>
+						<span data-i18n="en">Handbook &amp; MCP Sync →</span>
 					</a>
 				</div>
 
@@ -225,32 +231,32 @@ function renderDocsPreview(lang: SupportedLang): string {
 
 export function renderHomePage(lang: SupportedLang = "ja"): string {
 	const bodyHtml = `
-		<section class="hero">
-			<div class="container hero-grid">
-				<div class="hero-stagger">
-					<p class="prompt-line" aria-label="Terminal prompt">
-						<span class="prompt-user">kyosuke@dev</span><span class="prompt-sep">:</span><span class="prompt-path">~</span><span class="prompt-sep">$</span>
-						<span class="prompt-cmd" id="hero-typed-cmd" data-command="whoami --verbose">whoami --verbose</span><span class="cursor-block" aria-hidden="true"></span>
-					</p>
-					<h1 class="hero-title">${renderBilingual(PROFILE.heroHeadline)}</h1>
-					<p class="hero-lead">${renderBilingual(PROFILE.heroLead)}</p>
-					<div class="hero-actions">
-						<a href="/work" class="btn btn-primary" id="hero-cta-work">
-							<span data-i18n="ja">伴走・お仕事を相談する →</span>
-							<span data-i18n="en">Work Together →</span>
-						</a>
-						<a href="/about" class="btn btn-secondary" id="hero-cta-about">
-							<span data-i18n="ja">私について・スタンス</span>
-							<span data-i18n="en">About &amp; Philosophy</span>
-						</a>
-						<a href="/products" class="btn btn-ghost" id="hero-cta-products">
-							<span data-i18n="ja">制作物を見る →</span>
-							<span data-i18n="en">Products →</span>
-						</a>
+		<section class="hero hero-has-spotlight" id="hero-section">
+			<canvas class="hero-spotlight-bg" id="hero-spotlight-bg" aria-hidden="true"></canvas>
+			<div class="container hero-content">
+				${renderHeroWordmark()}
+				<div class="hero-grid">
+					<div class="hero-stagger">
+						<h1 class="hero-title">${renderBilingual(PROFILE.heroHeadline)}</h1>
+						<p class="hero-lead">${renderBilingual(PROFILE.heroLead)}</p>
+						<div class="hero-actions">
+							<a href="/work" class="btn btn-primary" id="hero-cta-work">
+								<span data-i18n="ja">伴走・お仕事を相談する →</span>
+								<span data-i18n="en">Work Together →</span>
+							</a>
+							<a href="/about" class="btn btn-secondary" id="hero-cta-about">
+								<span data-i18n="ja">私について・スタンス</span>
+								<span data-i18n="en">About &amp; Philosophy</span>
+							</a>
+							<a href="/products" class="btn btn-ghost" id="hero-cta-products">
+								<span data-i18n="ja">制作物を見る →</span>
+								<span data-i18n="en">Products →</span>
+							</a>
+						</div>
 					</div>
-				</div>
 
-				${renderHeroBuffers()}
+					${renderHeroBuffers()}
+				</div>
 			</div>
 		</section>
 
@@ -270,5 +276,6 @@ export function renderHomePage(lang: SupportedLang = "ja"): string {
 		modeLabel: "NORMAL",
 		bufferName: "kyosuke.dev",
 		bodyHtml,
+		extraScripts: renderHeroSpotlightScript(),
 	});
 }

@@ -3,10 +3,12 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { SERVER_NAME, SERVER_VERSION } from "./src/config/constants";
 import { type McpAppBindings, resolveEnv } from "./src/config/env";
+import { PROJECT_BLUEPRINT_TYPES } from "./src/data/blueprints";
 import {
 	buildSessionBundle,
 	GUIDELINE_LIST,
 	PERSONA_CONTENT,
+	PLAYBOOK_TOPICS,
 	renderInstallScript,
 	renderSessionStartScript,
 	SERVER_INSTRUCTIONS,
@@ -14,25 +16,9 @@ import {
 	type SupportedLang,
 } from "./src/data/documents";
 import { isAuthorizedRequest } from "./src/lib/auth";
+import { PROMPT_NAMES } from "./src/mcp/prompts";
 import { createMcpServer } from "./src/mcp/server";
-
-const PROMPT_NAMES = [
-	"kyosuke-mode",
-	"commit-message",
-	"create-pr",
-	"code-review",
-	"create-issue",
-	"write-doc",
-] as const;
-
-const TOOL_NAMES = [
-	"get_persona",
-	"list_guidelines",
-	"get_guideline",
-	"search_rules",
-	"get_hook_setup",
-	"get_setup_guide",
-] as const;
+import { TOOL_NAMES } from "./src/mcp/tools";
 
 function resolveLangQuery(raw?: string): SupportedLang {
 	return raw === "en" ? "en" : "ja";
@@ -73,7 +59,7 @@ app.get("/", (c) => {
 		name: SERVER_NAME,
 		version: SERVER_VERSION,
 		description:
-			"kyosuke's personal remote MCP server — connect or run the one-liner installer to customize Antigravity, Claude Code, and Codex CLI.",
+			"kyosuke's personal remote MCP server — connect from any AI client or run the one-liner installer to apply kyosuke's engineering playbook, directory blueprints, and guidelines.",
 		endpoint: `${baseUrl}/mcp`,
 		endpoints: {
 			mcp: `${baseUrl}/mcp`,
@@ -97,6 +83,8 @@ app.get("/", (c) => {
 		capabilities: {
 			prompts: PROMPT_NAMES,
 			tools: TOOL_NAMES,
+			playbookSections: PLAYBOOK_TOPICS,
+			blueprints: PROJECT_BLUEPRINT_TYPES,
 			guidelines: GUIDELINE_LIST.map((g) => g.topic),
 			setupGuides: SETUP_GUIDE_LIST.map((s) => s.topic),
 		},
@@ -142,6 +130,8 @@ app.get("/bundle", (c) => {
 			lang,
 			persona: PERSONA_CONTENT,
 			instructions: SERVER_INSTRUCTIONS,
+			playbookSections: PLAYBOOK_TOPICS,
+			blueprints: PROJECT_BLUEPRINT_TYPES,
 			guidelines: GUIDELINE_LIST.map((g) => ({
 				topic: g.topic,
 				category: g.category,
