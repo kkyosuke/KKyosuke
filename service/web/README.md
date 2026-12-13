@@ -6,9 +6,9 @@ GitHub Pages から Cloudflare Workers へ移行し、Personal Remote MCP（`ser
 ## ルート一覧
 
 - `/` — バイリンガル（JA / EN）トップハブ（プロフィール・6サービス一覧プレビュー・お仕事メニュー・開発規約）
-- `/about` — 自己紹介・経歴タイムライン・スキル（`skills.toml`）・開発原則・連絡先
+- `/about` — ミッション・フィロソフィー・3つのスタンス・取り組み（Vision in Action）・レイヤ別 Capabilities・連絡先
 - `/products` & `/products/:slug` — サービス・制作物一覧＆詳細（自社 AccelHack：`ADeT X`・`Tenpla`・`AI Pal`／個人開発：`usagi`・`tora`・`gutara arcade`）＋ Personal MCP / その他 OSS
-- `/work` — お仕事のご相談（開発・IT顧問・Claude Code などの AI 勉強会）＋連絡先
+- `/work` — 最適解検討とデリバリー伴走（検討軸・伴走型開発・IT顧問・Claude Code などの AI 勉強会）＋連絡先
 - `/docs` — Engineering Handbook インデックス
 - `/docs/:lang/:slug` — 開発規約リーダー（`ja` / `en` × `commit` / `issue` / `pull-request` / `review` / `implementation` / `documentation`）
 - `/docs/setup/:slug` — 環境構築メモリーダー（`mac` / `neovim` / `nvm` / `firebase`）

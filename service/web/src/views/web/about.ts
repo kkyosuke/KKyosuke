@@ -1,50 +1,163 @@
-import { PROFILE, type SupportedLang } from "../../data/profile";
+import {
+	type ActivityEntry,
+	type CapabilityLayer,
+	type CoreStance,
+	PROFILE,
+	type SupportedLang,
+} from "../../data/profile";
 import { escapeHtml } from "../../lib/markdown";
 import { renderBilingual, renderLayout } from "./layout";
 
-export function renderAboutPage(lang: SupportedLang = "ja"): string {
-	const careerHtml = PROFILE.career
+function renderHeroHeadlineLines(): string {
+	const jaHtml = PROFILE.heroHeadlineLines.ja
+		.map((line) => escapeHtml(line))
+		.join("<br />");
+	const enHtml = PROFILE.heroHeadlineLines.en
+		.map((line) => escapeHtml(line))
+		.join("<br />");
+	return `<span data-i18n="ja">${jaHtml}</span><span data-i18n="en">${enHtml}</span>`;
+}
+
+function renderIdentityCard(): string {
+	const valuesHtml = PROFILE.valuesProvided
 		.map(
 			(item) => `
-			<div class="career-item">
-				<div class="career-period">${escapeHtml(item.period)}</div>
-				<h3 class="career-heading">
-					${renderBilingual(item.role)}
-					<span class="career-org"> · ${renderBilingual(item.organization)}</span>
-				</h3>
-				<p class="career-summary">${renderBilingual(item.summary)}</p>
-				<ul class="service-highlights career-highlights">
-					${item.highlights.map((h) => `<li>${renderBilingual(h)}</li>`).join("")}
-				</ul>
-				<div class="tag-row">
-					${item.stack.map((tech) => `<span class="tag">${escapeHtml(tech)}</span>`).join("")}
-				</div>
-			</div>`,
+			<li class="identity-value-item">
+				<span class="identity-value-dot" aria-hidden="true"></span>
+				<span>
+					<strong class="identity-value-title">${renderBilingual(item.title)}</strong>
+					<span class="identity-value-sep"> — </span>
+					<span class="identity-value-desc">${renderBilingual(item.description)}</span>
+				</span>
+			</li>`,
 		)
 		.join("\n");
 
-	const skillsHtml = PROFILE.skills
-		.map(
-			(group) => `
-			<div>
-				<h3 class="skill-group-title">[${renderBilingual(group.category)}]</h3>
-				<div class="tag-row">
-					${group.items.map((item) => `<span class="tag">${escapeHtml(item)}</span>`).join("")}
+	return `
+		<aside class="identity-card" aria-label="Identity summary">
+			<div class="identity-card-head">
+				<div>
+					<div class="identity-card-name">${escapeHtml(PROFILE.name)}</div>
+					<div class="identity-card-handle">${escapeHtml(PROFILE.handle)} · ${renderBilingual(PROFILE.location)}</div>
 				</div>
-			</div>`,
+				<span class="identity-card-org">${renderBilingual(PROFILE.affiliation)}</span>
+			</div>
+
+			<dl class="identity-dl">
+				<div class="identity-dl-block">
+					<dt class="identity-dt">
+						<span data-i18n="ja">提供している価値</span>
+						<span data-i18n="en">What I Provide</span>
+					</dt>
+					<dd class="identity-dd">
+						<ul class="identity-values">
+							${valuesHtml}
+						</ul>
+					</dd>
+				</div>
+
+				<div class="identity-dl-block identity-dl-divider">
+					<dt class="identity-dt">
+						<span data-i18n="ja">関わり方</span>
+						<span data-i18n="en">Engagement Style</span>
+					</dt>
+					<dd class="identity-dd identity-style-text">
+						${renderBilingual(PROFILE.engagementStyle)}
+					</dd>
+				</div>
+			</dl>
+		</aside>`;
+}
+
+function renderStanceCard(stance: CoreStance): string {
+	return `
+		<article class="stance-card">
+			<div class="stance-code">${escapeHtml(stance.code)} / ${escapeHtml(stance.label)}</div>
+			<h3 class="stance-title">${renderBilingual(stance.title)}</h3>
+			<p class="stance-desc">${renderBilingual(stance.description)}</p>
+		</article>`;
+}
+
+function renderActivityEntry(activity: ActivityEntry): string {
+	const dotClass = activity.current
+		? "activity-dot activity-dot-current"
+		: "activity-dot";
+	const periodClass = activity.current
+		? "activity-period activity-period-current"
+		: "activity-period";
+	const cardsHtml = activity.highlights
+		.map(
+			(item) => `
+			<a class="activity-mini-card" href="${escapeHtml(item.href)}">
+				<div class="activity-mini-title">
+					<span>${renderBilingual(item.name)}</span>
+					<span class="activity-mini-arrow" aria-hidden="true">→</span>
+				</div>
+				<p class="activity-mini-desc">${renderBilingual(item.summary)}</p>
+			</a>`,
 		)
 		.join("\n");
 
-	const principlesHtml = PROFILE.principles
-		.map(
-			(p) => `
-			<div class="pillar-card">
-				<div class="pillar-num">${escapeHtml(p.code)} // PRINCIPLE</div>
-				<h3 class="pillar-title">${renderBilingual(p.title)}</h3>
-				<p class="pillar-desc">${renderBilingual(p.description)}</p>
-			</div>`,
-		)
+	return `
+		<article class="activity-item">
+			<span class="${dotClass}" aria-hidden="true"></span>
+			<div class="activity-head">
+				<span class="${periodClass}">${escapeHtml(activity.period)}</span>
+				<h3 class="activity-org">${renderBilingual(activity.organization)}</h3>
+				<span class="activity-sub">${renderBilingual(activity.subtitle)}</span>
+			</div>
+			<p class="activity-summary">${renderBilingual(activity.summary)}</p>
+			<div class="activity-cards">
+				${cardsHtml}
+			</div>
+		</article>`;
+}
+
+function renderCapabilityLayer(layer: CapabilityLayer): string {
+	const layerClass = layer.isCraftLayer
+		? "capability-layer capability-layer-craft"
+		: "capability-layer";
+	const eyebrowClass =
+		layer.id === "upper"
+			? "capability-eyebrow capability-eyebrow-primary"
+			: "capability-eyebrow";
+
+	const detailHtml = layer.tags
+		? `
+			<div class="capability-craft-body">
+				<div class="tag-row">
+					${layer.tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}
+				</div>
+				${
+					layer.footnote && layer.footnoteHref
+						? `<p class="capability-footnote"><a href="${escapeHtml(layer.footnoteHref)}">${renderBilingual(layer.footnote)}</a></p>`
+						: ""
+				}
+			</div>`
+		: layer.summary
+			? `<p class="capability-summary">${renderBilingual(layer.summary)}</p>`
+			: "";
+
+	return `
+		<div class="${layerClass}">
+			<div class="capability-head">
+				<span class="${eyebrowClass}">${escapeHtml(layer.eyebrow)}</span>
+				<h3 class="capability-title">${renderBilingual(layer.title)}</h3>
+			</div>
+			<div class="capability-body">
+				${detailHtml}
+			</div>
+		</div>`;
+}
+
+export function renderAboutPage(lang: SupportedLang = "ja"): string {
+	const stancesHtml = PROFILE.stances.map(renderStanceCard).join("\n");
+	const activitiesHtml = PROFILE.activities.map(renderActivityEntry).join("\n");
+	const layersHtml = PROFILE.capabilityLayers
+		.map(renderCapabilityLayer)
 		.join("\n");
+
+	const emailChannel = PROFILE.contactChannels.find((ch) => ch.id === "email");
 
 	const contactHtml = PROFILE.contactChannels
 		.map((ch) => {
@@ -68,87 +181,138 @@ export function renderAboutPage(lang: SupportedLang = "ja"): string {
 		.join("\n");
 
 	const bodyHtml = `
-		<section class="page-hero">
+		<section class="page-hero about-hero">
 			<div class="container">
-				<p class="section-cmd"><span class="section-cmd-dim">$</span> cat ./about.md</p>
-				<h1 class="page-title">
-					<span data-i18n="ja">自己紹介・経歴・スキル</span>
-					<span data-i18n="en">About, Career &amp; Skills</span>
-				</h1>
-				<p class="page-lead">${renderBilingual(PROFILE.heroHeadline)}</p>
+				<p class="eyebrow-label">ABOUT — KYOSUKE (${escapeHtml(PROFILE.handle)})</p>
+				<h1 class="page-title about-hero-title">${renderHeroHeadlineLines()}</h1>
+				<p class="page-lead about-hero-lead">${renderBilingual(PROFILE.heroLead)}</p>
+				<div class="hero-actions">
+					<a href="/work" class="btn btn-primary">
+						<span data-i18n="ja">伴走・お仕事のご相談へ →</span>
+						<span data-i18n="en">Work Together →</span>
+					</a>
+					<a href="#stance" class="btn btn-secondary">
+						<span data-i18n="ja">大切にしているスタンスを読む</span>
+						<span data-i18n="en">How I Think &amp; Partner</span>
+					</a>
+				</div>
 			</div>
 		</section>
 
-		<section class="section">
+		<section class="section" id="philosophy">
 			<div class="container">
-				<div class="about-grid">
+				<div class="about-philosophy-grid">
 					<div>
+						<p class="eyebrow-label">01 / PHILOSOPHY</p>
+						<h2 class="section-title about-philosophy-title">${renderBilingual(PROFILE.philosophyHeading)}</h2>
 						<div class="about-copy">
 							${PROFILE.aboutParagraphs.map((p) => `<p>${renderBilingual(p)}</p>`).join("\n")}
 						</div>
-
-						<h2 class="subsection-title about-career-title">
-							<span data-i18n="ja"># 経歴・活動</span>
-							<span data-i18n="en"># Experience &amp; Activities</span>
-						</h2>
-						<div class="career-list" aria-label="Experience">
-							${careerHtml}
-						</div>
 					</div>
 
-					<div class="skills-panel" aria-label="Technical skills">
-						<div class="term-bar">
-							<span class="mono">skills.toml</span>
-							<span class="term-badge">${PROFILE.skills.length} groups</span>
-						</div>
-						<div class="skills-body">
-							${skillsHtml}
-						</div>
-					</div>
+					${renderIdentityCard()}
 				</div>
 			</div>
 		</section>
 
-		<section class="section reveal">
+		<section class="section reveal" id="stance">
 			<div class="container">
 				<div class="section-header">
 					<div>
-						<p class="section-cmd"><span class="section-cmd-dim">$</span> cat ./principles.md</p>
+						<p class="eyebrow-label">02 / HOW I APPROACH WORK</p>
 						<h2 class="section-title">
-							<span data-i18n="ja">大切にしていること</span>
-							<span data-i18n="en">Engineering Principles</span>
+							<span data-i18n="ja">大切にしている 3 つのスタンス</span>
+							<span data-i18n="en">Three Principles Behind Every Engagement</span>
+						</h2>
+						<p class="section-desc">
+							<span data-i18n="ja">「何を作るか」より先に「なぜやるのか・本当にそれが最適か」を問い、実際に人が楽になる状態まで伴走します。</span>
+							<span data-i18n="en">Before writing a single line of code, I clarify the real objective, test whether it is the optimal path, and carry it through to delivery.</span>
+						</p>
+					</div>
+				</div>
+
+				<div class="stance-grid">
+					${stancesHtml}
+				</div>
+			</div>
+		</section>
+
+		<section class="section reveal" id="activities">
+			<div class="container">
+				<div class="section-header">
+					<div>
+						<p class="eyebrow-label">03 / VISION IN ACTION</p>
+						<h2 class="section-title">
+							<span data-i18n="ja">やっていることはすべて、「自由をつくる」につながっている</span>
+							<span data-i18n="en">Everything I build points to the same goal</span>
 						</h2>
 					</div>
-					<a href="/docs" class="btn btn-secondary">
-						<span data-i18n="ja">開発規約を読む →</span>
-						<span data-i18n="en">Read Guidelines →</span>
+					<a href="/products" class="btn btn-secondary">
+						<span data-i18n="ja">プロダクト詳細一覧 →</span>
+						<span data-i18n="en">Explore All Products →</span>
 					</a>
 				</div>
 
-				<div class="mcp-pillars">
-					${principlesHtml}
+				<div class="activity-timeline" aria-label="Activities and initiatives">
+					${activitiesHtml}
+				</div>
+			</div>
+		</section>
+
+		<section class="section reveal" id="capabilities">
+			<div class="container">
+				<div class="section-header">
+					<div>
+						<p class="eyebrow-label">04 / CAPABILITIES AS MEANS</p>
+						<h2 class="section-title">
+							<span data-i18n="ja">夢を現実に届けるための「武器」</span>
+							<span data-i18n="en">The Layers I Bridge to Deliver</span>
+						</h2>
+						<p class="section-desc">
+							<span data-i18n="ja">技術は目的ではなく、人の負担を減らし構想を形にするための手段です。上流の意思決定から実装・デリバリーまで一気通貫で扱えるからこそ、「絵に描いた餅」で終わらない伴走ができます。</span>
+							<span data-i18n="en">Engineering is my craft, not my ceiling. Bridging strategy, product design, and hands-on implementation lets me turn ideas into real outcomes without losing clarity across layers.</span>
+						</p>
+					</div>
+					<a href="/docs" class="btn btn-secondary">
+						<span data-i18n="ja">開発ガイドライン（/docs） →</span>
+						<span data-i18n="en">Engineering Guidelines →</span>
+					</a>
+				</div>
+
+				<div class="capability-layers">
+					${layersHtml}
 				</div>
 			</div>
 		</section>
 
 		<section class="section reveal" id="contact">
 			<div class="container">
-				<div class="section-header">
-					<div>
-						<p class="section-cmd"><span class="section-cmd-dim">$</span> cat ./links.json</p>
-						<h2 class="section-title">
-							<span data-i18n="ja">リンク・お問い合わせ</span>
-							<span data-i18n="en">Links &amp; Contact</span>
-						</h2>
-					</div>
-					<a href="/work" class="btn btn-primary">
-						<span data-i18n="ja">お仕事メニューを見る →</span>
-						<span data-i18n="en">Work With Me →</span>
-					</a>
-				</div>
+				<div class="about-cta-panel">
+					<p class="eyebrow-label eyebrow-label-primary">05 / LET'S TALK</p>
+					<h2 class="section-title">
+						<span data-i18n="ja">「こんなことを実現したい」から、話しませんか。</span>
+						<span data-i18n="en">Let's start with what you want to make possible.</span>
+					</h2>
+					<p class="section-desc">
+						<span data-i18n="ja">「システムを作るべきかまだ分からない」「AI で日々の業務を楽にしたいが、どこから始めるのが最適か相談したい」——そんな構想段階からでも大歓迎です。本当に最適な形を一緒に見極め、届くところまで伴走します。</span>
+						<span data-i18n="en">Even if you aren't sure whether software or AI is the right answer yet, reach out. We can sort out what is truly optimal together and chart a clear path to real delivery.</span>
+					</p>
 
-				<div class="contact-grid">
-					${contactHtml}
+					<div class="hero-actions about-cta-actions">
+						<a href="/work" class="btn btn-primary">
+							<span data-i18n="ja">お仕事の進め方・メニューを見る →</span>
+							<span data-i18n="en">See How We Can Work Together →</span>
+						</a>
+						${
+							emailChannel
+								? `<button type="button" class="btn btn-secondary" data-copy-text="${escapeHtml(emailChannel.value)}">${escapeHtml(emailChannel.value)} · copy</button>`
+								: ""
+						}
+					</div>
+
+					<div class="contact-grid about-contact-grid">
+						${contactHtml}
+					</div>
 				</div>
 			</div>
 		</section>
@@ -157,8 +321,8 @@ export function renderAboutPage(lang: SupportedLang = "ja"): string {
 	return renderLayout({
 		title:
 			lang === "en"
-				? "About & Career — kyosuke"
-				: "自己紹介・経歴・スキル — kyosuke",
+				? "About — kyosuke | Freeing People Through Systems & AI"
+				: "私について・スタンス — kyosuke | システムと AI でヒトを楽に、もっと自由に",
 		description: lang === "en" ? PROFILE.heroLead.en : PROFILE.heroLead.ja,
 		lang,
 		activeNav: "about",

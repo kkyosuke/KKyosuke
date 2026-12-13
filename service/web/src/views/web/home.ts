@@ -27,8 +27,9 @@ function renderHeroBuffers(): string {
 		`<span class="syn-key">location</span>     = <span class="syn-str">"${renderBilingual(PROFILE.location)}"</span>`,
 		`<span class="syn-key">availability</span> = <span class="syn-val">"${escapeHtml(PROFILE.availability.code)}"</span>`,
 		"",
-		'<span class="syn-sec">[focus]</span>',
-		'<span class="syn-key">languages</span>    = [<span class="syn-val">"TypeScript"</span>, <span class="syn-val">"Rust"</span>, <span class="syn-val">"Go"</span>, <span class="syn-val">"Lua"</span>]',
+		'<span class="syn-sec">[mission]</span>',
+		'<span class="syn-key">provide</span>      = [<span class="syn-val">"Ease"</span>, <span class="syn-val">"Freedom"</span>, <span class="syn-val">"Dreams"</span>]',
+		'<span class="syn-key">style</span>        = <span class="syn-str">"Optimal Framing → Delivery"</span>',
 		'<span class="syn-key">work</span>         = [<span class="syn-val">"Dev"</span>, <span class="syn-val">"IT Advisory"</span>, <span class="syn-val">"AI Workshops"</span>]',
 	]);
 
@@ -205,8 +206,8 @@ function renderDocsPreview(lang: SupportedLang): string {
 							<span data-i18n="en">Engineering Guidelines</span>
 						</h2>
 						<p class="section-desc">
-							<span data-i18n="ja">日々の開発・レビュー・技術顧問で実践している開発規約を公開しています。</span>
-							<span data-i18n="en">Public engineering conventions practiced across product delivery, code reviews, and advisory work.</span>
+							<span data-i18n="ja">デリバリーの品質を支える土台として、日々の実践で用いている開発・レビュー規約を公開しています。</span>
+							<span data-i18n="en">Public engineering conventions practiced as the craft foundation behind every delivery and advisory engagement.</span>
 						</p>
 					</div>
 					<a href="/docs" class="btn btn-secondary">
@@ -235,15 +236,16 @@ export function renderHomePage(lang: SupportedLang = "ja"): string {
 					<p class="hero-lead">${renderBilingual(PROFILE.heroLead)}</p>
 					<div class="hero-actions">
 						<a href="/work" class="btn btn-primary" id="hero-cta-work">
-							<span data-i18n="ja">$ work --consult（お仕事相談）</span>
-							<span data-i18n="en">$ work --consult</span>
+							<span data-i18n="ja">伴走・お仕事を相談する →</span>
+							<span data-i18n="en">Work Together →</span>
 						</a>
-						<a href="/products" class="btn btn-secondary" id="hero-cta-products">
-							<span>ls ./products</span>
+						<a href="/about" class="btn btn-secondary" id="hero-cta-about">
+							<span data-i18n="ja">私について・スタンス</span>
+							<span data-i18n="en">About &amp; Philosophy</span>
 						</a>
-						<a href="/about" class="btn btn-ghost" id="hero-cta-about">
-							<span data-i18n="ja">経歴・スキル →</span>
-							<span data-i18n="en">About &amp; Career →</span>
+						<a href="/products" class="btn btn-ghost" id="hero-cta-products">
+							<span data-i18n="ja">制作物を見る →</span>
+							<span data-i18n="en">Products →</span>
 						</a>
 					</div>
 				</div>
@@ -260,8 +262,8 @@ export function renderHomePage(lang: SupportedLang = "ja"): string {
 	return renderLayout({
 		title:
 			lang === "en"
-				? "kyosuke — Software Engineer · Products, Advisory & AI Workshops"
-				: "kyosuke — Software Engineer · サービス開発・IT顧問・AI勉強会",
+				? "kyosuke — Freeing People Through Systems & AI · Delivery Partner"
+				: "kyosuke — システムと AI でヒトを楽に、もっと自由に · 伴走開発・IT顧問・AI勉強会",
 		description: lang === "en" ? PROFILE.heroLead.en : PROFILE.heroLead.ja,
 		lang,
 		activeNav: "home",
