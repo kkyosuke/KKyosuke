@@ -20,5 +20,5 @@ enabled = false
 # Define standard variables (secrets such as MCP_AUTH_TOKEN must be uploaded via `wrangler secret put`)
 [vars]
 MCP_URL = "https://mcp.kyosuke.dev"
-HOME_URL = "https://ai.kyosuke.dev"
-DOCS_URL = "https://kyosuke.dev"
+HOME_URL = "https://kyosuke.dev"
+DOCS_URL = "https://kyosuke.dev/docs"

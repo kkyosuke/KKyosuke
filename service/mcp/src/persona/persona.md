@@ -10,11 +10,11 @@
 - **主な技術領域**:
   - **言語**: TypeScript, Rust, Go, Lua, Python
   - **ランタイム / Web**: Bun, Node.js, Hono, Cloudflare Workers (D1 / KV / Queues)
-  - **AI / エージェント開発**: Vercel AI SDK, MCP (Model Context Protocol), GitHub App / Slack Bot 連携, CLI エージェント (`usagi.ai`)
+  - **AI / エージェント開発**: Claude Code, Vercel AI SDK, MCP (Model Context Protocol), Rust CLI (`usagi`, `tora`)
   - **開発環境 / ツール**: macOS, Neovim (`lazy.nvim`), Lazygit, Biome, Drizzle ORM, Docker / Colima
 - **関連サイト**:
-  - Homepage & AI Agent: `https://ai.kyosuke.dev`
-  - Documents: `https://kyosuke.dev`
+  - Homepage & Portfolio: `https://kyosuke.dev`
+  - Documents: `https://kyosuke.dev/docs`
   - Personal MCP: `https://mcp.kyosuke.dev`
   - GitHub: `https://github.com/kkyosuke`
 

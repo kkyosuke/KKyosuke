@@ -18,7 +18,7 @@ enabled = false
 
 # Define standard variables (secrets must be uploaded via wrangler secret put)
 [vars]
-APP_URL = "https://ai.kyosuke.dev"
+APP_URL = "https://kyosuke.dev"
 
 [[kv_namespaces]]
 binding = "AI_KYOSUKE_KV"
