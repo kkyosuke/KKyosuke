@@ -17,6 +17,7 @@ import {
 	SETUP_TOPICS,
 } from "../catalog";
 import {
+	DOC_OUTPUT_FORMATS,
 	getGuidelineContent,
 	getPlaybookContent,
 	getSetupGuideContent,
@@ -144,18 +145,37 @@ export function registerSharedTests(): void {
 				"review",
 			]);
 
+			expect(DOC_OUTPUT_FORMATS).toEqual(["markdown", "json", "jiku"]);
+
 			for (const guideline of GUIDELINE_CATALOG) {
 				expect(findGuidelineMetadata(guideline.topic)).toBe(guideline);
 				for (const lang of SUPPORTED_LANGS) {
 					expect(getGuidelineUri(guideline.topic, lang)).toBe(
 						`kyosuke://guidelines/${lang}/${guideline.topic}`,
 					);
+					expect(guideline.sourcePath[lang].endsWith(".jiku")).toBe(true);
 					expect(
 						existsSync(resolve(REPO_ROOT, guideline.sourcePath[lang])),
 					).toBe(true);
-					const content = getGuidelineContent(guideline.topic, lang);
-					expect(content.trim().startsWith("# ")).toBe(true);
-					expect(content.length).toBeGreaterThan(100);
+					const mdContent = getGuidelineContent(guideline.topic, lang);
+					expect(mdContent.trim().startsWith("# ")).toBe(true);
+					expect(mdContent).toContain(
+						`Spec Key: \`${guideline.specKey[lang]}\``,
+					);
+					expect(mdContent.length).toBeGreaterThan(100);
+
+					const jikuContent = getGuidelineContent(
+						guideline.topic,
+						lang,
+						"jiku",
+					);
+					expect(jikuContent).toContain(`[spec ${guideline.specKey[lang]}]`);
+
+					const parsedJson = JSON.parse(
+						getGuidelineContent(guideline.topic, lang, "json"),
+					) as { spec_key: string; blocks: unknown[] };
+					expect(parsedJson.spec_key).toBe(guideline.specKey[lang]);
+					expect(parsedJson.blocks.length).toBeGreaterThan(0);
 				}
 			}
 
@@ -169,17 +189,47 @@ export function registerSharedTests(): void {
 				expect(getPlaybookContent(topic, "ja")).toBe(
 					getGuidelineContent(topic, "ja"),
 				);
+				expect(getPlaybookContent(topic, "ja", "jiku")).toBe(
+					getGuidelineContent(topic, "ja", "jiku"),
+				);
+				expect(getPlaybookContent(topic, "ja", "json")).toBe(
+					getGuidelineContent(topic, "ja", "json"),
+				);
 			}
 			expect(getPlaybookContent()).toBe(fullJaPlaybook);
+
+			const fullJsonPlaybook = JSON.parse(
+				getPlaybookContent("all", "ja", "json"),
+			) as Array<{ spec_key: string }>;
+			expect(fullJsonPlaybook.map((item) => item.spec_key)).toEqual([
+				"PB-WORKFLOW-JA",
+				"PB-STRUCTURE-JA",
+				"PB-QUALITY-JA",
+				"PB-CICD-JA",
+			]);
+			const fullJikuPlaybook = getPlaybookContent("all", "ja", "jiku");
+			expect(fullJikuPlaybook).toContain("[spec PB-WORKFLOW-JA]");
+			expect(fullJikuPlaybook).toContain("[spec PB-CICD-JA]");
+			expect(fullJikuPlaybook).not.toContain("\n\n---\n\n");
 
 			for (const setupGuide of SETUP_CATALOG) {
 				expect(findSetupMetadata(setupGuide.topic)).toBe(setupGuide);
 				expect(setupGuide.uri).toBe(getSetupUri(setupGuide.topic));
+				expect(setupGuide.sourcePath.endsWith(".jiku")).toBe(true);
 				expect(existsSync(resolve(REPO_ROOT, setupGuide.sourcePath))).toBe(
 					true,
 				);
-				const content = getSetupGuideContent(setupGuide.topic);
-				expect(content.trim().length).toBeGreaterThan(20);
+				const mdContent = getSetupGuideContent(setupGuide.topic);
+				expect(mdContent.trim().length).toBeGreaterThan(20);
+				expect(mdContent).toContain(`Spec Key: \`${setupGuide.specKey}\``);
+
+				const jikuContent = getSetupGuideContent(setupGuide.topic, "jiku");
+				expect(jikuContent).toContain(`[spec ${setupGuide.specKey}]`);
+
+				const parsedJson = JSON.parse(
+					getSetupGuideContent(setupGuide.topic, "json"),
+				) as { spec_key: string };
+				expect(parsedJson.spec_key).toBe(setupGuide.specKey);
 			}
 
 			expect(findGuidelineMetadata("unknown")).toBeUndefined();

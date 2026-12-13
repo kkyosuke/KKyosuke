@@ -140,6 +140,35 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 			arguments: { section: "workflow", lang: "ja" },
 		});
 		expect(playbookRes.body.result?.content[0]?.text).toContain("7 ステップ");
+		expect(playbookRes.body.result?.content[0]?.text).toContain(
+			"Spec Key: `PB-WORKFLOW-JA`",
+		);
+
+		const playbookJsonRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_development_playbook",
+			arguments: { section: "all", lang: "ja", format: "json" },
+		});
+		const parsedPlaybookJson = JSON.parse(
+			playbookJsonRes.body.result?.content[0]?.text ?? "[]",
+		) as Array<{ spec_key: string }>;
+		expect(parsedPlaybookJson.map((spec) => spec.spec_key)).toEqual([
+			"PB-WORKFLOW-JA",
+			"PB-STRUCTURE-JA",
+			"PB-QUALITY-JA",
+			"PB-CICD-JA",
+		]);
+
+		const playbookJikuRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_development_playbook",
+			arguments: { section: "workflow", lang: "en", format: "jiku" },
+		});
+		expect(playbookJikuRes.body.result?.content[0]?.text).toContain(
+			"[spec PB-WORKFLOW-EN]",
+		);
 
 		const blueprintRes = await sendMcpRequest<{
 			content: Array<{ type: string; text: string }>;
@@ -157,17 +186,25 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 		const catalog = JSON.parse(
 			listGuidelinesRes.body.result?.content[0]?.text ?? "{}",
 		) as {
+			sourceFormat: string;
+			supportedFormats: string[];
+			defaultFormat: string;
 			persona: { uri: string };
 			playbook: { uris: { ja: string; en: string }; sections: string[] };
 			blueprints: Array<{ type: string }>;
-			guidelines: Array<{ topic: string }>;
-			setupGuides: Array<{ topic: string }>;
+			guidelines: Array<{ topic: string; specKey: { ja: string; en: string } }>;
+			setupGuides: Array<{ topic: string; specKey: string }>;
 		};
+		expect(catalog.sourceFormat).toBe("jiku");
+		expect(catalog.supportedFormats).toEqual(["markdown", "json", "jiku"]);
+		expect(catalog.defaultFormat).toBe("markdown");
 		expect(catalog.persona.uri).toBe("kyosuke://persona");
 		expect(catalog.playbook.uris.ja).toBe("kyosuke://playbook/ja");
 		expect(catalog.blueprints.length).toBe(5);
 		expect(catalog.guidelines.length).toBe(10);
+		expect(catalog.guidelines[0]?.specKey.ja).toBe("PB-WORKFLOW-JA");
 		expect(catalog.setupGuides.length).toBe(4);
+		expect(catalog.setupGuides[0]?.specKey).toBe("SETUP-MAC");
 
 		const searchRes = await sendMcpRequest<{
 			content: Array<{ type: string; text: string }>;
@@ -193,6 +230,29 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 			"# 実装方式・実装ルール",
 		);
 
+		const implJsonRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_guideline",
+			arguments: { topic: "implementation", lang: "ja", format: "json" },
+		});
+		const implSpec = JSON.parse(
+			implJsonRes.body.result?.content[0]?.text ?? "{}",
+		) as { spec_key: string; blocks: unknown[] };
+		expect(implSpec.spec_key).toBe("RULE-IMPL-JA");
+		expect(implSpec.blocks.length).toBeGreaterThan(0);
+
+		const invalidFormatRes = await sendMcpRequest<{
+			isError?: boolean;
+		}>("tools/call", {
+			name: "get_guideline",
+			arguments: { topic: "commit", lang: "ja", format: "xml" },
+		});
+		expect(
+			Boolean(invalidFormatRes.body.error) ||
+				Boolean(invalidFormatRes.body.result?.isError),
+		).toBe(true);
+
 		const setupGuideRes = await sendMcpRequest<{
 			content: Array<{ type: string; text: string }>;
 		}>("tools/call", {
@@ -200,6 +260,16 @@ describe("MCP scenario: AI agent onboarding and full capability workflow", () =>
 			arguments: { topic: "mac" },
 		});
 		expect(setupGuideRes.body.result?.content[0]?.text).toContain("Homebrew");
+
+		const setupGuideJikuRes = await sendMcpRequest<{
+			content: Array<{ type: string; text: string }>;
+		}>("tools/call", {
+			name: "get_setup_guide",
+			arguments: { topic: "mac", format: "jiku" },
+		});
+		expect(setupGuideJikuRes.body.result?.content[0]?.text).toContain(
+			"[spec SETUP-MAC]",
+		);
 
 		const hookSetupRes = await sendMcpRequest<{
 			content: Array<{ type: string; text: string }>;

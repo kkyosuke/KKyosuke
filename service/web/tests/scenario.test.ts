@@ -4,7 +4,17 @@ import { app } from "../index";
 import { GUIDELINE_CATALOG, SETUP_CATALOG } from "../src/data/docs";
 import { PRODUCTS } from "../src/data/products";
 import { escapeHtml } from "../src/lib/html";
-import { FAVICON_SVG, STYLES_CSS, STYLES_VERSION } from "../src/views/assets";
+import {
+	FAVICON_SVG,
+	JIKU_CSS,
+	JIKU_CSS_HREF,
+	JIKU_CSS_VERSION,
+	JIKU_RUNTIME_HREF,
+	JIKU_RUNTIME_JS,
+	JIKU_RUNTIME_VERSION,
+	STYLES_CSS,
+	STYLES_VERSION,
+} from "../src/views/assets";
 import { describe, expect, test } from "bun:test";
 
 function readAllWebSourceTs(): string {
@@ -159,6 +169,10 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		).text();
 		expect(docsIndexHtml).toContain("mcp-sync-panel");
 		expect(docsIndexHtml).toContain("get_development_playbook");
+		expect(docsIndexHtml).not.toContain("/jiku.css");
+		expect(docsIndexHtml).not.toContain("/jiku-runtime.js");
+		expect(homeJa).not.toContain("/jiku.css");
+		expect(homeJa).not.toContain("/jiku-runtime.js");
 		for (const guideline of GUIDELINE_CATALOG) {
 			expect(docsIndexHtml).toContain(`/docs/ja/${guideline.topic}`);
 			for (const lang of ["ja", "en"] as const) {
@@ -168,6 +182,11 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 				expect(res.status).toBe(200);
 				const html = await res.text();
 				expect(html).toContain(escapeHtml(guideline.title[lang]));
+				expect(html).toContain('class="spec-document jiku-embedded"');
+				expect(html).toContain(`data-spec-key="${guideline.specKey[lang]}"`);
+				expect(html).toContain(JIKU_CSS_HREF);
+				expect(html).toContain(JIKU_RUNTIME_HREF);
+				expect(html).toContain("GitHub (.jiku)");
 			}
 		}
 
@@ -177,7 +196,12 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 				new Request(`http://localhost/docs/setup/${setupGuide.topic}`),
 			);
 			expect(res.status).toBe(200);
-			expect(await res.text()).toContain(setupGuide.title);
+			const html = await res.text();
+			expect(html).toContain(setupGuide.title);
+			expect(html).toContain('class="spec-document jiku-embedded"');
+			expect(html).toContain(`data-spec-key="${setupGuide.specKey}"`);
+			expect(html).toContain(JIKU_CSS_HREF);
+			expect(html).toContain(JIKU_RUNTIME_HREF);
 		}
 
 		expect(
@@ -287,9 +311,11 @@ describe("Web scenario: legacy redirects, asset caching, and Worker env override
 			["/en", "/docs?lang=en"],
 			["/en/index.html", "/docs?lang=en"],
 			["/ja/playbook/workflow.html", "/docs/ja/workflow"],
+			["/ja/playbook/workflow.jiku", "/docs/ja/workflow"],
 			["/en/playbook/directory-structure.md", "/docs/en/directory-structure"],
 			["/ja/code/review.html", "/docs/ja/review"],
 			["/ja/code/review.md", "/docs/ja/review"],
+			["/ja/code/review.jiku", "/docs/ja/review"],
 			["/en/code/commit", "/docs/en/commit"],
 			["/ja/rules/implementation.html", "/docs/ja/implementation"],
 			["/setup/mac", "/docs/setup/mac"],
@@ -315,6 +341,7 @@ describe("Web scenario: legacy redirects, asset caching, and Worker env override
 			"/ja/unknown/commit.html",
 			"/ja/code/unknown.html",
 			"/ja/rules/unknown.md",
+			"/ja/rules/unknown.jiku",
 			"/setup/unknown",
 		];
 		for (const path of notFoundPaths) {
@@ -323,12 +350,15 @@ describe("Web scenario: legacy redirects, asset caching, and Worker env override
 		}
 	});
 
-	test("styles.css cache-control responds to version hash, favicon matches SSoT, and custom bindings flow into HTML", async () => {
+	test("styles.css, jiku.css, and jiku-runtime.js enforce nosniff and versioned cache-control; favicon and bindings work", async () => {
 		const unversionedCss = await app.fetch(
 			new Request("http://localhost/styles.css"),
 		);
 		expect(unversionedCss.status).toBe(200);
 		expect(unversionedCss.headers.get("content-type")).toContain("text/css");
+		expect(unversionedCss.headers.get("x-content-type-options")).toBe(
+			"nosniff",
+		);
 		expect(unversionedCss.headers.get("cache-control")).toBe(
 			"public, max-age=300, must-revalidate",
 		);
@@ -349,6 +379,52 @@ describe("Web scenario: legacy redirects, asset caching, and Worker env override
 		);
 		expect(versionedCss.status).toBe(200);
 		expect(versionedCss.headers.get("cache-control")).toBe(
+			"public, max-age=31536000, immutable",
+		);
+
+		const unversionedJikuCss = await app.fetch(
+			new Request("http://localhost/jiku.css"),
+		);
+		expect(unversionedJikuCss.status).toBe(200);
+		expect(unversionedJikuCss.headers.get("content-type")).toContain(
+			"text/css",
+		);
+		expect(unversionedJikuCss.headers.get("x-content-type-options")).toBe(
+			"nosniff",
+		);
+		expect(unversionedJikuCss.headers.get("cache-control")).toBe(
+			"public, max-age=300, must-revalidate",
+		);
+		expect(await unversionedJikuCss.text()).toBe(JIKU_CSS);
+
+		const versionedJikuCss = await app.fetch(
+			new Request(`http://localhost/jiku.css?v=${JIKU_CSS_VERSION}`),
+		);
+		expect(versionedJikuCss.status).toBe(200);
+		expect(versionedJikuCss.headers.get("cache-control")).toBe(
+			"public, max-age=31536000, immutable",
+		);
+
+		const unversionedRuntime = await app.fetch(
+			new Request("http://localhost/jiku-runtime.js"),
+		);
+		expect(unversionedRuntime.status).toBe(200);
+		expect(unversionedRuntime.headers.get("content-type")).toContain(
+			"text/javascript",
+		);
+		expect(unversionedRuntime.headers.get("x-content-type-options")).toBe(
+			"nosniff",
+		);
+		expect(unversionedRuntime.headers.get("cache-control")).toBe(
+			"public, max-age=300, must-revalidate",
+		);
+		expect(await unversionedRuntime.text()).toBe(JIKU_RUNTIME_JS);
+
+		const versionedRuntime = await app.fetch(
+			new Request(`http://localhost/jiku-runtime.js?v=${JIKU_RUNTIME_VERSION}`),
+		);
+		expect(versionedRuntime.status).toBe(200);
+		expect(versionedRuntime.headers.get("cache-control")).toBe(
 			"public, max-age=31536000, immutable",
 		);
 
@@ -414,7 +490,7 @@ describe("Web scenario: CSS hygiene guard (zero dead CSS classes or variables)",
 			}
 		}
 		for (const match of tsSource.matchAll(
-			/["'\s](is-[a-z-]+|nav-[a-z-]+|md-[a-z-]+|vim-item-[a-z-]+|activity-[a-z-]+|capability-[a-z-]+|doc-card-featured|tag-row|work-preview-tags)(?=["'\s])/g,
+			/["'\s](is-[a-z-]+|nav-[a-z-]+|vim-item-[a-z-]+|activity-[a-z-]+|capability-[a-z-]+|doc-card-featured|tag-row|work-preview-tags)(?=["'\s])/g,
 		)) {
 			if (match[1]) usedTokens.add(match[1]);
 		}
@@ -436,5 +512,43 @@ describe("Web scenario: CSS hygiene guard (zero dead CSS classes or variables)",
 			.filter((name) => !usedVars.has(name))
 			.sort();
 		expect(unusedVars).toEqual([]);
+	});
+
+	test("every CSS class in jiku-bridge.css matches an active Jiku or web source class", () => {
+		const bridgeCss = readFileSync(
+			resolve(import.meta.dir, "../src/views/jiku-bridge.css"),
+			"utf8",
+		).replace(/\/\*[\s\S]*?\*\//g, "");
+		const generatedJikuHtml = readFileSync(
+			resolve(import.meta.dir, "../src/generated/jiku-docs.json"),
+			"utf8",
+		);
+		const generatedJikuCss = readFileSync(
+			resolve(import.meta.dir, "../src/generated/jiku.css"),
+			"utf8",
+		);
+		const generatedRuntime = readFileSync(
+			resolve(import.meta.dir, "../src/generated/jiku-runtime.txt"),
+			"utf8",
+		);
+		const tsSource = readAllWebSourceTs();
+		const referenceCorpus = [
+			generatedJikuHtml,
+			generatedJikuCss,
+			generatedRuntime,
+			tsSource,
+		].join("\n");
+
+		const bridgeClasses = new Set<string>();
+		for (const match of bridgeCss.matchAll(
+			/(?<![0-9])\.([a-zA-Z_-][a-zA-Z0-9_-]*)/g,
+		)) {
+			if (match[1]) bridgeClasses.add(match[1]);
+		}
+
+		const deadBridgeClasses = [...bridgeClasses]
+			.filter((name) => !referenceCorpus.includes(name))
+			.sort();
+		expect(deadBridgeClasses).toEqual([]);
 	});
 });

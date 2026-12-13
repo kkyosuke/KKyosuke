@@ -2,15 +2,23 @@ import { type Context, Hono } from "hono";
 import { isGuidelineCategory } from "../../../shared/catalog";
 import { isSupportedLang, resolveLang } from "../../../shared/lang";
 import {
-	CSS_IMMUTABLE_CACHE_CONTROL,
-	CSS_REVALIDATE_CACHE_CONTROL,
+	ASSET_IMMUTABLE_CACHE_CONTROL,
+	ASSET_REVALIDATE_CACHE_CONTROL,
 	FAVICON_CACHE_CONTROL,
 } from "../config/constants";
 import { resolveWebEnv, type WebAppBindings } from "../config/env";
 import { findGuidelineDoc, findSetupDoc } from "../data/docs";
 import { findProductBySlug, LEGACY_PRODUCT_SLUGS } from "../data/products";
 import { renderAboutPage } from "../views/about";
-import { FAVICON_SVG, STYLES_CSS, STYLES_VERSION } from "../views/assets";
+import {
+	FAVICON_SVG,
+	JIKU_CSS,
+	JIKU_CSS_VERSION,
+	JIKU_RUNTIME_JS,
+	JIKU_RUNTIME_VERSION,
+	STYLES_CSS,
+	STYLES_VERSION,
+} from "../views/assets";
 import {
 	renderDocsIndexPage,
 	renderGuidelineReaderPage,
@@ -23,11 +31,29 @@ import { renderWorkPage } from "../views/work";
 const PERMANENT_REDIRECT_STATUS = 301;
 
 function normalizeLegacyDocSlug(rawSlug: string): string {
-	return rawSlug.replace(/\.(html|md)$/i, "");
+	return rawSlug.replace(/\.(html|md|jiku)$/i, "");
 }
 
 function buildLangQuery(rawLang: string | undefined): string {
 	return isSupportedLang(rawLang) ? `?lang=${rawLang}` : "";
+}
+
+function respondStaticAsset(
+	context: Context<{ Bindings: WebAppBindings }>,
+	contentType: string,
+	expectedVersion: string,
+	body: string,
+): Response {
+	context.header("Content-Type", contentType);
+	context.header("X-Content-Type-Options", "nosniff");
+	const version = context.req.query("v");
+	context.header(
+		"Cache-Control",
+		version === expectedVersion
+			? ASSET_IMMUTABLE_CACHE_CONTROL
+			: ASSET_REVALIDATE_CACHE_CONTROL,
+	);
+	return context.body(body);
 }
 
 function redirectLegacyLangIndex(
@@ -101,17 +127,32 @@ webApp.get("/work", (context) => {
 	return context.html(renderWorkPage(lang, resolveWebEnv(context.env)));
 });
 
-webApp.get("/styles.css", (context) => {
-	context.header("Content-Type", "text/css; charset=utf-8");
-	const version = context.req.query("v");
-	context.header(
-		"Cache-Control",
-		version === STYLES_VERSION
-			? CSS_IMMUTABLE_CACHE_CONTROL
-			: CSS_REVALIDATE_CACHE_CONTROL,
-	);
-	return context.body(STYLES_CSS);
-});
+webApp.get("/styles.css", (context) =>
+	respondStaticAsset(
+		context,
+		"text/css; charset=utf-8",
+		STYLES_VERSION,
+		STYLES_CSS,
+	),
+);
+
+webApp.get("/jiku.css", (context) =>
+	respondStaticAsset(
+		context,
+		"text/css; charset=utf-8",
+		JIKU_CSS_VERSION,
+		JIKU_CSS,
+	),
+);
+
+webApp.get("/jiku-runtime.js", (context) =>
+	respondStaticAsset(
+		context,
+		"text/javascript; charset=utf-8",
+		JIKU_RUNTIME_VERSION,
+		JIKU_RUNTIME_JS,
+	),
+);
 
 webApp.get("/favicon.ico", (context) => {
 	context.header("Content-Type", "image/svg+xml; charset=utf-8");

@@ -40,7 +40,9 @@ function extractRelativeTsImports(filePath: string): string[] {
 			!specifier ||
 			specifier.endsWith(".md") ||
 			specifier.endsWith(".css") ||
-			specifier.endsWith(".sh")
+			specifier.endsWith(".sh") ||
+			specifier.endsWith(".json") ||
+			specifier.endsWith(".txt")
 		) {
 			continue;
 		}
@@ -129,6 +131,18 @@ describe("Architecture hygiene: dependency direction, zero cycles, and thin entr
 				) {
 					violations.push(
 						`cross-service: ${relative(SERVICE_ROOT, file)} -> ${relative(SERVICE_ROOT, importedFile)}`,
+					);
+					continue;
+				}
+
+				// Prevent service/web from bundling MCP's multi-format Jiku JSON payload
+				if (
+					source.service === "web" &&
+					relative(SERVICE_ROOT, importedFile).replace(/\\/g, "/") ===
+						"shared/documents.ts"
+				) {
+					violations.push(
+						`web bundle bloat guard: ${relative(SERVICE_ROOT, file)} must not import shared/documents.ts`,
 					);
 					continue;
 				}

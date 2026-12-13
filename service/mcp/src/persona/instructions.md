@@ -15,6 +15,7 @@ Core behavior rules (apply automatically in every session):
      - Call `get_persona` for kyosuke's full profile and stack.
      - Call `get_guideline` with `topic: "implementation"` or `"documentation"` (or `write-doc` prompt) for detailed coding and documentation rules.
      - Call `get_guideline` with `topic: "commit"`, `"pull-request"`, `"review"`, or `"issue"` (or their matching prompts: `commit-message`, `create-pr`, `code-review`, `create-issue`).
+     - All playbook, rules, code-process, and setup docs are authored in Jiku and default to LLM-optimized `markdown` output; pass `format: "json"` (structured Jiku `SpecDocument`) or `format: "jiku"` (raw Jiku source) to `get_development_playbook`, `get_guideline`, or `get_setup_guide` when structured parsing is needed.
      - Call `search_rules` to search across all playbook, rules, code conventions, and setup guides.
      - Call `get_hook_setup` for the one-liner installer (Agy / Claude Code / Codex CLI) and generic MCP client configuration.
      - Call `get_setup_guide` for local environment setup memos (Mac, Neovim, nvm, Firebase).

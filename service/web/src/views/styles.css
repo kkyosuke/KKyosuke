@@ -32,7 +32,6 @@
 	--term-bg: #0a0c0b;
 	--term-bar: #161a18;
 	--term-gutter: #4f5650;
-	--inline-code-bg: rgba(234, 232, 225, 0.08);
 
 	/* Elevation & Motion */
 	--shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.24);
@@ -82,7 +81,6 @@
 	--term-bg: #141816;
 	--term-bar: #1d2220;
 	--term-gutter: #69726b;
-	--inline-code-bg: rgba(23, 26, 24, 0.06);
 
 	--shadow-sm: 0 2px 6px rgba(23, 26, 24, 0.05);
 	--shadow-md: 0 16px 36px -16px rgba(23, 26, 24, 0.12);
@@ -1422,184 +1420,6 @@ html.js-ready .spotlight-char.is-locked-flash {
 	text-underline-offset: 3px;
 }
 
-.prose h1 {
-	font-size: 1.85rem;
-	letter-spacing: -0.02em;
-	line-height: 1.3;
-	margin: 0 0 1.2rem;
-}
-
-.prose h2 {
-	font-size: 1.28rem;
-	letter-spacing: -0.015em;
-	margin: 2.1rem 0 0.8rem;
-	padding-bottom: 0.4rem;
-	border-bottom: 1px solid var(--border);
-}
-
-.prose h3 {
-	font-size: 1.05rem;
-	margin: 1.55rem 0 0.55rem;
-}
-
-.prose h4 {
-	font-size: 0.94rem;
-	margin: 1.25rem 0 0.45rem;
-	color: var(--ink-secondary);
-}
-
-.prose p {
-	margin: 0 0 1rem;
-	color: var(--ink-secondary);
-}
-
-.prose ul,
-.prose ol {
-	margin: 0 0 1.2rem;
-	padding-left: 1.4rem;
-	color: var(--ink-secondary);
-}
-
-.prose li {
-	margin-bottom: 0.38rem;
-}
-
-.prose li.md-li-nested {
-	margin-left: 1.2rem;
-	list-style-type: circle;
-}
-
-.prose ol ul {
-	margin: 0.45rem 0 0.35rem;
-	padding-left: 1.25rem;
-}
-
-.prose h5,
-.prose h6 {
-	font-size: 0.88rem;
-	margin: 1rem 0 0.4rem;
-	color: var(--ink-secondary);
-}
-
-.prose strong {
-	color: var(--ink);
-	font-weight: 600;
-}
-
-.prose a {
-	color: var(--amber);
-	text-decoration: underline;
-	text-underline-offset: 3px;
-}
-
-.prose code {
-	background: var(--inline-code-bg);
-	padding: 0.14rem 0.4rem;
-	border-radius: 4px;
-	font-size: 0.84em;
-	color: var(--green);
-}
-
-.prose .md-pre {
-	background: var(--term-bg);
-	color: #eae8e1;
-	padding: 1.1rem 1.2rem;
-	border-radius: var(--radius-sm);
-	border: 1px solid var(--border);
-	overflow-x: auto;
-	margin: 1rem 0 1.35rem;
-	font-size: 0.82rem;
-	line-height: 1.65;
-}
-
-.prose .md-pre code {
-	background: transparent;
-	padding: 0;
-	color: inherit;
-	font-size: inherit;
-}
-
-.prose hr {
-	border: none;
-	border-top: 1px solid var(--border);
-	margin: 1.85rem 0;
-}
-
-.prose blockquote,
-.prose .md-callout {
-	margin: 1.2rem 0;
-	padding: 0.9rem 1.1rem;
-	border-left: 3px solid var(--green);
-	background: var(--surface-2);
-	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-}
-
-.prose .md-callout-label {
-	display: block;
-	font-family: var(--font-mono);
-	font-size: 0.72rem;
-	font-weight: 700;
-	letter-spacing: 0.06em;
-	color: var(--green);
-	margin-bottom: 0.3rem;
-}
-
-.prose .md-callout p,
-.prose blockquote p {
-	margin: 0;
-	font-size: 0.9rem;
-}
-
-.md-check {
-	font-family: var(--font-mono);
-	color: var(--green);
-	margin-right: 0.2rem;
-}
-
-.prose .md-table-wrap {
-	width: 100%;
-	overflow-x: auto;
-	margin: 1.1rem 0 1.45rem;
-	border: 1px solid var(--border);
-	border-radius: var(--radius-sm);
-	background: var(--bg-elevated);
-}
-
-.prose .md-table {
-	width: 100%;
-	border-collapse: collapse;
-	font-size: 0.86rem;
-	line-height: 1.6;
-}
-
-.prose .md-table th,
-.prose .md-table td {
-	padding: 0.65rem 0.85rem;
-	border-bottom: 1px solid var(--border);
-	vertical-align: top;
-}
-
-.prose .md-table th {
-	background: var(--surface-2);
-	color: var(--ink);
-	font-family: var(--font-mono);
-	font-size: 0.78rem;
-	font-weight: 600;
-	white-space: nowrap;
-}
-
-.prose .md-table td {
-	color: var(--ink-secondary);
-}
-
-.prose .md-table tbody tr:last-child td {
-	border-bottom: none;
-}
-
-.prose .md-table tbody tr:hover {
-	background: var(--surface);
-}
-
 .doc-card-featured {
 	border-color: var(--green-border);
 	background: linear-gradient(180deg, var(--green-soft) 0%, var(--surface) 42%);
@@ -2923,11 +2743,6 @@ html.js-ready .spotlight-char.is-locked-flash {
 	.reader-article {
 		padding: 1.4rem 1.2rem;
 	}
-
-	.prose .md-table th,
-	.prose .md-table td {
-		min-width: 10.5rem;
-	}
 }
 
 /* =========================================================
@@ -3213,30 +3028,9 @@ html.js-ready .spotlight-char.is-locked-flash {
 	animation: yank-flash 0.62s var(--ease-out) forwards;
 }
 
-.prose .md-pre {
-	position: relative;
-	padding-top: 1.25rem;
-}
-
-.prose .md-pre.is-yanked,
 .mcp-cmd-pre.is-yanked {
 	animation: yank-flash 0.62s var(--ease-out);
 	border-radius: 4px;
-}
-
-.md-pre-copy {
-	position: absolute;
-	top: 0.55rem;
-	right: 0.6rem;
-	padding: 0.18rem 0.52rem;
-	font-size: 0.68rem;
-	opacity: 0.72;
-}
-
-.prose .md-pre:hover .md-pre-copy,
-.md-pre-copy:focus-visible,
-.md-pre-copy.is-copied {
-	opacity: 1;
 }
 
 .vim-echo-toast {
@@ -3824,7 +3618,6 @@ html.js-ready .spotlight-char.is-locked-flash {
 	}
 
 	.yank-target.is-yanked,
-	.prose .md-pre.is-yanked,
 	.mcp-cmd-pre.is-yanked {
 		animation: none;
 	}

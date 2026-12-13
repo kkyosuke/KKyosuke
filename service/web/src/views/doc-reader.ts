@@ -4,14 +4,13 @@ import { type ResolvedWebEnv, resolveWebEnv } from "../config/env";
 import {
 	type GuidelineMetadata,
 	getGuidelinesByCategory,
-	loadGuidelineMarkdown,
-	loadSetupMarkdown,
+	loadGuidelineHtml,
+	loadSetupHtml,
 	SETUP_CATALOG,
 	type SetupGuideMetadata,
 } from "../data/docs";
 import { PROFILE } from "../data/profile";
 import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
-import { renderMarkdown } from "../lib/markdown";
 import { renderBilingual, renderGuidelineCards } from "./components";
 import { renderLayout } from "./layout";
 
@@ -154,17 +153,15 @@ function renderDocumentReaderShell(options: {
 	const bodyHtml = `
 		<div class="container reader-layout">
 			${renderSidebar(lang, activePath)}
-			<article class="reader-article">
+			<article class="reader-article reader-article-jiku">
 				<div class="reader-toolbar">
 					<span>${escapeHtml(sourcePath)}</span>
 					<div class="reader-toolbar-links">
 						<a href="${docsHref}">${lang === "en" ? "← All Docs" : "← ドキュメント一覧"}</a>
-						<a href="${escapeHtml(githubUrl)}"${EXTERNAL_LINK_ATTRS}>GitHub ↗</a>
+						<a href="${escapeHtml(githubUrl)}"${EXTERNAL_LINK_ATTRS}>GitHub (.jiku) ↗</a>
 					</div>
 				</div>
-				<div class="prose">
-					${articleHtml}
-				</div>
+				${articleHtml}
 			</article>
 		</div>
 	`;
@@ -178,6 +175,7 @@ function renderDocumentReaderShell(options: {
 		bufferName: sourcePath,
 		mcpUrl: env.MCP_URL,
 		bodyHtml,
+		includeJikuAssets: true,
 		langUrls,
 	});
 }
@@ -220,8 +218,8 @@ export function renderDocsIndexPage(
 					<span data-i18n="en">Engineering Handbook &amp; Playbook</span>
 				</h1>
 				<p class="page-lead">
-					<span data-i18n="ja">Web SaaS・業務アプリ・CLI・OSS 開発の実戦から抽出した kyosuke 標準の「開発の進め方」「ディレクトリ構成」「品質保証」「CI/CD」と開発規約を公開しています。すべて Personal MCP（${escapeHtml(PROFILE.mcpDomain)}）と単一ソースで同期されています。</span>
-					<span data-i18n="en">kyosuke's engineering playbook, standard directory blueprints, QA/CI rules, and Git conventions distilled from production systems — synced from the same Markdown source as ${escapeHtml(PROFILE.mcpDomain)}.</span>
+					<span data-i18n="ja">Web SaaS・業務アプリ・CLI・OSS 開発の実戦から抽出した kyosuke 標準の「開発の進め方」「ディレクトリ構成」「品質保証」「CI/CD」と開発規約を <strong>Jiku</strong> で構造化管理し、Jiku 公式レンダラーで公開しています。すべて Personal MCP（${escapeHtml(PROFILE.mcpDomain)}）と単一ソースで同期されています。</span>
+					<span data-i18n="en">kyosuke's engineering playbook, standard directory blueprints, QA/CI rules, and Git conventions authored in <strong>Jiku</strong> and rendered with Jiku's official renderer — synced from the exact same source as ${escapeHtml(PROFILE.mcpDomain)}.</span>
 				</p>
 			</div>
 		</section>
@@ -272,8 +270,8 @@ export function renderDocsIndexPage(
 				: "開発プレイブック・開発規約 — kyosuke",
 		description:
 			lang === "en"
-				? "kyosuke's development playbook (workflow, directory blueprints, testing, CI/CD), coding rules, and Git conventions synced with mcp.kyosuke.dev."
-				: "開発の進め方・標準ディレクトリ構成・品質保証・CI/CD プレイブックおよび開発規約（mcp.kyosuke.dev と単一ソース同期）。",
+				? "kyosuke's development playbook (workflow, directory blueprints, testing, CI/CD), coding rules, and Git conventions authored in Jiku and synced with mcp.kyosuke.dev."
+				: "Jiku で記述した開発の進め方・標準ディレクトリ構成・品質保証・CI/CD プレイブックおよび開発規約（mcp.kyosuke.dev と単一ソース同期）。",
 		lang,
 		activeNav: "docs",
 		modeLabel: "DOCS",
@@ -288,12 +286,11 @@ export function renderGuidelineReaderPage(
 	lang: SupportedLang,
 	env: ResolvedWebEnv = resolveWebEnv(),
 ): string {
-	const markdown = loadGuidelineMarkdown(guideline, lang);
 	return renderDocumentReaderShell({
 		lang,
 		activePath: `/docs/${lang}/${guideline.topic}`,
 		sourcePath: guideline.sourcePath[lang],
-		articleHtml: renderMarkdown(markdown, { docLang: lang }),
+		articleHtml: loadGuidelineHtml(guideline, lang),
 		title: `${guideline.title[lang]} — kyosuke`,
 		description: guideline.description[lang],
 		modeLabel: guideline.category === "playbook" ? "PLAYBOOK" : "DOCS",
@@ -311,12 +308,11 @@ export function renderSetupReaderPage(
 	env: ResolvedWebEnv = resolveWebEnv(),
 ): string {
 	const setupLangQuery = lang === "en" ? "?lang=en" : "";
-	const markdown = loadSetupMarkdown(setupGuide);
 	return renderDocumentReaderShell({
 		lang,
 		activePath: `/docs/setup/${setupGuide.topic}${setupLangQuery}`,
 		sourcePath: setupGuide.sourcePath,
-		articleHtml: renderMarkdown(markdown),
+		articleHtml: loadSetupHtml(setupGuide),
 		title: `${setupGuide.title} — kyosuke`,
 		description: setupGuide.description[lang],
 		modeLabel: "SETUP",

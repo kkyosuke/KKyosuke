@@ -73,16 +73,17 @@ export KYOSUKE_MCP_TOKEN="<YOUR_MCP_AUTH_TOKEN>"
   - `kyosuke://guidelines/{ja,en}/{workflow,directory-structure,quality-and-testing,ci-cd-and-security,implementation,documentation,commit,issue,pull-request,review}`
   - `kyosuke://setup/{mac,neovim,nvm,firebase}`
 
-> 開発プレイブック・規約・実装ルール・ドキュメント方針はリポジトリルートの `docs/`・`setup/`・`installation/` を直接参照（Single Source of Truth）しており、`kyosuke.dev` と単一ソースで同期されています。
+> 開発プレイブック・規約・実装ルール・ドキュメント方針・セットアップメモはリポジトリルートの Jiku ファイル（`docs/**/*.jiku`・`setup/mac.jiku`・`installation/*.jiku`）を単一正本とし、`tools/jiku/` のビルド時プリレンダリングで `kyosuke.dev` と同期されています。`get_development_playbook`・`get_guideline`・`get_setup_guide` は既定で AI に読みやすい `markdown` を返し、必要に応じて `format: "json"`（Jiku `SpecDocument` JSON）や `format: "jiku"`（Jiku 原本）も取得できます。
 
 ## カスタマイズ方法
 
 - ペルソナ・自動参照指示: `src/persona/persona.md`, `src/persona/instructions.md`
-- 開発プレイブック: `../../docs/{ja,en}/playbook/{workflow,directory-structure,quality-and-testing,ci-cd-and-security}.md`
+- 開発プレイブック: `../../docs/{ja,en}/playbook/{workflow,directory-structure,quality-and-testing,ci-cd-and-security}.jiku`
 - プロジェクトブループリント: `src/data/blueprints.ts`
-- 実装ルール・ドキュメント規約: `../../docs/{ja,en}/rules/{implementation,documentation}.md`
+- 実装ルール・ドキュメント規約: `../../docs/{ja,en}/rules/{implementation,documentation}.jiku`
+- ビルド時プリレンダリング再生成: `tools/jiku/` で `bun run generate`（CI は `bun run verify` で差分ゼロを検証）
 
-編集して再デプロイするだけで、すべての接続クライアントの LLM 挙動に即時反映されます。
+編集して再生成・再デプロイするだけで、すべての接続クライアントの LLM 挙動に即時反映されます。
 
 ## ローカル開発・テスト
 

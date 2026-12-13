@@ -11,6 +11,8 @@ import {
 	SETUP_TOPICS,
 } from "../../../shared/catalog";
 import {
+	DEFAULT_DOC_OUTPUT_FORMAT,
+	DOC_OUTPUT_FORMATS,
 	getGuidelineContent,
 	getPlaybookContent,
 	getSetupGuideContent,
@@ -143,7 +145,7 @@ function registerPersonaAndPlaybookTools(server: McpServer): void {
 		{
 			title: "Get kyosuke Development Playbook",
 			description:
-				"Returns kyosuke's end-to-end engineering playbook distilled from production web SaaS, business apps, CLIs, and OSS: 7-step AI workflow, standard directory structures, mechanical QA/testing & mutation testing, and CI/CD + security operations.",
+				"Returns kyosuke's end-to-end engineering playbook distilled from production web SaaS, business apps, CLIs, and OSS: 7-step AI workflow, standard directory structures, mechanical QA/testing & mutation testing, and CI/CD + security operations. Authored in Jiku; defaults to LLM-friendly Markdown with optional JSON or raw Jiku output.",
 			inputSchema: {
 				section: z
 					.enum(["all", ...PLAYBOOK_TOPICS])
@@ -155,11 +157,17 @@ function registerPersonaAndPlaybookTools(server: McpServer): void {
 					.enum(SUPPORTED_LANGS)
 					.default(DEFAULT_LANG)
 					.describe("ドキュメントの言語（ja または en、デフォルト: ja）"),
+				format: z
+					.enum(DOC_OUTPUT_FORMATS)
+					.default(DEFAULT_DOC_OUTPUT_FORMAT)
+					.describe(
+						"出力形式（markdown [既定・AI向け推奨] / json [Jiku SpecDocument JSON] / jiku [Jiku 原本]）",
+					),
 			},
 			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
-		async ({ section, lang }) =>
-			createTextToolResult(getPlaybookContent(section, lang)),
+		async ({ section, lang, format }) =>
+			createTextToolResult(getPlaybookContent(section, lang, format)),
 	);
 
 	server.registerTool(
@@ -193,11 +201,14 @@ function registerGuidelineTools(server: McpServer): void {
 		{
 			title: "List kyosuke Playbook, Blueprints, Guidelines & Setup Memos",
 			description:
-				"Lists all development playbook docs, project directory blueprints, implementation/documentation rules, Git/GitHub conventions (ja/en), and local setup guides.",
+				"Lists all Jiku-authored development playbook docs, project directory blueprints, implementation/documentation rules, Git/GitHub conventions (ja/en), and local setup guides.",
 			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
 		async () =>
 			createJsonToolResult({
+				sourceFormat: "jiku",
+				supportedFormats: DOC_OUTPUT_FORMATS,
+				defaultFormat: DEFAULT_DOC_OUTPUT_FORMAT,
 				persona: {
 					uri: PERSONA_RESOURCE_URI,
 					description:
@@ -224,6 +235,7 @@ function registerGuidelineTools(server: McpServer): void {
 				guidelines: GUIDELINE_CATALOG.map((item) => ({
 					topic: item.topic,
 					category: item.category,
+					specKey: item.specKey,
 					tags: item.tags,
 					whenToUse: item.whenToUse,
 					title: item.title,
@@ -235,6 +247,7 @@ function registerGuidelineTools(server: McpServer): void {
 				})),
 				setupGuides: SETUP_CATALOG.map((item) => ({
 					topic: item.topic,
+					specKey: item.specKey,
 					title: item.title,
 					description: item.description.en,
 					uri: item.uri,
@@ -247,7 +260,7 @@ function registerGuidelineTools(server: McpServer): void {
 		{
 			title: "Get Development Playbook, Guideline or Rule",
 			description:
-				"Fetches one of kyosuke's playbook chapters, engineering rules, or Git/GitHub conventions in Japanese or English.",
+				"Fetches one of kyosuke's Jiku-authored playbook chapters, engineering rules, or Git/GitHub conventions in Japanese or English (defaults to Markdown; also supports structured JSON or raw Jiku).",
 			inputSchema: {
 				topic: z
 					.enum(GUIDELINE_TOPICS)
@@ -256,11 +269,17 @@ function registerGuidelineTools(server: McpServer): void {
 					.enum(SUPPORTED_LANGS)
 					.default(DEFAULT_LANG)
 					.describe("ドキュメントの言語（ja または en、デフォルト: ja）"),
+				format: z
+					.enum(DOC_OUTPUT_FORMATS)
+					.default(DEFAULT_DOC_OUTPUT_FORMAT)
+					.describe(
+						"出力形式（markdown [既定・AI向け推奨] / json [Jiku SpecDocument JSON] / jiku [Jiku 原本]）",
+					),
 			},
 			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
-		async ({ topic, lang }) =>
-			createTextToolResult(getGuidelineContent(topic, lang)),
+		async ({ topic, lang, format }) =>
+			createTextToolResult(getGuidelineContent(topic, lang, format)),
 	);
 }
 
@@ -330,13 +349,20 @@ function registerSearchAndSetupTools(server: McpServer, mcpUrl: string): void {
 		{
 			title: "Get Environment Setup Guide",
 			description:
-				"Fetches kyosuke's local environment setup memo (mac, neovim, nvm, or firebase).",
+				"Fetches kyosuke's Jiku-authored local environment setup memo (mac, neovim, nvm, or firebase). Defaults to Markdown; also supports structured JSON or raw Jiku.",
 			inputSchema: {
 				topic: z.enum(SETUP_TOPICS).describe("取得する環境構築メモのトピック"),
+				format: z
+					.enum(DOC_OUTPUT_FORMATS)
+					.default(DEFAULT_DOC_OUTPUT_FORMAT)
+					.describe(
+						"出力形式（markdown [既定・AI向け推奨] / json [Jiku SpecDocument JSON] / jiku [Jiku 原本]）",
+					),
 			},
 			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
-		async ({ topic }) => createTextToolResult(getSetupGuideContent(topic)),
+		async ({ topic, format }) =>
+			createTextToolResult(getSetupGuideContent(topic, format)),
 	);
 }
 

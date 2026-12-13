@@ -235,13 +235,19 @@ describe("MCP unit: rules search, snippet extraction, and bundle/script renderin
 		expect(setupOnlyAll.length).toBe(4);
 		expect(setupOnlyAll.every((hit) => hit.kind === "setup")).toBe(true);
 
-		const setupHits = searchRules("Homebrew", {
+		const setupHits = searchRules("Colima", {
 			category: "setup",
 			lang: "ja",
 		});
 		expect(setupHits.length).toBe(1);
 		expect(setupHits[0]?.topic).toBe("mac");
 		expect(setupHits[0]?.kind === "setup").toBe(true);
+
+		const specKeyHits = searchRules("SETUP-FIREBASE", {
+			category: "setup",
+			lang: "ja",
+		});
+		expect(specKeyHits.some((hit) => hit.topic === "firebase")).toBe(true);
 
 		const noHits = searchRules("nonexistent-token-xyz-999");
 		expect(noHits).toEqual([]);

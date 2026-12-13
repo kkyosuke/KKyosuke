@@ -1,0 +1,29 @@
+[spec SETUP-NEOVIM] "Neovim"
+version = 1
+doc_status = active
+lang = "en"
+description = "Neovim installation notes with Lazy package manager and LuaRocks."
+
+[[markdown #overview]] "Overview & Requirements"
+display.menu_group = "Setup"
+body = """markdown
+- **Editor**: [Neovim](https://neovim.io/)
+- **Package Manager**: [Lazy](https://lazy.folke.io/)
+- **Requirements**: [LuaRocks](https://luarocks.org/) (`brew install luarocks`)
+"""
+
+[[runbook #install]] "Install Neovim & LuaRocks"
+display.menu_group = "Setup"
+trigger = "Preparing Neovim with Lazy plugin support on macOS"
+
+[step #brew-install] "Install Neovim and LuaRocks via Homebrew"
+action = "Install neovim and luarocks so Lazy plugins with Lua rock dependencies build cleanly."
+command = "brew install neovim luarocks"
+verify = "Run `nvim --version` and `luarocks --version`."
+
+[[links #related]] "Related Setup Guides"
+display.menu_group = "References"
+
+[link] "Mac Environment Setup" { href = &SETUP-MAC }
+[link] "nvm Installation & Commands" { href = &SETUP-NVM }
+[link] "Firebase CLI Setup" { href = &SETUP-FIREBASE }

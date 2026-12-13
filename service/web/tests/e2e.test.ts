@@ -43,14 +43,19 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 				expect(html).toContain("<!DOCTYPE html>");
 				expect(html).not.toContain("ai.kyosuke.dev");
 
-				for (const match of html.matchAll(/href="(\/[^"#]*)/g)) {
+				for (const match of html.matchAll(/(?:href|src)="(\/[^"#]*)/g)) {
 					if (match[1]) {
 						discoveredInternalLinks.add(match[1]);
 					}
 				}
 			}
 
-			// Every single internal link (HTML routes + versioned CSS) must resolve with 200
+			// Every single internal link (HTML routes + versioned CSS & JS) must resolve with 200
+			expect(
+				[...discoveredInternalLinks].some((link) =>
+					link.startsWith("/jiku-runtime.js?v="),
+				),
+			).toBe(true);
 			for (const link of discoveredInternalLinks) {
 				const res = await fetch(`${baseUrl}${link}`);
 				expect(res.status).toBe(200);

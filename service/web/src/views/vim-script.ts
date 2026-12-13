@@ -394,20 +394,35 @@ function renderYankFlashJs(): string {
 					});
 				});
 
-				// Progressive yy copy button on Markdown code blocks in /docs/*
-				document.querySelectorAll(".prose .md-pre").forEach(function (pre) {
-					var code = pre.querySelector("code");
-					if (!code || pre.querySelector(".md-pre-copy")) return;
-					var btn = document.createElement("button");
-					btn.type = "button";
-					btn.className = "copy-btn md-pre-copy";
-					btn.textContent = "yy copy";
-					btn.setAttribute("aria-label", "Copy code snippet");
-					btn.addEventListener("click", function () {
-						copyWithYankFeedback(btn, code.textContent || "", pre);
+				// Progressive yy copy button & yank highlight on Jiku code blocks in /docs/*
+				document
+					.querySelectorAll(".reader-article-jiku pre:not([data-mermaid])")
+					.forEach(function (pre) {
+						var code = pre.querySelector("code");
+						if (!code) return;
+						var nativeCodeContainer = pre.closest(".code-tab-panel, .code-box");
+						if (nativeCodeContainer) {
+							var nativeCopyBtn =
+								nativeCodeContainer.querySelector("[data-copy-code]");
+							if (nativeCopyBtn && !nativeCopyBtn.dataset.vimYankBound) {
+								nativeCopyBtn.dataset.vimYankBound = "1";
+								nativeCopyBtn.addEventListener("click", function () {
+									triggerYankHighlight(pre, code.textContent || "");
+								});
+							}
+							return;
+						}
+						if (pre.querySelector(".jiku-pre-copy")) return;
+						var btn = document.createElement("button");
+						btn.type = "button";
+						btn.className = "copy-btn jiku-pre-copy";
+						btn.textContent = "yy copy";
+						btn.setAttribute("aria-label", "Copy code snippet");
+						btn.addEventListener("click", function () {
+							copyWithYankFeedback(btn, code.textContent || "", pre);
+						});
+						pre.appendChild(btn);
 					});
-					pre.appendChild(btn);
-				});
 			}`;
 }
 

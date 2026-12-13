@@ -76,6 +76,7 @@ function searchGuidelines(
 		const content = getGuidelineContent(guideline.topic, lang);
 		const haystack = [
 			guideline.topic,
+			guideline.specKey[lang],
 			guideline.category,
 			guideline.tags.join(" "),
 			guideline.title[lang],
@@ -152,6 +153,7 @@ function searchSetupGuides(
 		const content = getSetupGuideContent(setupGuide.topic);
 		const haystack = [
 			setupGuide.topic,
+			setupGuide.specKey,
 			setupGuide.title,
 			setupGuide.description.ja,
 			setupGuide.description.en,

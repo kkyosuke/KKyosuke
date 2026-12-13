@@ -2,7 +2,12 @@ import type { SupportedLang } from "../../../shared/lang";
 import { DEFAULT_MCP_URL } from "../config/constants";
 import { PROFILE } from "../data/profile";
 import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
-import { FAVICON_DATA_URI, STYLES_HREF } from "./assets";
+import {
+	FAVICON_DATA_URI,
+	JIKU_CSS_HREF,
+	JIKU_RUNTIME_HREF,
+	STYLES_HREF,
+} from "./assets";
 import { renderVimPaletteHtml } from "./vim-palette";
 import { renderVimClientScript } from "./vim-script";
 
@@ -26,6 +31,8 @@ export interface PageLayoutOptions {
 	};
 	/** Base URL for the Personal MCP server */
 	mcpUrl?: string;
+	/** Load pre-rendered Jiku renderer CSS and runtime JS (doc reader pages only) */
+	includeJikuAssets?: boolean;
 	/** Optional page-specific inline scripts rendered after shared layout script */
 	extraScripts?: string;
 }
@@ -172,6 +179,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 		bufferName = PROFILE.domain,
 		langUrls,
 		mcpUrl = DEFAULT_MCP_URL,
+		includeJikuAssets = false,
 		extraScripts = "",
 	} = options;
 	const jaUrlAttr = langUrls
@@ -179,6 +187,12 @@ export function renderLayout(options: PageLayoutOptions): string {
 		: "";
 	const enUrlAttr = langUrls
 		? ` data-lang-href="${escapeHtml(langUrls.en)}"`
+		: "";
+	const jikuStylesheetTag = includeJikuAssets
+		? `\n\t<link rel="stylesheet" href="${JIKU_CSS_HREF}" />`
+		: "";
+	const jikuRuntimeTag = includeJikuAssets
+		? `\n\t<script defer src="${JIKU_RUNTIME_HREF}"></script>`
 		: "";
 
 	return `<!DOCTYPE html>
@@ -192,7 +206,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 	<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
-	<link rel="stylesheet" href="${STYLES_HREF}" />
+	<link rel="stylesheet" href="${STYLES_HREF}" />${jikuStylesheetTag}
 	<script>
 		(function () {
 			try {
@@ -229,7 +243,7 @@ export function renderLayout(options: PageLayoutOptions): string {
 
 	${renderVimPaletteHtml()}
 	${renderVimClientScript()}
-	${extraScripts}
+	${extraScripts}${jikuRuntimeTag}
 </body>
 </html>`;
 }

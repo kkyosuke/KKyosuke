@@ -34,6 +34,7 @@ export interface GuidelineMetadata {
 	whenToUse: LocalizedText;
 	title: LocalizedText;
 	description: LocalizedText;
+	specKey: Record<SupportedLang, string>;
 	sourcePath: Record<SupportedLang, string>;
 }
 
@@ -41,6 +42,7 @@ export interface SetupGuideMetadata {
 	topic: SetupTopic;
 	title: string;
 	description: LocalizedText;
+	specKey: string;
 	sourcePath: string;
 	uri: string;
 }
@@ -95,9 +97,13 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			ja: "SSoT・機械強制・7ステップ開発サイクル・独立 AI 差分レビュー（1〜3回）・Stacked PRs・AGENTS.md 標準テンプレート。",
 			en: "SSoT, mechanical enforcement, 7-step dev cycle, independent AI diff review loop (1–3 rounds), Stacked PRs, and AGENTS.md template.",
 		},
+		specKey: {
+			ja: "PB-WORKFLOW-JA",
+			en: "PB-WORKFLOW-EN",
+		},
 		sourcePath: {
-			ja: "docs/ja/playbook/workflow.md",
-			en: "docs/en/playbook/workflow.md",
+			ja: "docs/ja/playbook/workflow.jiku",
+			en: "docs/en/playbook/workflow.jiku",
 		},
 	},
 	{
@@ -127,9 +133,13 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			ja: "Monorepo・Next.js SaaS・Workers/MCP・Rust CLI/Workspace の標準ディレクトリ構成、依存方向 DAG、doc/ 設計と図表正本ルール。",
 			en: "Canonical directory layouts for Monorepos, Next.js SaaS, Workers/MCP, and Rust CLIs/Workspaces, DAG boundaries, and doc/ structure.",
 		},
+		specKey: {
+			ja: "PB-STRUCTURE-JA",
+			en: "PB-STRUCTURE-EN",
+		},
 		sourcePath: {
-			ja: "docs/ja/playbook/directory-structure.md",
-			en: "docs/en/playbook/directory-structure.md",
+			ja: "docs/ja/playbook/directory-structure.jiku",
+			en: "docs/en/playbook/directory-structure.jiku",
 		},
 	},
 	{
@@ -158,9 +168,13 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			ja: "依存境界・循環ゼロ自動テスト、権限マトリクス 4 ケース、標的ミューテーション、CLS/a11y 検証、カバレッジ負債台帳管理。",
 			en: "Architecture & cycle guards, 4-case authz matrix, targeted mutation testing, CLS/a11y verification, and coverage debt ledgers.",
 		},
+		specKey: {
+			ja: "PB-QUALITY-JA",
+			en: "PB-QUALITY-EN",
+		},
 		sourcePath: {
-			ja: "docs/ja/playbook/quality-and-testing.md",
-			en: "docs/en/playbook/quality-and-testing.md",
+			ja: "docs/ja/playbook/quality-and-testing.jiku",
+			en: "docs/en/playbook/quality-and-testing.jiku",
 		},
 	},
 	{
@@ -190,9 +204,13 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			ja: "開発環境の本番隔離、40桁 SHA 固定 Actions、Build/Deploy 権限分離、2重リリースゲート、forward-only 移行、二重防御。",
 			en: "Fail-safe local isolation, 40-char SHA-pinned Actions, Build/Deploy separation, double release gates, forward-only migrations.",
 		},
+		specKey: {
+			ja: "PB-CICD-JA",
+			en: "PB-CICD-EN",
+		},
 		sourcePath: {
-			ja: "docs/ja/playbook/ci-cd-and-security.md",
-			en: "docs/en/playbook/ci-cd-and-security.md",
+			ja: "docs/ja/playbook/ci-cd-and-security.jiku",
+			en: "docs/en/playbook/ci-cd-and-security.jiku",
 		},
 	},
 	{
@@ -220,9 +238,13 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			ja: "責務分離・SSoT・単方向レイヤー設計・デッドコード排除・命名規則（Util禁止）・TypeScript/Workers標準・多層テスト方針。",
 			en: "SRP, SSoT, unidirectional layering, zero dead code, naming (ban Util/Utils), strict TypeScript/Workers defaults, and multi-layer testing.",
 		},
+		specKey: {
+			ja: "RULE-IMPL-JA",
+			en: "RULE-IMPL-EN",
+		},
 		sourcePath: {
-			ja: "docs/ja/rules/implementation.md",
-			en: "docs/en/rules/implementation.md",
+			ja: "docs/ja/rules/implementation.jiku",
+			en: "docs/en/rules/implementation.jiku",
 		},
 	},
 	{
@@ -241,9 +263,13 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			ja: "結論ファースト・一次ソース明記・.drawio.svg 図表正本・README / 設計書 / ADR テンプレートと Markdown 記法ルール。",
 			en: "Conclusion-first principles, primary-source citations, .drawio.svg diagrams, and README / design-doc / ADR templates.",
 		},
+		specKey: {
+			ja: "RULE-DOC-JA",
+			en: "RULE-DOC-EN",
+		},
 		sourcePath: {
-			ja: "docs/ja/rules/documentation.md",
-			en: "docs/en/rules/documentation.md",
+			ja: "docs/ja/rules/documentation.jiku",
+			en: "docs/en/rules/documentation.jiku",
 		},
 	},
 	{
@@ -262,9 +288,13 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			ja: "Gitのコミットメッセージ形式（type/summary/body）と最小粒度のガイドライン。",
 			en: "Guidelines for Git commit message formatting (type/summary/body) and atomic commit granularity.",
 		},
+		specKey: {
+			ja: "CODE-COMMIT-JA",
+			en: "CODE-COMMIT-EN",
+		},
 		sourcePath: {
-			ja: "docs/ja/code/commit.md",
-			en: "docs/en/code/commit.md",
+			ja: "docs/ja/code/commit.jiku",
+			en: "docs/en/code/commit.jiku",
 		},
 	},
 	{
@@ -283,9 +313,13 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			ja: "Issueの粒度・完了条件（DoD）・バグ報告および機能追加テンプレート。",
 			en: "Guidelines for single-goal Issues, explicit Definition of Done, and bug/feature templates.",
 		},
+		specKey: {
+			ja: "CODE-ISSUE-JA",
+			en: "CODE-ISSUE-EN",
+		},
 		sourcePath: {
-			ja: "docs/ja/code/issue.md",
-			en: "docs/en/code/issue.md",
+			ja: "docs/ja/code/issue.jiku",
+			en: "docs/en/code/issue.jiku",
 		},
 	},
 	{
@@ -304,9 +338,13 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			ja: "PRの粒度・タイトル/本文構成・一次ソース提示・テストエビデンス・セルフレビュー方針。",
 			en: "Guidelines for PR sizing, title/body structure, primary-source links, test evidence, and self-review.",
 		},
+		specKey: {
+			ja: "CODE-PR-JA",
+			en: "CODE-PR-EN",
+		},
 		sourcePath: {
-			ja: "docs/ja/code/pull-request.md",
-			en: "docs/en/code/pull-request.md",
+			ja: "docs/ja/code/pull-request.jiku",
+			en: "docs/en/code/pull-request.jiku",
 		},
 	},
 	{
@@ -334,9 +372,13 @@ export const GUIDELINE_CATALOG: readonly GuidelineMetadata[] = [
 			ja: "レビューコメントプレフィックス（must/want/nits/Q）と9項目のコード品質チェックリスト（SSoT・依存方向・テスト網羅性含む）。",
 			en: "Review comment prefixes (must/want/nits/Q) and the 9-point code review checklist covering SSoT, dependency direction, and testing.",
 		},
+		specKey: {
+			ja: "CODE-REVIEW-JA",
+			en: "CODE-REVIEW-EN",
+		},
 		sourcePath: {
-			ja: "docs/ja/code/review.md",
-			en: "docs/en/code/review.md",
+			ja: "docs/ja/code/review.jiku",
+			en: "docs/en/code/review.jiku",
 		},
 	},
 ] as const;
@@ -349,7 +391,8 @@ export const SETUP_CATALOG: readonly SetupGuideMetadata[] = [
 			ja: "Homebrew パッケージ（Lazygit, Neovim, Colima, Docker）・Go・Rust・nvm 構築メモ。",
 			en: "Homebrew packages (Lazygit, Neovim, Colima, Docker, Hack Nerd Font), Go, Rust, and nvm setup memo.",
 		},
-		sourcePath: "setup/README.md",
+		specKey: "SETUP-MAC",
+		sourcePath: "setup/mac.jiku",
 		uri: getSetupUri("mac"),
 	},
 	{
@@ -359,7 +402,8 @@ export const SETUP_CATALOG: readonly SetupGuideMetadata[] = [
 			ja: "Lazy パッケージマネージャーと LuaRocks の導入メモ。",
 			en: "Neovim setup notes using Lazy package manager and LuaRocks.",
 		},
-		sourcePath: "installation/neovim.md",
+		specKey: "SETUP-NEOVIM",
+		sourcePath: "installation/neovim.jiku",
 		uri: getSetupUri("neovim"),
 	},
 	{
@@ -369,7 +413,8 @@ export const SETUP_CATALOG: readonly SetupGuideMetadata[] = [
 			ja: "Node バージョン管理・エイリアス・.nvmrc 自動切り替えコマンド集。",
 			en: "Node Version Manager installation, aliases, .nvmrc pinning, and zsh auto-switching.",
 		},
-		sourcePath: "installation/nvm.md",
+		specKey: "SETUP-NVM",
+		sourcePath: "installation/nvm.jiku",
 		uri: getSetupUri("nvm"),
 	},
 	{
@@ -379,7 +424,8 @@ export const SETUP_CATALOG: readonly SetupGuideMetadata[] = [
 			ja: "スタンドアロン版 firebase-tools のインストールと初期化手順。",
 			en: "Standalone firebase-tools installation, login, and project initialization.",
 		},
-		sourcePath: "installation/firebase.md",
+		specKey: "SETUP-FIREBASE",
+		sourcePath: "installation/firebase.jiku",
 		uri: getSetupUri("firebase"),
 	},
 ] as const;
