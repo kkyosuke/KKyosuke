@@ -1,12 +1,18 @@
+import { DEFAULT_LANG, type SupportedLang } from "../../../shared/lang";
+import { joinUrlPath } from "../../../shared/url";
+import { type ResolvedWebEnv, resolveWebEnv } from "../config/env";
 import {
-	type GuidelineDocEntry,
+	type GuidelineMetadata,
 	getGuidelinesByCategory,
-	SETUP_DOCS,
-	type SetupDocEntry,
-} from "../../data/docs";
-import { PROFILE, type SupportedLang } from "../../data/profile";
-import { escapeHtml } from "../../lib/html";
-import { renderBilingual, renderLayout } from "./layout";
+	loadGuidelineHtml,
+	loadSetupHtml,
+	SETUP_CATALOG,
+	type SetupGuideMetadata,
+} from "../data/docs";
+import { PROFILE } from "../data/profile";
+import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
+import { renderBilingual, renderGuidelineCards } from "./components";
+import { renderLayout } from "./layout";
 
 function renderSidebarGroup(
 	title: string,
@@ -31,21 +37,21 @@ function renderSidebarGroup(
 
 function renderSidebar(lang: SupportedLang, activePath: string): string {
 	const playbookItems = getGuidelinesByCategory("playbook").map((doc) => ({
-		href: `/docs/${lang}/${doc.slug}`,
+		href: `/docs/${lang}/${doc.topic}`,
 		label: doc.title[lang],
 	}));
 	const rulesItems = getGuidelinesByCategory("rules").map((doc) => ({
-		href: `/docs/${lang}/${doc.slug}`,
+		href: `/docs/${lang}/${doc.topic}`,
 		label: doc.title[lang],
 	}));
 	const codeItems = getGuidelinesByCategory("code").map((doc) => ({
-		href: `/docs/${lang}/${doc.slug}`,
+		href: `/docs/${lang}/${doc.topic}`,
 		label: doc.title[lang],
 	}));
 	const setupLangQuery = lang === "en" ? "?lang=en" : "";
-	const setupItems = SETUP_DOCS.map((setup) => ({
-		href: `/docs/setup/${setup.slug}${setupLangQuery}`,
-		label: setup.title,
+	const setupItems = SETUP_CATALOG.map((setupGuide) => ({
+		href: `/docs/setup/${setupGuide.topic}${setupLangQuery}`,
+		label: setupGuide.title,
 	}));
 
 	return `
@@ -74,38 +80,20 @@ function renderSidebar(lang: SupportedLang, activePath: string): string {
 	`;
 }
 
-function renderDocCard(
-	doc: GuidelineDocEntry,
-	lang: SupportedLang,
-	featured = false,
-): string {
-	const cls = featured ? "doc-card doc-card-featured" : "doc-card";
-	return `
-			<a class="${cls}" href="/docs/${lang}/${escapeHtml(doc.slug)}" data-doc-slug="${escapeHtml(doc.slug)}">
-				<span class="doc-card-path">
-					<span data-i18n="ja">${escapeHtml(doc.githubPath.ja)}</span>
-					<span data-i18n="en">${escapeHtml(doc.githubPath.en)}</span>
-				</span>
-				<h3 class="doc-card-title">${renderBilingual(doc.title)}</h3>
-				<p class="doc-card-desc">${renderBilingual(doc.summary)}</p>
-				<span class="doc-card-cta">:open →</span>
-			</a>`;
-}
-
-function renderMcpSyncPanel(): string {
-	const oneLiner = `curl -fsSL ${PROFILE.links.mcp}/install.sh | sh`;
-	const mcpEndpoint = PROFILE.links.mcpEndpoint;
+function renderMcpSyncPanel(env: ResolvedWebEnv): string {
+	const oneLiner = `curl -fsSL ${joinUrlPath(env.MCP_URL, "/install.sh")} | sh`;
+	const mcpEndpoint = joinUrlPath(env.MCP_URL, "/mcp");
 
 	return `
 		<div class="mcp-sync-panel" id="mcp-sync">
 			<div class="panel-bar">
-				<span class="mono">mcp.kyosuke.dev — Universal AI Sync</span>
+				<span class="mono">${escapeHtml(PROFILE.mcpDomain)} — Universal AI Sync</span>
 				<span class="term-badge">● Streamable HTTP</span>
 			</div>
 			<div class="mcp-sync-body">
 				<p class="mcp-sync-lead">
-					<span data-i18n="ja">同じプレイブックと標準ディレクトリ構成を <strong>Personal MCP（mcp.kyosuke.dev）</strong> から配信しています。Antigravity・Claude Code・Codex CLI はワンライナー 1 発で導入でき、Cursor や Claude Desktop など任意の MCP クライアントからも同じ進め方・ディレクトリ構成を自動適用できます。</span>
-					<span data-i18n="en">The exact same playbook and directory blueprints are served live via <strong>Personal MCP (mcp.kyosuke.dev)</strong>. Install in one command for Antigravity, Claude Code, and Codex CLI, or connect any Streamable HTTP MCP client (Cursor, Windsurf, Claude Desktop).</span>
+					<span data-i18n="ja">同じプレイブックと標準ディレクトリ構成を <strong>Personal MCP（${escapeHtml(PROFILE.mcpDomain)}）</strong> から配信しています。Antigravity・Claude Code・Codex CLI はワンライナー 1 発で導入でき、Cursor や Claude Desktop など任意の MCP クライアントからも同じ進め方・ディレクトリ構成を自動適用できます。</span>
+					<span data-i18n="en">The exact same playbook and directory blueprints are served live via <strong>Personal MCP (${escapeHtml(PROFILE.mcpDomain)})</strong>. Install in one command for Antigravity, Claude Code, and Codex CLI, or connect any Streamable HTTP MCP client (Cursor, Windsurf, Claude Desktop).</span>
 				</p>
 
 				<div class="mcp-cmd-grid">
@@ -137,23 +125,87 @@ function renderMcpSyncPanel(): string {
 		</div>`;
 }
 
-export function renderDocsIndexPage(lang: SupportedLang = "ja"): string {
-	const playbookHtml = getGuidelinesByCategory("playbook")
-		.map((doc) => renderDocCard(doc, lang, true))
-		.join("\n");
-	const rulesHtml = getGuidelinesByCategory("rules")
-		.map((doc) => renderDocCard(doc, lang))
-		.join("\n");
-	const codeHtml = getGuidelinesByCategory("code")
-		.map((doc) => renderDocCard(doc, lang))
-		.join("\n");
+function renderDocumentReaderShell(options: {
+	lang: SupportedLang;
+	activePath: string;
+	sourcePath: string;
+	articleHtml: string;
+	title: string;
+	description: string;
+	modeLabel: "PLAYBOOK" | "DOCS" | "SETUP";
+	langUrls: { ja: string; en: string };
+	env: ResolvedWebEnv;
+}): string {
+	const {
+		lang,
+		activePath,
+		sourcePath,
+		articleHtml,
+		title,
+		description,
+		modeLabel,
+		langUrls,
+		env,
+	} = options;
+	const docsHref = lang === "en" ? "/docs?lang=en" : "/docs";
+	const githubUrl = `${PROFILE.links.repo}/blob/main/${sourcePath}`;
+
+	const bodyHtml = `
+		<div class="container reader-layout">
+			${renderSidebar(lang, activePath)}
+			<article class="reader-article reader-article-jiku">
+				<div class="reader-toolbar">
+					<span>${escapeHtml(sourcePath)}</span>
+					<div class="reader-toolbar-links">
+						<a href="${docsHref}">${lang === "en" ? "← All Docs" : "← ドキュメント一覧"}</a>
+						<a href="${escapeHtml(githubUrl)}"${EXTERNAL_LINK_ATTRS}>GitHub (.jiku) ↗</a>
+					</div>
+				</div>
+				${articleHtml}
+			</article>
+		</div>
+	`;
+
+	return renderLayout({
+		title,
+		description,
+		lang,
+		activeNav: "docs",
+		modeLabel,
+		bufferName: sourcePath,
+		mcpUrl: env.MCP_URL,
+		bodyHtml,
+		includeJikuAssets: true,
+		langUrls,
+	});
+}
+
+export function renderDocsIndexPage(
+	lang: SupportedLang = DEFAULT_LANG,
+	env: ResolvedWebEnv = resolveWebEnv(),
+): string {
+	const playbookHtml = renderGuidelineCards(
+		getGuidelinesByCategory("playbook"),
+		lang,
+		"h3",
+	);
+	const rulesHtml = renderGuidelineCards(
+		getGuidelinesByCategory("rules"),
+		lang,
+		"h3",
+	);
+	const codeHtml = renderGuidelineCards(
+		getGuidelinesByCategory("code"),
+		lang,
+		"h3",
+	);
 
 	const setupLangQuery = lang === "en" ? "?lang=en" : "";
-	const setupHtml = SETUP_DOCS.map(
-		(setup) => `
-			<a class="setup-card" href="/docs/setup/${escapeHtml(setup.slug)}${setupLangQuery}">
-				<span class="setup-card-title">${escapeHtml(setup.title)}</span>
-				<p class="setup-card-desc">${renderBilingual(setup.summary)}</p>
+	const setupHtml = SETUP_CATALOG.map(
+		(setupGuide) => `
+			<a class="setup-card" href="/docs/setup/${escapeHtml(setupGuide.topic)}${setupLangQuery}">
+				<span class="setup-card-title">${escapeHtml(setupGuide.title)}</span>
+				<p class="setup-card-desc">${renderBilingual(setupGuide.description)}</p>
 			</a>`,
 	).join("\n");
 
@@ -166,8 +218,8 @@ export function renderDocsIndexPage(lang: SupportedLang = "ja"): string {
 					<span data-i18n="en">Engineering Handbook &amp; Playbook</span>
 				</h1>
 				<p class="page-lead">
-					<span data-i18n="ja">Web SaaS・業務アプリ・CLI・OSS 開発の実戦から抽出した kyosuke 標準の「開発の進め方」「ディレクトリ構成」「品質保証」「CI/CD」と開発規約を <strong>Jiku</strong> で構造化管理し、Jiku 公式レンダラーで公開しています。すべて Personal MCP（mcp.kyosuke.dev）と単一ソースで同期されています。</span>
-					<span data-i18n="en">kyosuke's engineering playbook, standard directory blueprints, QA/CI rules, and Git conventions authored in <strong>Jiku</strong> and rendered with Jiku's official renderer — synced from the exact same source as mcp.kyosuke.dev.</span>
+					<span data-i18n="ja">Web SaaS・業務アプリ・CLI・OSS 開発の実戦から抽出した kyosuke 標準の「開発の進め方」「ディレクトリ構成」「品質保証」「CI/CD」と開発規約を <strong>Jiku</strong> で構造化管理し、Jiku 公式レンダラーで公開しています。すべて Personal MCP（${escapeHtml(PROFILE.mcpDomain)}）と単一ソースで同期されています。</span>
+					<span data-i18n="en">kyosuke's engineering playbook, standard directory blueprints, QA/CI rules, and Git conventions authored in <strong>Jiku</strong> and rendered with Jiku's official renderer — synced from the exact same source as ${escapeHtml(PROFILE.mcpDomain)}.</span>
 				</p>
 			</div>
 		</section>
@@ -182,7 +234,7 @@ export function renderDocsIndexPage(lang: SupportedLang = "ja"): string {
 					${playbookHtml}
 				</div>
 
-				${renderMcpSyncPanel()}
+				${renderMcpSyncPanel(env)}
 
 				<h2 class="subsection-title docs-notes-heading">
 					<span data-i18n="ja"># 実装・ドキュメントルール（Rules）</span>
@@ -224,87 +276,50 @@ export function renderDocsIndexPage(lang: SupportedLang = "ja"): string {
 		activeNav: "docs",
 		modeLabel: "DOCS",
 		bufferName: "kyosuke/docs",
+		mcpUrl: env.MCP_URL,
 		bodyHtml,
 	});
 }
 
 export function renderGuidelineReaderPage(
-	doc: GuidelineDocEntry,
+	guideline: GuidelineMetadata,
 	lang: SupportedLang,
+	env: ResolvedWebEnv = resolveWebEnv(),
 ): string {
-	const activePath = `/docs/${lang}/${doc.slug}`;
-	const docsHref = lang === "en" ? "/docs?lang=en" : "/docs";
-	const githubUrl = `${PROFILE.links.repo}/blob/main/${doc.githubPath[lang]}`;
-
-	const bodyHtml = `
-		<div class="container reader-layout">
-			${renderSidebar(lang, activePath)}
-			<article class="reader-article reader-article-jiku">
-				<div class="reader-toolbar">
-					<span>${escapeHtml(doc.githubPath[lang])}</span>
-					<div class="reader-toolbar-links">
-						<a href="${docsHref}">${lang === "en" ? "← All Docs" : "← ドキュメント一覧"}</a>
-						<a href="${escapeHtml(githubUrl)}" target="_blank" rel="noopener noreferrer">GitHub (.jiku) ↗</a>
-					</div>
-				</div>
-				${doc.html[lang]}
-			</article>
-		</div>
-	`;
-
-	return renderLayout({
-		title: `${doc.title[lang]} — kyosuke`,
-		description: doc.summary[lang],
+	return renderDocumentReaderShell({
 		lang,
-		activeNav: "docs",
-		modeLabel: doc.category === "playbook" ? "PLAYBOOK" : "DOCS",
-		bufferName: doc.githubPath[lang],
-		bodyHtml,
-		includeJikuAssets: true,
+		activePath: `/docs/${lang}/${guideline.topic}`,
+		sourcePath: guideline.sourcePath[lang],
+		articleHtml: loadGuidelineHtml(guideline, lang),
+		title: `${guideline.title[lang]} — kyosuke`,
+		description: guideline.description[lang],
+		modeLabel: guideline.category === "playbook" ? "PLAYBOOK" : "DOCS",
 		langUrls: {
-			ja: `/docs/ja/${doc.slug}`,
-			en: `/docs/en/${doc.slug}`,
+			ja: `/docs/ja/${guideline.topic}`,
+			en: `/docs/en/${guideline.topic}`,
 		},
+		env,
 	});
 }
 
 export function renderSetupReaderPage(
-	setup: SetupDocEntry,
-	lang: SupportedLang = "ja",
+	setupGuide: SetupGuideMetadata,
+	lang: SupportedLang = DEFAULT_LANG,
+	env: ResolvedWebEnv = resolveWebEnv(),
 ): string {
 	const setupLangQuery = lang === "en" ? "?lang=en" : "";
-	const activePath = `/docs/setup/${setup.slug}${setupLangQuery}`;
-	const docsHref = lang === "en" ? "/docs?lang=en" : "/docs";
-	const githubUrl = `${PROFILE.links.repo}/blob/main/${setup.githubPath}`;
-
-	const bodyHtml = `
-		<div class="container reader-layout">
-			${renderSidebar(lang, activePath)}
-			<article class="reader-article reader-article-jiku">
-				<div class="reader-toolbar">
-					<span>${escapeHtml(setup.githubPath)}</span>
-					<div class="reader-toolbar-links">
-						<a href="${docsHref}">${lang === "en" ? "← All Docs" : "← ドキュメント一覧"}</a>
-						<a href="${escapeHtml(githubUrl)}" target="_blank" rel="noopener noreferrer">GitHub (.jiku) ↗</a>
-					</div>
-				</div>
-				${setup.html}
-			</article>
-		</div>
-	`;
-
-	return renderLayout({
-		title: `${setup.title} — kyosuke`,
-		description: setup.summary[lang],
+	return renderDocumentReaderShell({
 		lang,
-		activeNav: "docs",
+		activePath: `/docs/setup/${setupGuide.topic}${setupLangQuery}`,
+		sourcePath: setupGuide.sourcePath,
+		articleHtml: loadSetupHtml(setupGuide),
+		title: `${setupGuide.title} — kyosuke`,
+		description: setupGuide.description[lang],
 		modeLabel: "SETUP",
-		bufferName: setup.githubPath,
-		bodyHtml,
-		includeJikuAssets: true,
 		langUrls: {
-			ja: `/docs/setup/${setup.slug}?lang=ja`,
-			en: `/docs/setup/${setup.slug}?lang=en`,
+			ja: `/docs/setup/${setupGuide.topic}?lang=ja`,
+			en: `/docs/setup/${setupGuide.topic}?lang=en`,
 		},
+		env,
 	});
 }

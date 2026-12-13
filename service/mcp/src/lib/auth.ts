@@ -4,18 +4,18 @@ const BEARER_PREFIX = "Bearer ";
  * Constant-time string comparison using UTF-8 byte comparison to avoid
  * leaking token length or prefix timing information.
  */
-function timingSafeCompare(a: string, b: string): boolean {
+export function timingSafeCompare(left: string, right: string): boolean {
 	const encoder = new TextEncoder();
-	const bytesA = encoder.encode(a);
-	const bytesB = encoder.encode(b);
+	const leftBytes = encoder.encode(left);
+	const rightBytes = encoder.encode(right);
 
-	const maxLength = Math.max(bytesA.length, bytesB.length);
-	let diff = bytesA.length ^ bytesB.length;
+	const maxLength = Math.max(leftBytes.length, rightBytes.length);
+	let diff = leftBytes.length ^ rightBytes.length;
 
-	for (let i = 0; i < maxLength; i++) {
-		const byteA = bytesA[i] ?? 0;
-		const byteB = bytesB[i] ?? 0;
-		diff |= byteA ^ byteB;
+	for (let index = 0; index < maxLength; index++) {
+		const leftByte = leftBytes[index] ?? 0;
+		const rightByte = rightBytes[index] ?? 0;
+		diff |= leftByte ^ rightByte;
 	}
 
 	return diff === 0;
@@ -34,9 +34,5 @@ export function isAuthorizedRequest(
 	}
 
 	const providedToken = authorizationHeader.slice(BEARER_PREFIX.length).trim();
-	if (!providedToken) {
-		return false;
-	}
-
 	return timingSafeCompare(providedToken, expectedToken);
 }

@@ -9,7 +9,7 @@ on:
       - "installation/**"
       - "tools/jiku/**"
       - "service/web/src/generated/**"
-      - "service/mcp/src/generated/**"
+      - "service/shared/**"
       - ".github/workflows/jiku-docs-ci.yml"
   pull_request:
     branches: [ "main" ]
@@ -19,7 +19,7 @@ on:
       - "installation/**"
       - "tools/jiku/**"
       - "service/web/src/generated/**"
-      - "service/mcp/src/generated/**"
+      - "service/shared/**"
       - ".github/workflows/jiku-docs-ci.yml"
   workflow_dispatch:
 

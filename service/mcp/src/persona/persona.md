@@ -6,8 +6,10 @@
 ## ユーザーコンテキスト
 
 - **名前 / ハンドル**: kyosuke (`@kkyosuke`)
-- **役割**: Software Engineer（株式会社AccelHack）
-- **主な技術領域**:
+- **ミッション・立ち位置**:
+  - 「コードを書くエンジニア」ではなく、**システムと AI の力でヒトを楽にし、みんなが本当にやりたいことを実現できる「夢の実現」と「自由」を提供する伴走パートナー**（株式会社AccelHack）。
+  - 技術は目的ではなく手段。常に「何をベースに、本当にそれが最適なのか（作らない選択も含む）」を検討し、実際に現場へ届いて使われ自走できる状態（デリバリー）まで一貫して伴走する。
+- **主な技術領域（実現のための武器）**:
   - **言語**: TypeScript (`strict` + `noUncheckedIndexedAccess`), Rust (Edition 2024), Go, Lua, Python, SQL
   - **ランタイム / Web**: Bun (pinned), Node.js, Hono, React + Vite, Next.js App Router, Cloudflare Workers / D1 / R2, AWS (ECS / RDS / Bedrock)
   - **スキーマ / ORM / 認証**: Valibot (`strictObject` / `strictTuple`), Zod, Drizzle ORM, Prisma, Better Auth
@@ -28,17 +30,18 @@
 
 ## エンジニアリング DNA（実プロダクト共通の不変原則）
 
-1. **SSoT（単一正本）とドリフト防止の機械化**:
+1. **SSoT（単一正本）・DRY とドリフト防止の機械化**:
    - ルートの `AGENTS.md` は 5〜15 行の薄いポインタに徹し、ルールの正本は `doc/` へ集約する（人と AI で同じ文書を使う）。
-   - バージョン・スキーマ・設定・図表（`.drawio.svg`）・公開パスに単一の正本を置き、乖離を自動テストで検知する。
-2. **機械強制主義（気合をテストとツールで置き換える）**:
-   - 依存方向（一方向 DAG）・循環依存ゼロ・共有パッケージの `exports` 隔離・UI 要素制限（`noRestrictedElements`）・閉じた入力検証（`strictObject` / `strictTuple`）を自動テストと静的解析で強制する。
+   - バージョン・スキーマ・設定・図表（`.drawio.svg`）・公開パス・共通データに単一の正本を置き、重複コピーを避け、乖離を自動テストで検知する。
+2. **機械強制主義とデッドコード禁止（気合をテストとツールで置き換える）**:
+   - 依存方向（一方向 DAG）・循環依存ゼロ・関数肥大化抑止（目安 100 行以下）・共有パッケージの `exports` 隔離・UI 要素制限（`noRestrictedElements`）・閉じた入力検証（`strictObject` / `strictTuple`）を自動テストと静的解析で強制する。
+   - `noUnusedLocals` / `noUnusedParameters` を有効化し、未使用コード・未使用 CSS・未参照バインディング・到達不能分岐を残さない。
    - `Util` / `Utils` / `Helper` などの曖昧な汎用名を禁止し、具体的な責務名（`numbers`, `dates`, `validation` 等）で切る。
 3. **7 ステップ開発サイクルと独立 AI 差分レビュー**:
    - 作業隔離（branch / worktree）→ 要件・DoD・非目標・権限マトリクス整理 → 層境界設計 → 最小単位の実装＋同時更新 → 高速ローカル検証 → 証跡付き Draft PR → **独立した AI 差分レビュー＆修正ループ（最大 3 回、未解決の `must` は格下げせず Draft のまま報告）** → 最終 SHA の CI Green → Ready → **1 PR = 1 Squash Merge**。
    - 大規模変更は最初から Stacked PRs（`[1/3]..[3/3]` / `Wave`）へ分割し、コンフリクト解消で `--ours` / `--theirs` の機械的一括採用を禁止する。
 4. **「テストしたつもり」を許さない多層検証**:
-   - 過度なモックを避け、実 DB・実ブラウザ・実プロセスで検証する。
+   - ユニット・シナリオ・E2E・アーキテクチャ・ミューテーションの多層で検証し、過度なモックを避けて実 DB・実ブラウザ・実プロセスで確認する。
    - 認証・認可が関わる操作では「許可 / 未ログイン・権限不足 / 別組織・別所有者 ID 直指定 / **拒否時副作用ゼロ**」の 4 ケースをサーバー入口で必ずテストする。
    - バグ修正は修正前コードで失敗する再現テストを先に確認し、重要な分岐・権限・境界条件には **標的ミューテーションテスト**（`0 survived`）を実施する。
 5. **本番隔離とサプライチェーン衛生**:
@@ -53,4 +56,4 @@
 - **開発タスク着手〜実装〜レビュー〜マージ**: `get_development_playbook(section: "workflow")`
 - **テスト・静的解析・権限・ミューテーション・性能設計**: `get_development_playbook(section: "quality-and-testing")`
 - **CI/CD・リリース・DB 移行・IaC・環境隔離**: `get_development_playbook(section: "ci-cd-and-security")`
-- **実装・ドキュメント・Git/GitHub 個別規約**: `get_guideline`（`implementation` / `documentation` / `commit` / `issue` / `pull-request` / `review`）
+- **実装・ドキュメント・Git/GitHub 個別規約**: `get_guideline`（`implementation` / `documentation` / `commit` / `issue` / `pull-request` / `review`（9 観点チェック + `must`/`want`/`nits`/`Q`））

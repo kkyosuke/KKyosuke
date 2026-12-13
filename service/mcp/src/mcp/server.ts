@@ -4,7 +4,7 @@ import {
 	SERVER_NAME,
 	SERVER_VERSION,
 } from "../config/constants";
-import { SERVER_INSTRUCTIONS } from "../data/documents";
+import { SERVER_INSTRUCTIONS } from "../data/assets";
 import { registerPrompts } from "./prompts";
 import { registerResources } from "./resources";
 import { registerTools } from "./tools";

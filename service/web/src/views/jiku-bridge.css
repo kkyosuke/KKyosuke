@@ -1,0 +1,564 @@
+/* =========================================================
+   Jiku Embedded Document Bridge (Terminal Craft Dark & Light)
+   ========================================================= */
+.jiku-doc-header {
+	padding-bottom: 1.5rem;
+	margin-bottom: 1.75rem;
+	border-bottom: 1px solid var(--border);
+}
+
+.jiku-doc-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 0.8rem;
+	font-family: var(--font-mono);
+	font-size: 0.72rem;
+}
+
+.jiku-spec-key {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.16rem 0.52rem;
+	border-radius: 4px;
+	background: var(--green-soft);
+	border: 1px solid var(--green-border);
+	color: var(--green);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+}
+
+.jiku-doc-status {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.16rem 0.48rem;
+	border-radius: 4px;
+	background: var(--surface-2);
+	border: 1px solid var(--border);
+	color: var(--ink-secondary);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.jiku-doc-status.is-active {
+	color: var(--amber);
+	border-color: var(--amber-border);
+	background: var(--amber-soft);
+}
+
+.jiku-engine-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.16rem 0.48rem;
+	border-radius: 4px;
+	background: var(--surface-2);
+	border: 1px solid var(--border);
+	color: var(--ink-muted);
+}
+
+.jiku-doc-title {
+	font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+	line-height: 1.3;
+	letter-spacing: -0.02em;
+	color: var(--ink);
+	margin: 0 0 0.7rem;
+}
+
+.jiku-doc-lead {
+	margin: 0;
+	color: var(--ink-secondary);
+	font-size: 0.94rem;
+	line-height: 1.75;
+}
+
+.jiku-doc-toc {
+	margin-top: 1.15rem;
+	padding-top: 0.95rem;
+	border-top: 1px dashed var(--border);
+}
+
+.jiku-doc-toc ol {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+}
+
+.jiku-doc-toc a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.25rem 0.6rem;
+	border-radius: 5px;
+	background: var(--surface-2);
+	border: 1px solid var(--border);
+	color: var(--ink-secondary);
+	font-size: 0.78rem;
+	line-height: 1.35;
+	text-decoration: none;
+	transition:
+		border-color 0.15s var(--ease-out),
+		color 0.15s var(--ease-out),
+		background-color 0.15s var(--ease-out);
+}
+
+.jiku-doc-toc a:hover {
+	border-color: var(--green-border);
+	background: var(--green-soft);
+	color: var(--ink);
+}
+
+.jiku-toc-num {
+	font-family: var(--font-mono);
+	font-size: 0.7rem;
+	color: var(--green);
+	font-weight: 600;
+}
+
+.reader-article-jiku,
+.spec-inspector-drawer,
+.spec-hover-card,
+.doc-present-bar {
+	--inline-code-bg: rgba(234, 232, 225, 0.08);
+	--theme-ink: var(--ink);
+	--theme-ink-strong: var(--ink);
+	--theme-border: var(--border);
+	--theme-border-strong: var(--border-strong);
+	--theme-border-accent: var(--green-border);
+	--theme-text-muted: var(--ink-secondary);
+	--theme-link: var(--green);
+	--theme-accent: var(--green);
+	--theme-accent-strong: var(--green-hover);
+	--theme-accent-muted: var(--green);
+	--theme-focus: var(--green);
+	--theme-surface: var(--surface-2);
+	--theme-surface-elevated: var(--surface);
+	--theme-surface-subtle: var(--bg-elevated);
+	--theme-surface-tinted: var(--surface-2);
+	--theme-surface-selected: var(--green-soft);
+	--theme-surface-emphasis: var(--green-soft);
+}
+
+:root[data-theme="light"] .reader-article-jiku,
+:root[data-theme="light"] .spec-inspector-drawer,
+:root[data-theme="light"] .spec-hover-card,
+:root[data-theme="light"] .doc-present-bar {
+	--inline-code-bg: rgba(23, 26, 24, 0.06);
+}
+
+.spec-document.jiku-embedded {
+	--text-body: 0.94rem;
+	--text-ui: 0.82rem;
+	--text-caption: 0.75rem;
+	--text-subheading: 1.02rem;
+	--text-heading: 1.24rem;
+	--display: var(--font-sans);
+	font-family: var(--font-sans);
+	font-size: var(--text-body);
+	line-height: 1.8;
+	color: var(--theme-ink);
+	min-width: 0;
+}
+
+.spec-document.jiku-embedded section[data-block-type] {
+	margin-top: 2.15rem;
+	scroll-margin-top: 84px;
+}
+
+.spec-document.jiku-embedded section[data-block-type]:first-of-type {
+	margin-top: 1.25rem;
+}
+
+.spec-document.jiku-embedded .section-heading {
+	font-family: var(--font-sans);
+	font-size: 1.18rem;
+	font-weight: 700;
+	letter-spacing: -0.015em;
+	color: var(--theme-ink-strong);
+	border-bottom: 1px solid var(--border);
+	padding-bottom: 0.55rem;
+	margin: 0 0 1rem;
+}
+
+.spec-document.jiku-embedded .section-number {
+	font-family: var(--font-mono);
+	font-size: 0.78rem;
+	color: var(--green);
+	background: var(--green-soft);
+	border: 1px solid var(--green-border);
+	border-radius: 4px;
+	padding: 0.08rem 0.42rem;
+}
+
+.spec-document.jiku-embedded code {
+	font-family: var(--font-mono);
+	font-size: 0.84em;
+	background: var(--inline-code-bg);
+	color: var(--amber);
+	padding: 0.12em 0.38em;
+	border-radius: 4px;
+}
+
+.spec-document.jiku-embedded pre {
+	background: var(--term-bg);
+	color: #eae8e1;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	padding: 0.95rem 1.1rem;
+	overflow-x: auto;
+}
+
+.spec-document.jiku-embedded pre code {
+	background: transparent;
+	color: inherit;
+	padding: 0;
+	font-size: 0.82rem;
+	line-height: 1.65;
+}
+
+.spec-document.jiku-embedded a {
+	color: var(--green);
+	text-decoration: underline;
+	text-decoration-color: var(--green-border);
+	text-underline-offset: 3px;
+}
+
+.spec-document.jiku-embedded a:hover {
+	color: var(--green-hover);
+	text-decoration-color: var(--green);
+}
+
+.spec-document.jiku-embedded .jiku-doc-toc a {
+	color: var(--ink-secondary);
+	text-decoration: none;
+}
+
+.spec-document.jiku-embedded .jiku-doc-toc a:hover {
+	color: var(--theme-ink-strong);
+}
+
+.spec-document.jiku-embedded .scroll {
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.spec-document.jiku-embedded table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.86rem;
+}
+
+.spec-document.jiku-embedded th {
+	background: var(--surface-2);
+	color: var(--theme-ink-strong);
+	border-color: var(--border);
+	font-weight: 600;
+}
+
+.spec-document.jiku-embedded td {
+	border-color: var(--border);
+	color: var(--ink-secondary);
+}
+
+.spec-document.jiku-embedded .permission-matrix table {
+	font-size: 0.8rem;
+}
+
+.spec-document.jiku-embedded .permission-matrix th,
+.spec-document.jiku-embedded .permission-matrix td {
+	padding: 0.5rem 0.55rem;
+	white-space: normal;
+}
+
+/* Unified high-contrast active states for both Dark and Light themes */
+.spec-document.jiku-embedded .filter-pill[aria-pressed="true"],
+.spec-document.jiku-embedded .code-tab-button[aria-selected="true"] {
+	background: var(--green);
+	color: var(--green-ink);
+	border-color: var(--green);
+}
+
+.spec-document.jiku-embedded .filter-pill[aria-pressed="true"]:hover,
+.spec-document.jiku-embedded .code-tab-button[aria-selected="true"]:hover {
+	background: var(--green-hover);
+	border-color: var(--green-hover);
+}
+
+/* Dark-mode overrides for Jiku blocks that default to light paper surfaces */
+:root:not([data-theme="light"]) .spec-document.jiku-embedded {
+	color-scheme: dark;
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded [data-ui-button],
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .filter-pill,
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .code-tab-button {
+	background: var(--surface-2);
+	color: var(--theme-ink-strong);
+	border-color: var(--border-strong);
+}
+
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	[data-ui-button]:hover,
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .filter-pill:hover,
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.code-tab-button:hover {
+	background: var(--surface-hover);
+	border-color: var(--green-border);
+}
+
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.filter-pill[aria-pressed="true"],
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.code-tab-button[aria-selected="true"] {
+	background: var(--green);
+	color: var(--green-ink);
+	border-color: var(--green);
+}
+
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	[data-ui-input]:is([type="checkbox"], [type="radio"]):not([role="switch"]) {
+	background: var(--bg-elevated);
+	border-color: var(--border-strong);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .doc-lens-bar {
+	background: var(--bg-elevated);
+	border-color: var(--border);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .doc-lens-label {
+	color: var(--ink-muted);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .reader-hint,
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.reader-hint[data-hint-kind="term"] {
+	background: var(--surface-2);
+	color: var(--ink);
+	border-color: var(--border-strong);
+	box-shadow: var(--shadow-md);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .reader-hint-badge,
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.reader-hint[data-hint-kind="term"]
+	.reader-hint-badge {
+	background: var(--green-soft);
+	color: var(--green);
+}
+
+:root:not([data-theme="light"]) .doc-present-bar {
+	background: var(--surface);
+	color: var(--ink);
+	border-color: var(--border-strong);
+	box-shadow: var(--shadow-md);
+}
+
+:root:not([data-theme="light"]) .doc-present-btn,
+:root:not([data-theme="light"]) .doc-present-exit {
+	background: var(--surface-2);
+	color: var(--ink);
+	border-color: var(--border-strong);
+}
+
+:root:not([data-theme="light"]) .doc-present-btn:hover:not(:disabled) {
+	background: var(--surface-hover);
+	border-color: var(--green-border);
+}
+
+:root:not([data-theme="light"]) .spec-hover-card {
+	background: var(--surface);
+	color: var(--ink);
+	border-color: var(--border-strong);
+	box-shadow: var(--shadow-md);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .callout {
+	background: rgba(125, 187, 201, 0.09);
+	border-inline-start-color: var(--cyan);
+	color: var(--ink);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .callout.warning {
+	background: rgba(226, 164, 77, 0.11);
+	border-inline-start-color: var(--amber);
+	color: var(--ink);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .callout.danger {
+	background: rgba(232, 115, 115, 0.12);
+	border-inline-start-color: #e87373;
+	color: var(--ink);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .compare-pane,
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .code-tab-panel,
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .checklist-item,
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .runbook-step {
+	background: var(--bg-elevated);
+	border-color: var(--border);
+	color: var(--ink);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .compare-header,
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .code-tab-header,
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .code-tab-caption {
+	background: var(--surface-2);
+	border-color: var(--border);
+	color: var(--ink-secondary);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .compare-header h3,
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.code-tab-header
+	h3 {
+	color: var(--ink);
+}
+
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.compare-do_dont
+	.compare-left
+	.compare-left-badge {
+	background: rgba(87, 197, 150, 0.18);
+	color: #8be4bc;
+}
+
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.compare-do_dont
+	.compare-right
+	.compare-right-badge {
+	background: rgba(232, 115, 115, 0.18);
+	color: #f9b4b4;
+}
+
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.checklist-item[data-done="true"],
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.runbook-step[data-done="true"] {
+	background: rgba(87, 197, 150, 0.08);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .spec-badge {
+	background: var(--surface-2);
+	color: var(--ink-secondary);
+	border: 1px solid var(--border);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .perm-allow {
+	background: rgba(87, 197, 150, 0.18);
+	color: #8be4bc;
+	border-color: rgba(87, 197, 150, 0.35);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .perm-conditional {
+	background: rgba(226, 164, 77, 0.18);
+	color: #f4cf8e;
+	border-color: rgba(226, 164, 77, 0.35);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .perm-deny {
+	background: rgba(232, 115, 115, 0.18);
+	color: #f9b4b4;
+	border-color: rgba(232, 115, 115, 0.35);
+}
+
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.permission-matrix
+	th[data-highlight="true"],
+:root:not([data-theme="light"])
+	.spec-document.jiku-embedded
+	.permission-matrix
+	td[data-highlight="true"] {
+	background: rgba(87, 197, 150, 0.1);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .runbook-command,
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .code-tab-pre {
+	background: var(--term-bg);
+	color: #eae8e1;
+	border-color: var(--border);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .runbook-verify {
+	background: rgba(87, 197, 150, 0.08);
+	border-color: var(--green-border);
+	color: var(--ink);
+}
+
+:root:not([data-theme="light"]) .spec-document.jiku-embedded .references li {
+	border-bottom-color: var(--border);
+}
+
+:root:not([data-theme="light"]) .spec-inspector-drawer {
+	background: var(--surface);
+	color: var(--ink);
+	border-inline-start: 1px solid var(--border);
+}
+
+:root:not([data-theme="light"]) .spec-inspector-header,
+:root:not([data-theme="light"]) .spec-inspector-dl > div {
+	background: var(--surface-2);
+	border-color: var(--border);
+	color: var(--ink);
+}
+
+:root:not([data-theme="light"]) .spec-inspector-back,
+:root:not([data-theme="light"]) .spec-inspector-close,
+:root:not([data-theme="light"]) .spec-inspector-chip {
+	background: var(--surface-2);
+	color: var(--ink);
+	border-color: var(--border-strong);
+}
+
+/* Progressive Vim yy copy button & yank flash on Jiku code blocks */
+.spec-document.jiku-embedded pre:not([data-mermaid]) {
+	position: relative;
+}
+
+.spec-document.jiku-embedded pre.is-yanked {
+	animation: yank-flash 0.62s var(--ease-out);
+}
+
+.jiku-pre-copy {
+	position: absolute;
+	top: 0.55rem;
+	right: 0.6rem;
+	padding: 0.18rem 0.52rem;
+	font-size: 0.68rem;
+	opacity: 0.72;
+}
+
+.spec-document.jiku-embedded pre:hover .jiku-pre-copy,
+.jiku-pre-copy:focus-visible,
+.jiku-pre-copy.is-copied {
+	opacity: 1;
+}
+
+@media (max-width: 680px) {
+	.spec-document.jiku-embedded table th,
+	.spec-document.jiku-embedded table td {
+		min-width: 9rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.spec-document.jiku-embedded pre.is-yanked {
+		animation: none;
+	}
+}

@@ -1,4 +1,8 @@
-export type BlueprintLang = "ja" | "en";
+import {
+	DEFAULT_LANG,
+	type LocalizedText,
+	type SupportedLang,
+} from "../../../shared/lang";
 
 export const PROJECT_BLUEPRINT_TYPES = [
 	"fullstack-monorepo",
@@ -13,21 +17,21 @@ export type ProjectBlueprintType = (typeof PROJECT_BLUEPRINT_TYPES)[number];
 export interface ProjectBlueprint {
 	type: ProjectBlueprintType;
 	uri: string;
-	title: Record<BlueprintLang, string>;
-	summary: Record<BlueprintLang, string>;
-	whenToUse: Record<BlueprintLang, string>;
-	directoryTree: Record<BlueprintLang, string>;
-	dependencyDiagram: Record<BlueprintLang, string>;
-	layerRules: Record<BlueprintLang, readonly string[]>;
-	docLayout: Record<BlueprintLang, readonly string[]>;
+	title: LocalizedText;
+	summary: LocalizedText;
+	whenToUse: LocalizedText;
+	directoryTree: LocalizedText;
+	dependencyDiagram: LocalizedText;
+	layerRules: Record<SupportedLang, readonly string[]>;
+	docLayout: Record<SupportedLang, readonly string[]>;
 	toolchain: readonly string[];
-	agentsMdTemplate: Record<BlueprintLang, string>;
-	verificationChecklist: Record<BlueprintLang, readonly string[]>;
+	agentsMdTemplate: LocalizedText;
+	verificationChecklist: Record<SupportedLang, readonly string[]>;
 }
 
 export function getBlueprintUri(
 	type: ProjectBlueprintType,
-	lang?: BlueprintLang,
+	lang?: SupportedLang,
 ): string {
 	return lang
 		? `kyosuke://blueprints/${lang}/${type}`
@@ -37,7 +41,7 @@ export function getBlueprintUri(
 export const PROJECT_BLUEPRINTS: readonly ProjectBlueprint[] = [
 	{
 		type: "fullstack-monorepo",
-		uri: "kyosuke://blueprints/fullstack-monorepo",
+		uri: getBlueprintUri("fullstack-monorepo"),
 		title: {
 			ja: "TypeScript Full-stack Monorepo（標準推奨・Hono + React/Vite + Cloudflare）",
 			en: "TypeScript Full-stack Monorepo (Default: Hono + React/Vite + Cloudflare)",
@@ -861,7 +865,7 @@ export function getProjectBlueprint(
 
 export function renderProjectBlueprintMarkdown(
 	type: ProjectBlueprintType,
-	lang: BlueprintLang = "ja",
+	lang: SupportedLang = DEFAULT_LANG,
 ): string {
 	const bp = getProjectBlueprint(type);
 	const isEn = lang === "en";

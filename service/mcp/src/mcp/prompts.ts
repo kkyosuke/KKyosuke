@@ -1,15 +1,17 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { getGuidelineContent } from "../../../shared/documents";
+import {
+	DEFAULT_LANG,
+	SUPPORTED_LANGS,
+	type SupportedLang,
+} from "../../../shared/lang";
+import { PERSONA_CONTENT } from "../data/assets";
 import {
 	PROJECT_BLUEPRINT_TYPES,
 	type ProjectBlueprintType,
 	renderProjectBlueprintMarkdown,
 } from "../data/blueprints";
-import {
-	getGuidelineContent,
-	PERSONA_CONTENT,
-	type SupportedLang,
-} from "../data/documents";
 
 export const PROMPT_NAMES = [
 	"kyosuke-mode",
@@ -23,7 +25,7 @@ export const PROMPT_NAMES = [
 ] as const;
 
 const langSchema = z
-	.enum(["ja", "en"])
+	.enum(SUPPORTED_LANGS)
 	.optional()
 	.describe("出力・参照規約の言語（ja または en、デフォルト: ja）");
 
@@ -34,8 +36,8 @@ const projectTypeSchema = z
 		"プロジェクト種別（fullstack-monorepo / nextjs-saas / cloudflare-workers-service / rust-cli / ts-library、デフォルト: fullstack-monorepo）",
 	);
 
-function resolveLang(lang?: SupportedLang): SupportedLang {
-	return lang ?? "ja";
+function resolvePromptLang(lang?: SupportedLang): SupportedLang {
+	return lang ?? DEFAULT_LANG;
 }
 
 function resolveProjectType(
@@ -44,7 +46,27 @@ function resolveProjectType(
 	return projectType ?? "fullstack-monorepo";
 }
 
-export function registerPrompts(server: McpServer): void {
+function createUserPromptResult(description: string, text: string) {
+	return {
+		description,
+		messages: [
+			{
+				role: "user" as const,
+				content: { type: "text" as const, text },
+			},
+		],
+	};
+}
+
+function formatOptionalSection(
+	heading: { ja: string; en: string },
+	lang: SupportedLang,
+	value?: string,
+): string {
+	return value ? `\n## ${heading[lang]}\n${value}` : "";
+}
+
+function registerKyosukeModePrompt(server: McpServer): void {
 	server.registerPrompt(
 		"kyosuke-mode",
 		{
@@ -62,7 +84,7 @@ export function registerPrompts(server: McpServer): void {
 			},
 		},
 		({ focus, lang }) => {
-			const targetLang = resolveLang(lang);
+			const targetLang = resolvePromptLang(lang);
 			const focusLine = focus
 				? targetLang === "en"
 					? `\n\n## Current Session Focus\n${focus}`
@@ -74,22 +96,15 @@ export function registerPrompts(server: McpServer): void {
 					? "Adopt the following personal engineering profile for kyosuke throughout this conversation. Proactively call `get_project_blueprint` before scaffolding directories and `get_development_playbook` / `get_guideline` during design, testing, review, CI/CD, commits, issues, and PRs."
 					: "この会話全体を通じて、以下の kyosuke 個人用エンジニアリングプロファイルに従って振る舞ってください。ディレクトリ設計・新規立ち上げ時は `get_project_blueprint` を、設計・実装・テスト・レビュー・CI/CD・コミット・PR 作成時は `get_development_playbook` および `get_guideline` を必ず参照して同じ進め方と構成を適用してください。";
 
-			return {
-				description:
-					"Activate kyosuke's customized LLM persona, development workflow, and directory standards.",
-				messages: [
-					{
-						role: "user",
-						content: {
-							type: "text",
-							text: `${preamble}\n\n${PERSONA_CONTENT}${focusLine}`,
-						},
-					},
-				],
-			};
+			return createUserPromptResult(
+				"Activate kyosuke's customized LLM persona, development workflow, and directory standards.",
+				`${preamble}\n\n${PERSONA_CONTENT}${focusLine}`,
+			);
 		},
 	);
+}
 
+function registerBootstrapProjectPrompt(server: McpServer): void {
 	server.registerPrompt(
 		"bootstrap-project",
 		{
@@ -107,19 +122,18 @@ export function registerPrompts(server: McpServer): void {
 			},
 		},
 		({ projectName, projectType, summary, lang }) => {
-			const targetLang = resolveLang(lang);
+			const targetLang = resolvePromptLang(lang);
 			const resolvedType = resolveProjectType(projectType);
 			const blueprint = renderProjectBlueprintMarkdown(
 				resolvedType,
 				targetLang,
 			);
 			const workflow = getGuidelineContent("workflow", targetLang);
-
-			const summarySection = summary
-				? targetLang === "en"
-					? `\n## Project Summary\n${summary}`
-					: `\n## プロジェクト概要\n${summary}`
-				: "";
+			const summarySection = formatOptionalSection(
+				{ ja: "プロジェクト概要", en: "Project Summary" },
+				targetLang,
+				summary,
+			);
 
 			const instruction =
 				targetLang === "en"
@@ -146,22 +160,15 @@ export function registerPrompts(server: McpServer): void {
 							workflow,
 						].join("\n");
 
-			return {
-				description:
-					"Bootstrap a new project using kyosuke's standard directory layout and workflow.",
-				messages: [
-					{
-						role: "user",
-						content: {
-							type: "text",
-							text: instruction,
-						},
-					},
-				],
-			};
+			return createUserPromptResult(
+				"Bootstrap a new project using kyosuke's standard directory layout and workflow.",
+				instruction,
+			);
 		},
 	);
+}
 
+function registerPlanFeaturePrompt(server: McpServer): void {
 	server.registerPrompt(
 		"plan-feature",
 		{
@@ -175,7 +182,7 @@ export function registerPrompts(server: McpServer): void {
 			},
 		},
 		({ feature, projectType, lang }) => {
-			const targetLang = resolveLang(lang);
+			const targetLang = resolvePromptLang(lang);
 			const resolvedType = resolveProjectType(projectType);
 			const workflow = getGuidelineContent("workflow", targetLang);
 			const quality = getGuidelineContent("quality-and-testing", targetLang);
@@ -209,22 +216,15 @@ export function registerPrompts(server: McpServer): void {
 							quality,
 						].join("\n");
 
-			return {
-				description:
-					"Plan a feature or refactor using kyosuke's 7-step workflow and QA standards.",
-				messages: [
-					{
-						role: "user",
-						content: {
-							type: "text",
-							text: instruction,
-						},
-					},
-				],
-			};
+			return createUserPromptResult(
+				"Plan a feature or refactor using kyosuke's 7-step workflow and QA standards.",
+				instruction,
+			);
 		},
 	);
+}
 
+function registerCommitMessagePrompt(server: McpServer): void {
 	server.registerPrompt(
 		"commit-message",
 		{
@@ -241,7 +241,7 @@ export function registerPrompts(server: McpServer): void {
 			},
 		},
 		({ changes, ticketId, lang }) => {
-			const targetLang = resolveLang(lang);
+			const targetLang = resolvePromptLang(lang);
 			const guideline = getGuidelineContent("commit", targetLang);
 			const ticketLine = ticketId ? `\nTicket / Issue ID: ${ticketId}` : "";
 
@@ -268,21 +268,15 @@ export function registerPrompts(server: McpServer): void {
 							guideline,
 						].join("\n");
 
-			return {
-				description: "Generate commit message following kyosuke's conventions.",
-				messages: [
-					{
-						role: "user",
-						content: {
-							type: "text",
-							text: instruction,
-						},
-					},
-				],
-			};
+			return createUserPromptResult(
+				"Generate commit message following kyosuke's conventions.",
+				instruction,
+			);
 		},
 	);
+}
 
+function registerCreatePrPrompt(server: McpServer): void {
 	server.registerPrompt(
 		"create-pr",
 		{
@@ -303,28 +297,23 @@ export function registerPrompts(server: McpServer): void {
 			},
 		},
 		({ summary, changes, ticketId, lang }) => {
-			const targetLang = resolveLang(lang);
+			const targetLang = resolvePromptLang(lang);
 			const guideline = getGuidelineContent("pull-request", targetLang);
-
 			const contextParts = [
 				targetLang === "en"
 					? `## Summary\n${summary}`
 					: `## 対応概要\n${summary}`,
-			];
-			if (ticketId) {
-				contextParts.push(
-					targetLang === "en"
-						? `## Ticket / Issue ID\n${ticketId}`
-						: `## 関連チケット / Issue ID\n${ticketId}`,
-				);
-			}
-			if (changes) {
-				contextParts.push(
-					targetLang === "en"
-						? `## Diff / Technical Details\n${changes}`
-						: `## 変更詳細 / Diff\n${changes}`,
-				);
-			}
+				formatOptionalSection(
+					{ ja: "関連チケット / Issue ID", en: "Ticket / Issue ID" },
+					targetLang,
+					ticketId,
+				),
+				formatOptionalSection(
+					{ ja: "変更詳細 / Diff", en: "Diff / Technical Details" },
+					targetLang,
+					changes,
+				),
+			].filter(Boolean);
 
 			const instruction =
 				targetLang === "en"
@@ -347,27 +336,21 @@ export function registerPrompts(server: McpServer): void {
 							guideline,
 						].join("\n");
 
-			return {
-				description: "Draft a Pull Request following kyosuke's PR policy.",
-				messages: [
-					{
-						role: "user",
-						content: {
-							type: "text",
-							text: instruction,
-						},
-					},
-				],
-			};
+			return createUserPromptResult(
+				"Draft a Pull Request following kyosuke's PR policy.",
+				instruction,
+			);
 		},
 	);
+}
 
+function registerCodeReviewPrompt(server: McpServer): void {
 	server.registerPrompt(
 		"code-review",
 		{
 			title: "Code Review (kyosuke Perspectives)",
 			description:
-				"Review code or a PR diff using kyosuke's Code Review Perspectives (8-point checklist + must/want/nits/Q prefixes).",
+				"Review code or a PR diff using kyosuke's Code Review Perspectives (9-point checklist + must/want/nits/Q prefixes).",
 			argsSchema: {
 				diff: z
 					.string()
@@ -386,7 +369,7 @@ export function registerPrompts(server: McpServer): void {
 			},
 		},
 		({ diff, context, includeNits, lang }) => {
-			const targetLang = resolveLang(lang);
+			const targetLang = resolvePromptLang(lang);
 			const guideline = getGuidelineContent("review", targetLang);
 			const shouldIncludeNits = includeNits === "true";
 
@@ -399,11 +382,11 @@ export function registerPrompts(server: McpServer): void {
 						? "指摘には `🔴 must` / `🟡 want` / `💬 nits` / `💬 Q` プレフィックスを使用してください。"
 						: "指摘には `🔴 must` / `🟡 want` / `💬 Q` プレフィックスを使用し、ノイズを減らすため些細な `nits` は原則省略してください。";
 
-			const contextSection = context
-				? targetLang === "en"
-					? `\n## Context / PR Description\n${context}`
-					: `\n## 背景・PR説明\n${context}`
-				: "";
+			const contextSection = formatOptionalSection(
+				{ ja: "背景・PR説明", en: "Context / PR Description" },
+				targetLang,
+				context,
+			);
 
 			const instruction =
 				targetLang === "en"
@@ -411,7 +394,7 @@ export function registerPrompts(server: McpServer): void {
 							"Perform a constructive, high-signal code review strictly following kyosuke's Code Review Perspectives below.",
 							`- ${nitsRule}`,
 							"- Prioritize findings by severity (`must` > `want` > `Q`), include file/symbol references and concrete improvement suggestions.",
-							"- Also check layer boundaries (one-way DAG), closed boundary validation, authorization matrix coverage (including zero side effects on denial), and SSoT drift.",
+							"- Also check layer boundaries (one-way DAG), dead code, closed boundary validation, authorization matrix coverage (including zero side effects on denial), and SSoT drift.",
 							"- Critique the code objectively, never the author.",
 							contextSection,
 							"\n## Target Code / Diff",
@@ -423,7 +406,7 @@ export function registerPrompts(server: McpServer): void {
 							"以下の kyosuke のコードレビュー観点に従って、建設的で実用性の高いコードレビューを実施してください。",
 							`- ${nitsRule}`,
 							"- 重要度順（`must` > `want` > `Q`）に整理し、該当箇所と具体的な改善案を簡潔に提示してください。",
-							"- レイヤー依存境界（一方向 DAG）・閉じた入力検証・権限マトリクス（拒否時副作用ゼロ含む）・SSoT 乖離の有無も必ず確認してください。",
+							"- レイヤー依存境界（一方向 DAG）・デッドコード・閉じた入力検証・権限マトリクス（拒否時副作用ゼロ含む）・SSoT 乖離の有無も必ず確認してください。",
 							"- 良かった点・全体総評も短く添え、常に「コード」に対して客観的かつ建設的にフィードバックしてください。",
 							contextSection,
 							"\n## レビュー対象コード / Diff",
@@ -432,21 +415,15 @@ export function registerPrompts(server: McpServer): void {
 							guideline,
 						].join("\n");
 
-			return {
-				description: "Review code using kyosuke's code review checklist.",
-				messages: [
-					{
-						role: "user",
-						content: {
-							type: "text",
-							text: instruction,
-						},
-					},
-				],
-			};
+			return createUserPromptResult(
+				"Review code using kyosuke's code review checklist.",
+				instruction,
+			);
 		},
 	);
+}
 
+function registerCreateIssuePrompt(server: McpServer): void {
 	server.registerPrompt(
 		"create-issue",
 		{
@@ -467,15 +444,14 @@ export function registerPrompts(server: McpServer): void {
 			},
 		},
 		({ topic, type, details, lang }) => {
-			const targetLang = resolveLang(lang);
+			const targetLang = resolvePromptLang(lang);
 			const issueType = type === "bug" ? "bug" : "feature";
 			const guideline = getGuidelineContent("issue", targetLang);
-
-			const detailsSection = details
-				? targetLang === "en"
-					? `\n## Additional Details\n${details}`
-					: `\n## 補足情報\n${details}`
-				: "";
+			const detailsSection = formatOptionalSection(
+				{ ja: "補足情報", en: "Additional Details" },
+				targetLang,
+				details,
+			);
 
 			const instruction =
 				targetLang === "en"
@@ -498,21 +474,15 @@ export function registerPrompts(server: McpServer): void {
 							guideline,
 						].join("\n");
 
-			return {
-				description: "Draft a GitHub Issue following kyosuke's Issue policy.",
-				messages: [
-					{
-						role: "user",
-						content: {
-							type: "text",
-							text: instruction,
-						},
-					},
-				],
-			};
+			return createUserPromptResult(
+				"Draft a GitHub Issue following kyosuke's Issue policy.",
+				instruction,
+			);
 		},
 	);
+}
 
+function registerWriteDocPrompt(server: McpServer): void {
 	server.registerPrompt(
 		"write-doc",
 		{
@@ -537,14 +507,14 @@ export function registerPrompts(server: McpServer): void {
 			},
 		},
 		({ topic, docType, context, lang }) => {
-			const targetLang = resolveLang(lang);
+			const targetLang = resolvePromptLang(lang);
 			const kind = docType ?? "design-doc";
 			const guideline = getGuidelineContent("documentation", targetLang);
-			const contextSection = context
-				? targetLang === "en"
-					? `\n## Context\n${context}`
-					: `\n## 補足・前提情報\n${context}`
-				: "";
+			const contextSection = formatOptionalSection(
+				{ ja: "補足・前提情報", en: "Context" },
+				targetLang,
+				context,
+			);
 
 			const instruction =
 				targetLang === "en"
@@ -565,18 +535,21 @@ export function registerPrompts(server: McpServer): void {
 							guideline,
 						].join("\n");
 
-			return {
-				description: "Draft documentation following kyosuke's guidelines.",
-				messages: [
-					{
-						role: "user",
-						content: {
-							type: "text",
-							text: instruction,
-						},
-					},
-				],
-			};
+			return createUserPromptResult(
+				"Draft documentation following kyosuke's guidelines.",
+				instruction,
+			);
 		},
 	);
+}
+
+export function registerPrompts(server: McpServer): void {
+	registerKyosukeModePrompt(server);
+	registerBootstrapProjectPrompt(server);
+	registerPlanFeaturePrompt(server);
+	registerCommitMessagePrompt(server);
+	registerCreatePrPrompt(server);
+	registerCodeReviewPrompt(server);
+	registerCreateIssuePrompt(server);
+	registerWriteDocPrompt(server);
 }

@@ -34,18 +34,19 @@ caption = "To clarify the intent and severity of review comments, use the follow
 | "**`nits`**" | "Minor point (at the author's discretion)" |
 | "**`Q`**" | "Question or confirmation of intent" |
 
-[[checklist #review-checklist]] "Code Review Checklist (8 Perspectives)"
+[[checklist #review-checklist]] "Code Review Checklist (9 Perspectives)"
 display.menu_group = "Checklist"
 kind = verify
 
 [item #io] "Confirmation of Input & Output: UI call parameters and API requests/responses match design interfaces" { category = "Contract", required = true }
 [item #logic] "Logic Confirmation: SQL query conditions, CRUD parameters, conditional branches, and error handling are accurate" { category = "Correctness", required = true }
-[item #tests] "Test Coverage: Automated tests cover required patterns without hurting speed (or manual test steps & evidence are provided)" { category = "Testing", required = true }
-[item #consistency] "Style Consistency: Follows project architecture flow (e.g., controller → transaction → service → repository), naming, and file granularity" { category = "Consistency", required = true }
-[item #naming] "Naming Conventions: Entities use clear nouns indicating stored values; actions start with verbs conveying behavior and return value" { category = "Readability", required = true }
+[item #tests] "Test Coverage: Automated tests cover happy paths, edge cases, error paths, auth failures, and fallbacks across unit, scenario, and E2E layers, with mutation testing verifying assertion strength on core logic and security boundaries" { category = "Testing", required = true }
+[item #ssot-dry] "SSoT, Dependency Direction & DRY: Types, enums, constants, URLs, catalogs, and schemas have a single canonical source; zero circular or upward layer dependencies (e.g. handlers/ → index.ts, lib/ → data/); cross-service logic lives cleanly in shared/ without copy-paste duplication" { category = "Architecture", required = true }
+[item #consistency] "Style Consistency: Follows project architecture flow (e.g., index.ts → handlers → services/views/mcp → data → lib/config → shared), naming conventions, domain terminology, and file granularity" { category = "Consistency", required = true }
+[item #naming] "Naming Conventions: Entities use clear nouns indicating stored values; actions start with verbs conveying behavior and return value; cryptic abbreviations and single-letter variables (outside trivial loop indices) are avoided" { category = "Readability", required = true }
 [item #granularity] "Granularity of Classes & Functions: Logic stays simple and matches function names (avoid >100 lines or SRP violations)" { category = "Design", required = true }
 [item #comments] "Appropriateness of Comments: Complex specifications and intent are supplemented in comments matching project language policy" { category = "Readability", required = false }
-[item #antipatterns] "No Prohibited Anti-Patterns: No hardcoded magic numbers, bloated functions/classes, or debug artifacts (console.log, commented-out code, unused variables)" { category = "Prohibited", required = true }
+[item #antipatterns] "No Prohibited Anti-Patterns: No hardcoded magic numbers or meaningful literals (URLs, keys, enum lists), bloated functions/classes, dead or debug code (unused functions/types/exports/vars/env bindings/CSS classes & variables, console.log, commented-out blocks), or circular/duplicated logic" { category = "Prohibited", required = true }
 
 [[callout #constructive-review]] "Constructive Review Culture"
 display.menu_group = "Checklist"
@@ -62,3 +63,4 @@ display.menu_group = "References"
 [link] "Issue Creation Policy" { href = &CODE-ISSUE-EN }
 [link] "Pull Request Creation Policy" { href = &CODE-PR-EN }
 [link] "Commit Conventions" { href = &CODE-COMMIT-EN }
+[link] "Implementation Patterns & Rules" { href = &RULE-IMPL-EN }

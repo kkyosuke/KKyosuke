@@ -46,21 +46,12 @@ BUNDLE_URL="${MCP_URL%/}/bundle?client=${CLIENT}"
 FETCHED=0
 
 if command -v curl >/dev/null 2>&1; then
+	set -- -fsSL --connect-timeout "${CONNECT_TIMEOUT}" --max-time "${MAX_TIME}"
 	if [ -n "${KYOSUKE_MCP_TOKEN:-}" ]; then
-		if curl -fsSL \
-			--connect-timeout "${CONNECT_TIMEOUT}" \
-			--max-time "${MAX_TIME}" \
-			-H "Authorization: Bearer ${KYOSUKE_MCP_TOKEN}" \
-			"${BUNDLE_URL}" >"${TMP_FILE}" 2>/dev/null; then
-			FETCHED=1
-		fi
-	else
-		if curl -fsSL \
-			--connect-timeout "${CONNECT_TIMEOUT}" \
-			--max-time "${MAX_TIME}" \
-			"${BUNDLE_URL}" >"${TMP_FILE}" 2>/dev/null; then
-			FETCHED=1
-		fi
+		set -- "$@" -H "Authorization: Bearer ${KYOSUKE_MCP_TOKEN}"
+	fi
+	if curl "$@" "${BUNDLE_URL}" >"${TMP_FILE}" 2>/dev/null; then
+		FETCHED=1
 	fi
 fi
 

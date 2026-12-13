@@ -1,24 +1,21 @@
 import { Hono } from "hono";
+import { WEB_SERVICE_NAME } from "./src/config/constants";
+import type { WebAppBindings } from "./src/config/env";
 import { webApp } from "./src/handlers/web";
-
-export interface WebAppBindings {
-	SITE_URL?: string;
-	MCP_URL?: string;
-}
 
 export const app = new Hono<{ Bindings: WebAppBindings }>();
 
-app.use("*", async (c, next) => {
+app.use("*", async (context, next) => {
 	const start = Date.now();
 	await next();
-	const ms = Date.now() - start;
+	const elapsedMs = Date.now() - start;
 	console.log(
-		`[Web] ${c.req.method} ${c.req.path} - ${c.res.status} (${ms}ms)`,
+		`[Web] ${context.req.method} ${context.req.path} - ${context.res.status} (${elapsedMs}ms)`,
 	);
 });
 
-app.get("/health", (c) => {
-	return c.json({ status: "ok", service: "kyosuke-dev" });
+app.get("/health", (context) => {
+	return context.json({ status: "ok", service: WEB_SERVICE_NAME });
 });
 
 app.route("/", webApp);

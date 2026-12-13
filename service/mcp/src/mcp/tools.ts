@@ -1,26 +1,33 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import {
+	GUIDELINE_CATALOG,
+	GUIDELINE_TOPICS,
+	getGuidelineUri,
+	getPlaybookUri,
+	PERSONA_RESOURCE_URI,
+	PLAYBOOK_TOPICS,
+	SETUP_CATALOG,
+	SETUP_TOPICS,
+} from "../../../shared/catalog";
+import {
+	DEFAULT_DOC_OUTPUT_FORMAT,
+	DOC_OUTPUT_FORMATS,
+	getGuidelineContent,
+	getPlaybookContent,
+	getSetupGuideContent,
+} from "../../../shared/documents";
+import { DEFAULT_LANG, SUPPORTED_LANGS } from "../../../shared/lang";
+import { joinUrlPath } from "../../../shared/url";
 import { DEFAULT_MCP_URL } from "../config/constants";
+import { PERSONA_CONTENT } from "../data/assets";
 import {
 	getBlueprintUri,
 	PROJECT_BLUEPRINT_TYPES,
 	PROJECT_BLUEPRINTS,
 	renderProjectBlueprintMarkdown,
 } from "../data/blueprints";
-import {
-	DOC_OUTPUT_FORMATS,
-	GUIDELINE_LIST,
-	GUIDELINE_TOPICS,
-	getGuidelineContent,
-	getGuidelineUri,
-	getPlaybookContent,
-	getSetupGuideContent,
-	PERSONA_CONTENT,
-	PLAYBOOK_TOPICS,
-	SETUP_GUIDE_LIST,
-	SETUP_TOPICS,
-	searchRules,
-} from "../data/documents";
+import { SEARCH_RULE_CATEGORIES, searchRules } from "../data/rules";
 
 export const TOOL_NAMES = [
 	"get_persona",
@@ -33,30 +40,104 @@ export const TOOL_NAMES = [
 	"get_setup_guide",
 ] as const;
 
-const READ_ONLY_ANNOTATIONS = {
+const HOOK_TARGETS = ["all", "agy", "claude", "codex"] as const;
+const HOOK_SCOPES = ["global", "workspace"] as const;
+
+export type HookTarget = (typeof HOOK_TARGETS)[number];
+export type HookScope = (typeof HOOK_SCOPES)[number];
+
+const READ_ONLY_TOOL_ANNOTATIONS = {
 	readOnlyHint: true,
 	destructiveHint: false,
 	idempotentHint: true,
 	openWorldHint: false,
 } as const;
 
-export function registerTools(
-	server: McpServer,
-	mcpUrl: string = DEFAULT_MCP_URL,
-): void {
-	const baseUrl = mcpUrl.replace(/\/+$/, "");
+function createTextToolResult(text: string) {
+	return {
+		content: [{ type: "text" as const, text }],
+	};
+}
 
+function createJsonToolResult(payload: unknown) {
+	return createTextToolResult(JSON.stringify(payload, null, 2));
+}
+
+export function buildInstallCommand(
+	mcpUrl: string,
+	target: HookTarget,
+	scope: HookScope,
+	extraFlag?: string,
+): string {
+	const scriptUrl = joinUrlPath(mcpUrl, "/install.sh");
+	if (target === "all" && scope === "global" && !extraFlag) {
+		return `curl -fsSL ${scriptUrl} | sh`;
+	}
+
+	const flags = ["--target", target];
+	if (scope !== "global" || extraFlag) {
+		flags.push("--scope", scope);
+	}
+	if (extraFlag) {
+		flags.push(extraFlag);
+	}
+	return `curl -fsSL ${scriptUrl} | sh -s -- ${flags.join(" ")}`;
+}
+
+export function buildHookSetupPayload(
+	mcpUrl: string,
+	target: HookTarget,
+	scope: HookScope,
+) {
+	const mcpEndpoint = joinUrlPath(mcpUrl, "/mcp");
+	return {
+		target,
+		scope,
+		oneLiner: buildInstallCommand(mcpUrl, target, scope),
+		dryRunCommand: buildInstallCommand(mcpUrl, target, scope, "--dry-run"),
+		uninstallCommand: buildInstallCommand(mcpUrl, target, scope, "--uninstall"),
+		bundleEndpoint: joinUrlPath(mcpUrl, "/bundle"),
+		mcpEndpoint,
+		genericMcpClient: {
+			transport: "streamable-http",
+			url: mcpEndpoint,
+			headers: {
+				Authorization: ["Bearer $", "{KYOSUKE_MCP_TOKEN}"].join(""),
+			},
+			note: "Use this Streamable HTTP endpoint in Cursor, Windsurf, Claude Desktop, Cline, or any MCP-compatible AI client.",
+		},
+		envVars: {
+			KYOSUKE_MCP_TOKEN:
+				"Required when MCP_AUTH_TOKEN is configured on the Cloudflare Worker",
+		},
+		filesManaged: {
+			hookScript: "~/.kyosuke/hooks/session-start.sh",
+			agy:
+				scope === "global"
+					? ["~/.gemini/config/mcp_config.json", "~/.gemini/config/hooks.json"]
+					: ["./.agents/hooks.json"],
+			claude:
+				scope === "global"
+					? ["~/.claude.json", "~/.claude/settings.json"]
+					: ["./.mcp.json", "./.claude/settings.json"],
+			codex:
+				scope === "global"
+					? ["~/.codex/config.toml", "~/.codex/hooks.json"]
+					: ["./.codex/config.toml", "./.codex/hooks.json"],
+		},
+	};
+}
+
+function registerPersonaAndPlaybookTools(server: McpServer): void {
 	server.registerTool(
 		"get_persona",
 		{
 			title: "Get kyosuke Personal LLM Profile",
 			description:
 				"Returns kyosuke's personal LLM customization profile, engineering DNA, tech stack, and communication style so you behave as kyosuke's customized assistant.",
-			annotations: READ_ONLY_ANNOTATIONS,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
-		async () => ({
-			content: [{ type: "text", text: PERSONA_CONTENT }],
-		}),
+		async () => createTextToolResult(PERSONA_CONTENT),
 	);
 
 	server.registerTool(
@@ -73,23 +154,20 @@ export function registerTools(
 						"取得するプレイブックのセクション（all / workflow / directory-structure / quality-and-testing / ci-cd-and-security、デフォルト: all）",
 					),
 				lang: z
-					.enum(["ja", "en"])
-					.default("ja")
+					.enum(SUPPORTED_LANGS)
+					.default(DEFAULT_LANG)
 					.describe("ドキュメントの言語（ja または en、デフォルト: ja）"),
 				format: z
 					.enum(DOC_OUTPUT_FORMATS)
-					.default("markdown")
+					.default(DEFAULT_DOC_OUTPUT_FORMAT)
 					.describe(
 						"出力形式（markdown [既定・AI向け推奨] / json [Jiku SpecDocument JSON] / jiku [Jiku 原本]）",
 					),
 			},
-			annotations: READ_ONLY_ANNOTATIONS,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
-		async ({ section, lang, format }) => ({
-			content: [
-				{ type: "text", text: getPlaybookContent(section, lang, format) },
-			],
-		}),
+		async ({ section, lang, format }) =>
+			createTextToolResult(getPlaybookContent(section, lang, format)),
 	);
 
 	server.registerTool(
@@ -106,59 +184,55 @@ export function registerTools(
 						"プロジェクト種別（fullstack-monorepo / nextjs-saas / cloudflare-workers-service / rust-cli / ts-library）",
 					),
 				lang: z
-					.enum(["ja", "en"])
-					.default("ja")
+					.enum(SUPPORTED_LANGS)
+					.default(DEFAULT_LANG)
 					.describe("出力言語（ja または en、デフォルト: ja）"),
 			},
-			annotations: READ_ONLY_ANNOTATIONS,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
-		async ({ projectType, lang }) => ({
-			content: [
-				{
-					type: "text",
-					text: renderProjectBlueprintMarkdown(projectType, lang),
-				},
-			],
-		}),
+		async ({ projectType, lang }) =>
+			createTextToolResult(renderProjectBlueprintMarkdown(projectType, lang)),
 	);
+}
 
+function registerGuidelineTools(server: McpServer): void {
 	server.registerTool(
 		"list_guidelines",
 		{
 			title: "List kyosuke Playbook, Blueprints, Guidelines & Setup Memos",
 			description:
 				"Lists all Jiku-authored development playbook docs, project directory blueprints, implementation/documentation rules, Git/GitHub conventions (ja/en), and local setup guides.",
-			annotations: READ_ONLY_ANNOTATIONS,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
-		async () => {
-			const payload = {
+		async () =>
+			createJsonToolResult({
 				sourceFormat: "jiku",
 				supportedFormats: DOC_OUTPUT_FORMATS,
-				defaultFormat: "markdown",
+				defaultFormat: DEFAULT_DOC_OUTPUT_FORMAT,
 				persona: {
-					uri: "kyosuke://persona",
+					uri: PERSONA_RESOURCE_URI,
 					description:
 						"kyosuke's personal LLM customization profile (identity, stack, style, engineering DNA).",
 				},
 				playbook: {
 					uris: {
-						ja: "kyosuke://playbook/ja",
-						en: "kyosuke://playbook/en",
+						ja: getPlaybookUri("ja"),
+						en: getPlaybookUri("en"),
 					},
 					sections: PLAYBOOK_TOPICS,
 				},
-				blueprints: PROJECT_BLUEPRINTS.map((bp) => ({
-					type: bp.type,
-					title: bp.title,
-					summary: bp.summary,
-					whenToUse: bp.whenToUse,
-					uri: bp.uri,
+				blueprints: PROJECT_BLUEPRINTS.map((blueprint) => ({
+					type: blueprint.type,
+					title: blueprint.title,
+					summary: blueprint.summary,
+					whenToUse: blueprint.whenToUse,
+					uri: blueprint.uri,
 					uris: {
-						ja: getBlueprintUri(bp.type, "ja"),
-						en: getBlueprintUri(bp.type, "en"),
+						ja: getBlueprintUri(blueprint.type, "ja"),
+						en: getBlueprintUri(blueprint.type, "en"),
 					},
 				})),
-				guidelines: GUIDELINE_LIST.map((item) => ({
+				guidelines: GUIDELINE_CATALOG.map((item) => ({
 					topic: item.topic,
 					category: item.category,
 					specKey: item.specKey,
@@ -171,19 +245,14 @@ export function registerTools(
 						en: getGuidelineUri(item.topic, "en"),
 					},
 				})),
-				setupGuides: SETUP_GUIDE_LIST.map((item) => ({
+				setupGuides: SETUP_CATALOG.map((item) => ({
 					topic: item.topic,
 					specKey: item.specKey,
 					title: item.title,
-					description: item.description,
+					description: item.description.en,
 					uri: item.uri,
 				})),
-			};
-
-			return {
-				content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
-			};
-		},
+			}),
 	);
 
 	server.registerTool(
@@ -197,25 +266,24 @@ export function registerTools(
 					.enum(GUIDELINE_TOPICS)
 					.describe("取得するプレイブック・規約・ルールのトピック"),
 				lang: z
-					.enum(["ja", "en"])
-					.default("ja")
+					.enum(SUPPORTED_LANGS)
+					.default(DEFAULT_LANG)
 					.describe("ドキュメントの言語（ja または en、デフォルト: ja）"),
 				format: z
 					.enum(DOC_OUTPUT_FORMATS)
-					.default("markdown")
+					.default(DEFAULT_DOC_OUTPUT_FORMAT)
 					.describe(
 						"出力形式（markdown [既定・AI向け推奨] / json [Jiku SpecDocument JSON] / jiku [Jiku 原本]）",
 					),
 			},
-			annotations: READ_ONLY_ANNOTATIONS,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
-		async ({ topic, lang, format }) => ({
-			content: [
-				{ type: "text", text: getGuidelineContent(topic, lang, format) },
-			],
-		}),
+		async ({ topic, lang, format }) =>
+			createTextToolResult(getGuidelineContent(topic, lang, format)),
 	);
+}
 
+function registerSearchAndSetupTools(server: McpServer, mcpUrl: string): void {
 	server.registerTool(
 		"search_rules",
 		{
@@ -228,38 +296,27 @@ export function registerTools(
 					.default("")
 					.describe("検索キーワード（空文字で対象カテゴリ全件を返却）"),
 				category: z
-					.enum(["all", "playbook", "blueprint", "rules", "code", "setup"])
+					.enum(SEARCH_RULE_CATEGORIES)
 					.default("all")
 					.describe(
 						"絞り込みカテゴリ（all / playbook / blueprint / rules / code / setup）",
 					),
 				lang: z
-					.enum(["ja", "en"])
-					.default("ja")
+					.enum(SUPPORTED_LANGS)
+					.default(DEFAULT_LANG)
 					.describe("検索対象の言語（ja または en）"),
 			},
-			annotations: READ_ONLY_ANNOTATIONS,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
 		async ({ query, category, lang }) => {
 			const hits = searchRules(query, { category, lang });
-			return {
-				content: [
-					{
-						type: "text",
-						text: JSON.stringify(
-							{
-								query,
-								category,
-								lang,
-								count: hits.length,
-								hits,
-							},
-							null,
-							2,
-						),
-					},
-				],
-			};
+			return createJsonToolResult({
+				query,
+				category,
+				lang,
+				count: hits.length,
+				hits,
+			});
 		},
 	);
 
@@ -271,70 +328,20 @@ export function registerTools(
 				"Returns the one-liner installer command, target configuration paths for Antigravity (agy), Claude Code (claude), and OpenAI Codex CLI (codex), plus generic Streamable HTTP MCP config for Cursor / Windsurf / Claude Desktop.",
 			inputSchema: {
 				target: z
-					.enum(["all", "agy", "claude", "codex"])
+					.enum(HOOK_TARGETS)
 					.default("all")
 					.describe(
 						"セットアップ対象クライアント（all / agy / claude / codex）",
 					),
 				scope: z
-					.enum(["global", "workspace"])
+					.enum(HOOK_SCOPES)
 					.default("global")
 					.describe("設定スコープ（global または workspace）"),
 			},
-			annotations: READ_ONLY_ANNOTATIONS,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
-		async ({ target, scope }) => {
-			const args =
-				target === "all" && scope === "global"
-					? ""
-					: ` -s -- --target ${target} --scope ${scope}`;
-			const oneLiner = `curl -fsSL ${baseUrl}/install.sh | sh${args}`;
-			const dryRunCommand = `curl -fsSL ${baseUrl}/install.sh | sh -s -- --target ${target} --scope ${scope} --dry-run`;
-
-			const payload = {
-				target,
-				scope,
-				oneLiner,
-				dryRunCommand,
-				uninstallCommand: `curl -fsSL ${baseUrl}/install.sh | sh -s -- --target ${target} --scope ${scope} --uninstall`,
-				bundleEndpoint: `${baseUrl}/bundle`,
-				mcpEndpoint: `${baseUrl}/mcp`,
-				genericMcpClient: {
-					transport: "streamable-http",
-					url: `${baseUrl}/mcp`,
-					headers: {
-						Authorization: ["Bearer $", "{KYOSUKE_MCP_TOKEN}"].join(""),
-					},
-					note: "Use this Streamable HTTP endpoint in Cursor, Windsurf, Claude Desktop, Cline, or any MCP-compatible AI client.",
-				},
-				envVars: {
-					KYOSUKE_MCP_TOKEN:
-						"Required when MCP_AUTH_TOKEN is configured on the Cloudflare Worker",
-				},
-				filesManaged: {
-					hookScript: "~/.kyosuke/hooks/session-start.sh",
-					agy:
-						scope === "global"
-							? [
-									"~/.gemini/config/mcp_config.json",
-									"~/.gemini/config/hooks.json",
-								]
-							: ["./.agents/hooks.json"],
-					claude:
-						scope === "global"
-							? ["~/.claude.json", "~/.claude/settings.json"]
-							: ["./.mcp.json", "./.claude/settings.json"],
-					codex:
-						scope === "global"
-							? ["~/.codex/config.toml", "~/.codex/hooks.json"]
-							: ["./.codex/config.toml", "./.codex/hooks.json"],
-				},
-			};
-
-			return {
-				content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
-			};
-		},
+		async ({ target, scope }) =>
+			createJsonToolResult(buildHookSetupPayload(mcpUrl, target, scope)),
 	);
 
 	server.registerTool(
@@ -347,15 +354,23 @@ export function registerTools(
 				topic: z.enum(SETUP_TOPICS).describe("取得する環境構築メモのトピック"),
 				format: z
 					.enum(DOC_OUTPUT_FORMATS)
-					.default("markdown")
+					.default(DEFAULT_DOC_OUTPUT_FORMAT)
 					.describe(
 						"出力形式（markdown [既定・AI向け推奨] / json [Jiku SpecDocument JSON] / jiku [Jiku 原本]）",
 					),
 			},
-			annotations: READ_ONLY_ANNOTATIONS,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		},
-		async ({ topic, format }) => ({
-			content: [{ type: "text", text: getSetupGuideContent(topic, format) }],
-		}),
+		async ({ topic, format }) =>
+			createTextToolResult(getSetupGuideContent(topic, format)),
 	);
+}
+
+export function registerTools(
+	server: McpServer,
+	mcpUrl: string = DEFAULT_MCP_URL,
+): void {
+	registerPersonaAndPlaybookTools(server);
+	registerGuidelineTools(server);
+	registerSearchAndSetupTools(server, mcpUrl);
 }

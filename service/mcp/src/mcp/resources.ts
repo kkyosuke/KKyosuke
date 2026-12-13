@@ -1,47 +1,57 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
+	GUIDELINE_CATALOG,
+	getGuidelineUri,
+	getPlaybookUri,
+	PERSONA_RESOURCE_URI,
+	SETUP_CATALOG,
+} from "../../../shared/catalog";
+import {
+	getGuidelineContent,
+	getPlaybookContent,
+	getSetupGuideContent,
+} from "../../../shared/documents";
+import { SUPPORTED_LANGS } from "../../../shared/lang";
+import { PERSONA_CONTENT } from "../data/assets";
+import {
 	getBlueprintUri,
 	PROJECT_BLUEPRINTS,
 	renderProjectBlueprintMarkdown,
 } from "../data/blueprints";
-import {
-	GUIDELINE_LIST,
-	getGuidelineContent,
-	getGuidelineUri,
-	getPlaybookContent,
-	getSetupGuideContent,
-	PERSONA_CONTENT,
-	SETUP_GUIDE_LIST,
-	type SupportedLang,
-} from "../data/documents";
 
-const LANGUAGES: readonly SupportedLang[] = ["ja", "en"] as const;
-
-export function registerResources(server: McpServer): void {
+function registerMarkdownResource(
+	server: McpServer,
+	name: string,
+	uri: string,
+	metadata: { title: string; description: string },
+	loadText: () => string,
+): void {
 	server.registerResource(
-		"persona",
-		"kyosuke://persona",
+		name,
+		uri,
 		{
-			title: "kyosuke Personal LLM Profile",
-			description:
-				"kyosuke's personal LLM customization profile, engineering DNA, tech stack, and communication preferences.",
+			title: metadata.title,
+			description: metadata.description,
 			mimeType: "text/markdown",
 		},
-		async (uri) => ({
+		async (resolvedUri) => ({
 			contents: [
 				{
-					uri: uri.href,
+					uri: resolvedUri.href,
 					mimeType: "text/markdown",
-					text: PERSONA_CONTENT,
+					text: loadText(),
 				},
 			],
 		}),
 	);
+}
 
-	for (const lang of LANGUAGES) {
-		server.registerResource(
+function registerPlaybookAndBlueprintResources(server: McpServer): void {
+	for (const lang of SUPPORTED_LANGS) {
+		registerMarkdownResource(
+			server,
 			`playbook-${lang}`,
-			`kyosuke://playbook/${lang}`,
+			getPlaybookUri(lang),
 			{
 				title:
 					lang === "en"
@@ -51,105 +61,78 @@ export function registerResources(server: McpServer): void {
 					lang === "en"
 						? "Complete 4-part kyosuke engineering playbook: workflow, directory structures, QA/testing, and CI/CD + security."
 						: "kyosuke の開発の進め方・標準ディレクトリ構成・品質保証/テスト・CI/CD＆セキュリティの 4 章統合版。",
-				mimeType: "text/markdown",
 			},
-			async (uri) => ({
-				contents: [
-					{
-						uri: uri.href,
-						mimeType: "text/markdown",
-						text: getPlaybookContent("all", lang),
-					},
-				],
-			}),
+			() => getPlaybookContent("all", lang),
 		);
 	}
 
-	for (const bp of PROJECT_BLUEPRINTS) {
-		server.registerResource(
-			`blueprint-${bp.type}`,
-			bp.uri,
+	for (const blueprint of PROJECT_BLUEPRINTS) {
+		registerMarkdownResource(
+			server,
+			`blueprint-${blueprint.type}`,
+			blueprint.uri,
 			{
-				title: bp.title.ja,
-				description: bp.summary.ja,
-				mimeType: "text/markdown",
+				title: blueprint.title.ja,
+				description: blueprint.summary.ja,
 			},
-			async (uri) => ({
-				contents: [
-					{
-						uri: uri.href,
-						mimeType: "text/markdown",
-						text: renderProjectBlueprintMarkdown(bp.type, "ja"),
-					},
-				],
-			}),
+			() => renderProjectBlueprintMarkdown(blueprint.type, "ja"),
 		);
 
-		for (const lang of LANGUAGES) {
-			server.registerResource(
-				`blueprint-${lang}-${bp.type}`,
-				getBlueprintUri(bp.type, lang),
+		for (const lang of SUPPORTED_LANGS) {
+			registerMarkdownResource(
+				server,
+				`blueprint-${lang}-${blueprint.type}`,
+				getBlueprintUri(blueprint.type, lang),
 				{
-					title: `${bp.title[lang]} (${lang.toUpperCase()})`,
-					description: bp.summary[lang],
-					mimeType: "text/markdown",
+					title: `${blueprint.title[lang]} (${lang.toUpperCase()})`,
+					description: blueprint.summary[lang],
 				},
-				async (uri) => ({
-					contents: [
-						{
-							uri: uri.href,
-							mimeType: "text/markdown",
-							text: renderProjectBlueprintMarkdown(bp.type, lang),
-						},
-					],
-				}),
+				() => renderProjectBlueprintMarkdown(blueprint.type, lang),
 			);
 		}
 	}
+}
 
-	for (const lang of LANGUAGES) {
-		for (const guideline of GUIDELINE_LIST) {
-			const resourceUri = getGuidelineUri(guideline.topic, lang);
-			const resourceName = `guideline-${lang}-${guideline.topic}`;
-			server.registerResource(
-				resourceName,
-				resourceUri,
+export function registerResources(server: McpServer): void {
+	registerMarkdownResource(
+		server,
+		"persona",
+		PERSONA_RESOURCE_URI,
+		{
+			title: "kyosuke Personal LLM Profile",
+			description:
+				"kyosuke's personal LLM customization profile, engineering DNA, tech stack, and communication preferences.",
+		},
+		() => PERSONA_CONTENT,
+	);
+
+	registerPlaybookAndBlueprintResources(server);
+
+	for (const lang of SUPPORTED_LANGS) {
+		for (const guideline of GUIDELINE_CATALOG) {
+			registerMarkdownResource(
+				server,
+				`guideline-${lang}-${guideline.topic}`,
+				getGuidelineUri(guideline.topic, lang),
 				{
 					title: `${guideline.title[lang]} (${lang.toUpperCase()})`,
 					description: guideline.description[lang],
-					mimeType: "text/markdown",
 				},
-				async (uri) => ({
-					contents: [
-						{
-							uri: uri.href,
-							mimeType: "text/markdown",
-							text: getGuidelineContent(guideline.topic, lang),
-						},
-					],
-				}),
+				() => getGuidelineContent(guideline.topic, lang),
 			);
 		}
 	}
 
-	for (const setup of SETUP_GUIDE_LIST) {
-		server.registerResource(
-			`setup-${setup.topic}`,
-			setup.uri,
+	for (const setupGuide of SETUP_CATALOG) {
+		registerMarkdownResource(
+			server,
+			`setup-${setupGuide.topic}`,
+			setupGuide.uri,
 			{
-				title: setup.title,
-				description: setup.description,
-				mimeType: "text/markdown",
+				title: setupGuide.title,
+				description: setupGuide.description.en,
 			},
-			async (uri) => ({
-				contents: [
-					{
-						uri: uri.href,
-						mimeType: "text/markdown",
-						text: getSetupGuideContent(setup.topic),
-					},
-				],
-			}),
+			() => getSetupGuideContent(setupGuide.topic),
 		);
 	}
 }

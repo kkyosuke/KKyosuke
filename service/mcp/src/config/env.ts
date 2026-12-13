@@ -9,7 +9,7 @@ export interface McpAppBindings {
 	HOME_URL?: string;
 	DOCS_URL?: string;
 	/**
-	 * Optional personal Bearer token for protecting `/mcp`.
+	 * Optional personal Bearer token for protecting `/mcp` and `/bundle`.
 	 * Set via `wrangler secret put MCP_AUTH_TOKEN` in production.
 	 */
 	MCP_AUTH_TOKEN?: string;
@@ -22,26 +22,34 @@ export interface ResolvedMcpEnv {
 	MCP_AUTH_TOKEN?: string;
 }
 
-function readEnvRecord(source?: unknown): Record<string, string | undefined> {
-	if (source && typeof source === "object") {
+const KNOWN_BINDING_KEYS = [
+	"MCP_URL",
+	"HOME_URL",
+	"DOCS_URL",
+	"MCP_AUTH_TOKEN",
+] as const;
+
+type BindingKey = (typeof KNOWN_BINDING_KEYS)[number];
+
+function readStringField(
+	record: Record<string, unknown>,
+	key: BindingKey,
+): string | undefined {
+	const value = record[key];
+	return typeof value === "string" ? value : undefined;
+}
+
+function readEnvRecord(source?: unknown): Partial<Record<BindingKey, string>> {
+	if (source !== null && source !== undefined && typeof source === "object") {
 		const record = source as Record<string, unknown>;
-		const hasKnownBinding =
-			"MCP_URL" in record ||
-			"MCP_AUTH_TOKEN" in record ||
-			"HOME_URL" in record ||
-			"DOCS_URL" in record;
-		if (hasKnownBinding) {
+		// Prefer explicit Cloudflare Worker bindings when any known binding key is present
+		// so test and Worker contexts stay isolated from host process.env.
+		if (KNOWN_BINDING_KEYS.some((key) => key in record)) {
 			return {
-				MCP_URL:
-					typeof record.MCP_URL === "string" ? record.MCP_URL : undefined,
-				HOME_URL:
-					typeof record.HOME_URL === "string" ? record.HOME_URL : undefined,
-				DOCS_URL:
-					typeof record.DOCS_URL === "string" ? record.DOCS_URL : undefined,
-				MCP_AUTH_TOKEN:
-					typeof record.MCP_AUTH_TOKEN === "string"
-						? record.MCP_AUTH_TOKEN
-						: undefined,
+				MCP_URL: readStringField(record, "MCP_URL"),
+				HOME_URL: readStringField(record, "HOME_URL"),
+				DOCS_URL: readStringField(record, "DOCS_URL"),
+				MCP_AUTH_TOKEN: readStringField(record, "MCP_AUTH_TOKEN"),
 			};
 		}
 	}

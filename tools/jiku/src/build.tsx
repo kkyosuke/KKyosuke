@@ -21,9 +21,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
 	DOC_MANIFEST,
 	type DocManifestEntry,
-	type GuidelineSlug,
+	type GuidelineTopic,
 	JIKU_SCAN_DIRS,
-	type SetupSlug,
+	type SetupTopic,
 	type SupportedLang,
 } from "./manifest";
 
@@ -44,8 +44,8 @@ export interface WebRenderedDoc {
 }
 
 export interface WebGeneratedPayload {
-	guidelines: Record<SupportedLang, Record<GuidelineSlug, WebRenderedDoc>>;
-	setup: Record<SetupSlug, WebRenderedDoc>;
+	guidelines: Record<SupportedLang, Record<GuidelineTopic, WebRenderedDoc>>;
+	setup: Record<SetupTopic, WebRenderedDoc>;
 }
 
 export interface McpRenderedDoc {
@@ -59,8 +59,8 @@ export interface McpRenderedDoc {
 }
 
 export interface McpGeneratedPayload {
-	guidelines: Record<SupportedLang, Record<GuidelineSlug, McpRenderedDoc>>;
-	setup: Record<SetupSlug, McpRenderedDoc>;
+	guidelines: Record<SupportedLang, Record<GuidelineTopic, McpRenderedDoc>>;
+	setup: Record<SetupTopic, McpRenderedDoc>;
 }
 
 export interface BuildArtifacts {
@@ -70,6 +70,13 @@ export interface BuildArtifacts {
 	mcpDocsJson: string;
 	docCount: number;
 	runtimeModules: readonly string[];
+}
+
+interface RuntimeFeatureFlags {
+	needsInteractive: boolean;
+	needsMermaid: boolean;
+	needsScreenFlow: boolean;
+	needsLenses: boolean;
 }
 
 async function collectJikuFilesUnder(dir: string): Promise<string[]> {
@@ -288,8 +295,7 @@ async function buildJikuCss(): Promise<string> {
 	].join("\n\n");
 }
 
-export async function buildAllArtifacts(): Promise<BuildArtifacts> {
-	// 1. Verify manifest covers every .jiku file on disk (no orphan/unmanifested docs)
+async function assertManifestMatchesDisk(): Promise<void> {
 	const discoveredFiles = (
 		await Promise.all(
 			JIKU_SCAN_DIRS.map((dir) => collectJikuFilesUnder(join(REPO_ROOT, dir))),
@@ -305,8 +311,12 @@ export async function buildAllArtifacts(): Promise<BuildArtifacts> {
 			`Manifest mismatch with .jiku files on disk.\nExtra unmanifested: ${JSON.stringify(extra)}\nMissing from disk: ${JSON.stringify(missing)}`,
 		);
 	}
+}
 
-	// 2. Parse & lint all 24 Jiku files
+async function loadAndLintDocs(): Promise<{
+	loadedDocs: LoadedDoc[];
+	docsByKey: Map<string, LoadedDoc>;
+}> {
 	const loadedDocs: LoadedDoc[] = [];
 	const docsByKey = new Map<string, LoadedDoc>();
 
@@ -339,7 +349,13 @@ export async function buildAllArtifacts(): Promise<BuildArtifacts> {
 		docsByKey.set(spec.spec_key, loaded);
 	}
 
-	// 3. Validate all cross-document and intra-document spec:// references
+	return { loadedDocs, docsByKey };
+}
+
+function validateSpecReferences(
+	loadedDocs: readonly LoadedDoc[],
+	docsByKey: ReadonlyMap<string, LoadedDoc>,
+): void {
 	for (const { entry, spec } of loadedDocs) {
 		for (const ref of collectSpecReferences(spec)) {
 			const target = docsByKey.get(ref.key);
@@ -355,24 +371,33 @@ export async function buildAllArtifacts(): Promise<BuildArtifacts> {
 			}
 		}
 	}
+}
 
-	// 4. Pre-render HTML for Web and Markdown/JSON/Jiku for MCP
+function renderDocsPayloads(
+	loadedDocs: readonly LoadedDoc[],
+	docsByKey: ReadonlyMap<string, LoadedDoc>,
+): {
+	webPayload: WebGeneratedPayload;
+	mcpPayload: McpGeneratedPayload;
+	flags: RuntimeFeatureFlags;
+} {
 	const linkLabels = buildLinkLabels(loadedDocs);
 	const webGuidelines = {
-		ja: {} as Record<GuidelineSlug, WebRenderedDoc>,
-		en: {} as Record<GuidelineSlug, WebRenderedDoc>,
+		ja: {} as Record<GuidelineTopic, WebRenderedDoc>,
+		en: {} as Record<GuidelineTopic, WebRenderedDoc>,
 	};
-	const webSetup = {} as Record<SetupSlug, WebRenderedDoc>;
+	const webSetup = {} as Record<SetupTopic, WebRenderedDoc>;
 	const mcpGuidelines = {
-		ja: {} as Record<GuidelineSlug, McpRenderedDoc>,
-		en: {} as Record<GuidelineSlug, McpRenderedDoc>,
+		ja: {} as Record<GuidelineTopic, McpRenderedDoc>,
+		en: {} as Record<GuidelineTopic, McpRenderedDoc>,
 	};
-	const mcpSetup = {} as Record<SetupSlug, McpRenderedDoc>;
-
-	let needsInteractive = false;
-	let needsMermaid = false;
-	let needsScreenFlow = false;
-	let needsLenses = false;
+	const mcpSetup = {} as Record<SetupTopic, McpRenderedDoc>;
+	const flags: RuntimeFeatureFlags = {
+		needsInteractive: false,
+		needsMermaid: false,
+		needsScreenFlow: false,
+		needsLenses: false,
+	};
 
 	for (const { entry, rawJiku, spec } of loadedDocs) {
 		const html = renderEmbeddedDocumentHtml(spec, docsByKey, linkLabels);
@@ -382,13 +407,12 @@ export async function buildAllArtifacts(): Promise<BuildArtifacts> {
 			);
 		}
 
-		if (documentNeedsInteractiveBlocks(spec)) needsInteractive = true;
-		if (documentNeedsMermaid(spec)) needsMermaid = true;
-		if (documentNeedsScreenFlow(spec)) needsScreenFlow = true;
-		if (html.includes('data-doc-lenses=""')) needsLenses = true;
+		if (documentNeedsInteractiveBlocks(spec)) flags.needsInteractive = true;
+		if (documentNeedsMermaid(spec)) flags.needsMermaid = true;
+		if (documentNeedsScreenFlow(spec)) flags.needsScreenFlow = true;
+		if (html.includes('data-doc-lenses=""')) flags.needsLenses = true;
 
 		const markdown = renderSpecMarkdown(spec, { linkLabels });
-
 		const webDoc: WebRenderedDoc = {
 			specKey: spec.spec_key,
 			title: spec.title,
@@ -407,25 +431,40 @@ export async function buildAllArtifacts(): Promise<BuildArtifacts> {
 		};
 
 		if (entry.kind === "guideline") {
-			webGuidelines[entry.lang][entry.slug] = webDoc;
-			mcpGuidelines[entry.lang][entry.slug] = mcpDoc;
+			webGuidelines[entry.lang][entry.topic] = webDoc;
+			mcpGuidelines[entry.lang][entry.topic] = mcpDoc;
 		} else {
-			webSetup[entry.slug] = webDoc;
-			mcpSetup[entry.slug] = mcpDoc;
+			webSetup[entry.topic] = webDoc;
+			mcpSetup[entry.topic] = mcpDoc;
 		}
 	}
 
-	// 5. Bundle only the required browser runtime scripts from @jiku-lang/jiku
+	return {
+		webPayload: { guidelines: webGuidelines, setup: webSetup },
+		mcpPayload: { guidelines: mcpGuidelines, setup: mcpSetup },
+		flags,
+	};
+}
+
+async function bundleJikuRuntime(flags: RuntimeFeatureFlags): Promise<{
+	webJikuCss: string;
+	webJikuRuntimeJs: string;
+	runtimeModules: readonly string[];
+}> {
 	const runtimeModules: string[] = [
 		"@jiku-lang/jiku/renderer/reader-hints.js",
 		"@jiku-lang/jiku/renderer/spec-inspector.js",
-		...(needsLenses ? ["@jiku-lang/jiku/renderer/document-lenses.js"] : []),
+		...(flags.needsLenses
+			? ["@jiku-lang/jiku/renderer/document-lenses.js"]
+			: []),
 		"@jiku-lang/jiku/renderer/print.js",
-		...(needsScreenFlow ? ["@jiku-lang/jiku/renderer/screen-flow.js"] : []),
-		...(needsInteractive
+		...(flags.needsScreenFlow
+			? ["@jiku-lang/jiku/renderer/screen-flow.js"]
+			: []),
+		...(flags.needsInteractive
 			? ["@jiku-lang/jiku/renderer/interactive-blocks.js"]
 			: []),
-		...(needsMermaid ? ["@jiku-lang/jiku/renderer/diagrams.js"] : []),
+		...(flags.needsMermaid ? ["@jiku-lang/jiku/renderer/diagrams.js"] : []),
 	];
 
 	const [webJikuCss, bundledScripts] = await Promise.all([
@@ -433,16 +472,23 @@ export async function buildAllArtifacts(): Promise<BuildArtifacts> {
 		Promise.all(runtimeModules.map((mod) => bundleRuntimeScript(mod))),
 	]);
 
-	const webJikuRuntimeJs = `${bundledScripts.join(";\n")}\n`;
+	return {
+		webJikuCss,
+		webJikuRuntimeJs: `${bundledScripts.join(";\n")}\n`,
+		runtimeModules,
+	};
+}
 
-	const webPayload: WebGeneratedPayload = {
-		guidelines: webGuidelines,
-		setup: webSetup,
-	};
-	const mcpPayload: McpGeneratedPayload = {
-		guidelines: mcpGuidelines,
-		setup: mcpSetup,
-	};
+export async function buildAllArtifacts(): Promise<BuildArtifacts> {
+	await assertManifestMatchesDisk();
+	const { loadedDocs, docsByKey } = await loadAndLintDocs();
+	validateSpecReferences(loadedDocs, docsByKey);
+	const { webPayload, mcpPayload, flags } = renderDocsPayloads(
+		loadedDocs,
+		docsByKey,
+	);
+	const { webJikuCss, webJikuRuntimeJs, runtimeModules } =
+		await bundleJikuRuntime(flags);
 
 	return {
 		webDocsJson: `${JSON.stringify(webPayload, null, "\t")}\n`,
@@ -461,7 +507,7 @@ export const OUTPUT_FILES = {
 		REPO_ROOT,
 		"service/web/src/generated/jiku-runtime.txt",
 	),
-	mcpDocsJson: join(REPO_ROOT, "service/mcp/src/generated/jiku-docs.json"),
+	mcpDocsJson: join(REPO_ROOT, "service/shared/generated/jiku-docs.json"),
 } as const;
 
 async function writeOrCheckFile(

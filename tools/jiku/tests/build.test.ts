@@ -53,12 +53,12 @@ describe("tools/jiku pre-render pipeline", () => {
 		for (const entry of DOC_MANIFEST) {
 			const webDoc =
 				entry.kind === "guideline"
-					? webPayload.guidelines[entry.lang][entry.slug]
-					: webPayload.setup[entry.slug];
+					? webPayload.guidelines[entry.lang][entry.topic]
+					: webPayload.setup[entry.topic];
 			const mcpDoc =
 				entry.kind === "guideline"
-					? mcpPayload.guidelines[entry.lang][entry.slug]
-					: mcpPayload.setup[entry.slug];
+					? mcpPayload.guidelines[entry.lang][entry.topic]
+					: mcpPayload.setup[entry.topic];
 
 			expect(webDoc.specKey).toBe(entry.specKey);
 			expect(webDoc.sourcePath).toBe(entry.sourcePath);
@@ -107,7 +107,7 @@ describe("tools/jiku pre-render pipeline", () => {
 					entry: {
 						kind: "guideline" as const,
 						specKey: "DOC-A",
-						slug: "workflow" as const,
+						topic: "workflow" as const,
 						category: "playbook" as const,
 						lang: "ja" as const,
 						sourcePath: "docs/ja/playbook/workflow.jiku",
@@ -122,7 +122,7 @@ describe("tools/jiku pre-render pipeline", () => {
 					entry: {
 						kind: "guideline" as const,
 						specKey: "DOC-B",
-						slug: "review" as const,
+						topic: "review" as const,
 						category: "code" as const,
 						lang: "ja" as const,
 						sourcePath: "docs/ja/code/review.jiku",

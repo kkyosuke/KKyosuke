@@ -1,4 +1,4 @@
-import { escapeHtml } from "../../lib/html";
+import { escapeHtml } from "../lib/html";
 
 export const HERO_WORDMARK = "kkyosuke";
 
@@ -271,7 +271,7 @@ function buildSpotlightCharUpdater(): string {
 			}`;
 }
 
-function buildSpotlightLifecycle(): string {
+function buildSpotlightStateHelpers(): string {
 	return `
 			var state = {
 				themeKey: readThemeKey(),
@@ -332,8 +332,11 @@ function buildSpotlightLifecycle(): string {
 					state.pointer.targetX = initialX;
 					state.pointer.targetY = initialY;
 				}
-			}
+			}`;
+}
 
+function buildSpotlightRenderLoop(): string {
+	return `
 			function renderFrame(now) {
 				state.rafId = 0;
 				if (!state.isHeroVisible || document.hidden) return;
@@ -389,8 +392,11 @@ function buildSpotlightLifecycle(): string {
 				if (!state.rafId && state.isHeroVisible && !document.hidden) {
 					state.rafId = requestAnimationFrame(renderFrame);
 				}
-			}
+			}`;
+}
 
+function buildSpotlightEventBindings(): string {
+	return `
 			function updatePointerFromEvent(e) {
 				var rect = heroEl.getBoundingClientRect();
 				state.pointer.inside = true;
@@ -495,7 +501,9 @@ ${buildSpotlightColorHelpers()}
 			}
 ${buildSpotlightCanvasRenderers()}
 ${buildSpotlightCharUpdater()}
-${buildSpotlightLifecycle()}
+${buildSpotlightStateHelpers()}
+${buildSpotlightRenderLoop()}
+${buildSpotlightEventBindings()}
 		})();
 	</script>`;
 }
