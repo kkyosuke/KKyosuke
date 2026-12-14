@@ -97,6 +97,27 @@ function renderNavLinks(
 	}).join("\n");
 }
 
+function renderBranchPopoverHtml(): string {
+	return `
+			<div id="branch-popover" class="branch-popover" role="dialog" aria-label="Git repository status" hidden>
+				<div class="branch-pop-head">
+					<span>On branch main</span>
+					<span id="branch-pop-scheme">graphite-dark</span>
+				</div>
+				<div class="branch-pop-meta">
+					<span>nothing to commit, working tree clean</span>
+					<span>status: ● open_for_work · Tokyo</span>
+					<span id="branch-pop-sound">sound: OFF (:sound)</span>
+				</div>
+				<div class="branch-pop-actions">
+					<button type="button" class="branch-pop-btn" data-playful-action="arcade">:arcade 🕹️</button>
+					<button type="button" class="branch-pop-btn" data-playful-action="usagi">:usagi 🐇</button>
+					<button type="button" class="branch-pop-btn" data-playful-action="colorscheme">:cs ◐</button>
+					<button type="button" class="branch-pop-btn" data-playful-action="sound">:sound ♫</button>
+				</div>
+			</div>`;
+}
+
 function renderSiteHeader(options: {
 	activeNav: ActiveNavSection;
 	modeLabel: string;
@@ -110,11 +131,22 @@ function renderSiteHeader(options: {
 	return `
 	<header class="site-header">
 		<div class="container header-inner">
-			<a href="/" class="brand" id="nav-brand">
-				<span class="mode-badge" id="status-mode">${escapeHtml(modeLabel)}</span>
-				<span class="brand-file">${escapeHtml(bufferName)}</span>
-				<span class="brand-branch">main</span>
-			</a>
+			<div class="brand-wrap">
+				<a href="/" class="brand" id="nav-brand">
+					<span class="mode-badge" id="status-mode">${escapeHtml(modeLabel)}</span>
+					<span class="brand-file">${escapeHtml(bufferName)}</span>
+				</a>
+				<button
+					type="button"
+					class="brand-branch"
+					id="branch-btn"
+					aria-haspopup="dialog"
+					aria-expanded="false"
+					aria-controls="branch-popover"
+					title="git status &amp; playful shortcuts"
+				>main</button>
+				${renderBranchPopoverHtml()}
+			</div>
 
 			<nav aria-label="Primary">
 				<ul class="nav-links">
@@ -147,7 +179,7 @@ function renderSiteHeader(options: {
 					class="theme-btn"
 					id="theme-toggle"
 					aria-label="Toggle color theme"
-					title="Toggle dark / light theme (shortcut: t)"
+					title="Toggle dark / light (t) · Shift+Click to cycle 5 Neovim colorschemes (:cs)"
 				>◐</button>
 
 				<button

@@ -7,6 +7,15 @@ export function renderBilingual(text: LocalizedText, tag = "span"): string {
 	return `<${tag} data-i18n="ja">${escapeHtml(text.ja)}</${tag}><${tag} data-i18n="en">${escapeHtml(text.en)}</${tag}>`;
 }
 
+export function renderBilingualLines(lines: {
+	ja: readonly string[];
+	en: readonly string[];
+}): string {
+	const jaHtml = lines.ja.map((line) => escapeHtml(line)).join("<br />");
+	const enHtml = lines.en.map((line) => escapeHtml(line)).join("<br />");
+	return `<span data-i18n="ja">${jaHtml}</span><span data-i18n="en">${enHtml}</span>`;
+}
+
 export function renderTagRow(
 	tags: readonly string[],
 	extraClassName?: string,
@@ -66,8 +75,9 @@ export function renderGuidelineCards(
 		.map((guideline) => {
 			const featuredSuffix =
 				guideline.category === "playbook" ? " doc-card-featured" : "";
+			const groupKey = guideline.category === "playbook" ? "playbook" : "rules";
 			return `
-			<a class="doc-card${featuredSuffix}" href="/docs/${lang}/${escapeHtml(guideline.topic)}" data-doc-slug="${escapeHtml(guideline.topic)}">
+			<a class="doc-card${featuredSuffix}" href="/docs/${lang}/${escapeHtml(guideline.topic)}" data-doc-slug="${escapeHtml(guideline.topic)}" data-doc-category="${groupKey}">
 				<span class="doc-card-path">
 					<span data-i18n="ja">${escapeHtml(guideline.sourcePath.ja)}</span>
 					<span data-i18n="en">${escapeHtml(guideline.sourcePath.en)}</span>

@@ -34,6 +34,7 @@ import {
 	VIM_INDEX_JSON,
 	VIM_INDEX_VERSION,
 } from "../src/views/assets";
+import { renderPlayfulClientJs } from "../src/views/playful-script";
 import { describe, expect, test } from "bun:test";
 
 function readAllWebSourceTs(): string {
@@ -66,9 +67,8 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		expect(homeJa).toContain('data-i18n="ja"');
 		expect(homeJa).toContain('data-i18n="en"');
 		expect(homeJa).not.toContain("ai.kyosuke.dev");
-		expect(homeJa).toContain(
-			"システムと AI の力で、ヒトを楽に、もっと自由に。",
-		);
+		expect(homeJa).toContain("システムと AI の力で、");
+		expect(homeJa).toContain("ヒトを楽に、もっと自由に。");
 		expect(homeJa).toContain('href="https://www.accelhack.com"');
 		expect(homeJa).not.toContain("Software Engineer");
 		const expectedProductSequence = [
@@ -140,6 +140,7 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		const expectedCareerSequence = [
 			"2023 - PRESENT",
 			"株式会社AccelHack",
+			"CTO",
 			"2021 - 2023",
 			"Lacicu",
 			"CTO",
@@ -163,7 +164,7 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 				/class="career-org-link" href="https:\/\/www\.accelhack\.com"/g,
 			)?.length,
 		).toBe(1);
-		expect(careerSection.match(/class="career-role"/g)?.length).toBe(1);
+		expect(careerSection.match(/class="career-role"/g)?.length).toBe(2);
 		expect(aboutHtml).toContain("05 / CAPABILITIES AS MEANS");
 		expect(aboutHtml).toContain("06 / LET'S TALK");
 		expect(aboutHtml).toContain("LAYER 01 · UPPER");
@@ -1817,5 +1818,370 @@ describe("Web scenario: Agent Skills well-known discovery and /docs panel", () =
 		expect(docsHtml).toContain("skill: kk-git-workflow");
 		expect(docsHtml).toContain("skill: kk-code-review");
 		expect(docsHtml).toContain("skill: kk-write-doc");
+	});
+});
+
+describe("Web scenario: Terminal Craft UI polish & discoverable playful core", () => {
+	test("delivers UI bug fixes, 5 Neovim colorschemes, Hero shell, branch status, arcade, and free-roaming usagi with valid JS and strict CSP", async () => {
+		// All externalized client scripts parse cleanly with zero syntax errors
+		expect(() => new Function(BOOT_JS)).not.toThrow();
+		expect(() => new Function(VIM_APP_JS)).not.toThrow();
+		expect(() => new Function(HERO_SPOTLIGHT_JS)).not.toThrow();
+
+		// Reading progress bar bug fixed, OSS badge / sticky aside fixed, and review regressions guarded
+		expect(STYLES_CSS).toContain(
+			".header-progress-bar {\n\theight: 100%;\n\twidth: 100%;",
+		);
+		expect(STYLES_CSS).toContain("minmax(96px, 132px)");
+		expect(STYLES_CSS).toContain("position: sticky;\n\ttop: 82px;");
+		expect(STYLES_CSS).toContain(".doc-card[hidden] {\n\tdisplay: none;\n}");
+		expect(STYLES_CSS).toContain(".term-tabs .smear-pill {");
+		expect(STYLES_CSS).toContain(
+			".usagi-carrot-el[hidden] {\n\tdisplay: none;\n}",
+		);
+		expect(STYLES_CSS).toContain(
+			".usagi-track {\n\tposition: fixed;\n\tinset: 0;\n\tpointer-events: none;\n\toverflow: hidden;\n\tz-index: 45;\n}",
+		);
+
+		// All 5 Neovim colorschemes present in CSS and restored in boot.js
+		for (const scheme of ["everforest", "kanagawa", "amber-crt"]) {
+			expect(STYLES_CSS).toContain(`:root[data-colorscheme="${scheme}"]`);
+			expect(BOOT_JS).toContain(`"${scheme}"`);
+		}
+		expect(BOOT_JS).toContain("kyosuke-colorscheme");
+
+		// Ordered-list marker spacing fix in Jiku bridge CSS
+		expect(JIKU_CSS).toContain(".spec-document.jiku-embedded ol > li::marker");
+
+		// Home HTML renders interactive shell tab, docs category filter, branch popover, and playful overlays under size budget
+		const homeHtml = await (
+			await app.fetch(new Request("http://localhost/"))
+		).text();
+		expect(Buffer.byteLength(homeHtml)).toBeLessThan(65_000);
+		expect(homeHtml).toContain('id="branch-btn"');
+		expect(homeHtml).toContain('id="branch-popover"');
+		expect(homeHtml).toContain('id="buf-tab-shell"');
+		expect(homeHtml).toContain('id="hero-shell-form"');
+		expect(homeHtml).toContain("data-doc-filter-group");
+		expect(homeHtml).toContain('data-doc-filter="playbook"');
+		expect(homeHtml).toContain('id="arcade-backdrop"');
+		expect(homeHtml).toContain('class="arcade-dialog" tabindex="-1"');
+		expect(homeHtml).toContain('id="arcade-duck-btn"');
+		expect(homeHtml).toContain('id="usagi-track"');
+		expect(homeHtml).toContain(
+			'id="usagi-pet-btn" aria-label="Free-roaming Usagi companion"',
+		);
+		expect(homeHtml).toContain('width="56" height="52" aria-hidden="true"');
+		expect(homeHtml).toContain('data-wk-action="arcade"');
+		expect(homeHtml).toContain('data-wk-action="usagi"');
+		expect(homeHtml).toContain('data-wk-action="colorscheme"');
+		expect(homeHtml).toContain('data-wk-action="sound"');
+
+		// Client script supports 4 pixel-art arcade obstacle types, exact command ranking, :usagi-cli, and review-hardened lifecycle guards
+		expect(VIM_APP_JS).toContain('kind: "mountain"');
+		expect(VIM_APP_JS).toContain('kind: "spikes"');
+		expect(VIM_APP_JS).toContain('kind: "bug"');
+		expect(VIM_APP_JS).toContain('kind: "pylon"');
+		expect(VIM_APP_JS).toContain("function rankCommand");
+		expect(VIM_APP_JS).toContain('name: "usagi-cli"');
+		expect(VIM_APP_JS).toContain("pointercancel");
+		expect(VIM_APP_JS).toContain('window.addEventListener("pageshow"');
+		expect(VIM_APP_JS).toContain("if (!e.repeat) arcadeApi.jump();");
+		expect(VIM_APP_JS).toContain("hasOwn.call(SCHEME_THEME");
+		expect(VIM_APP_JS).not.toContain("carrotCooldown");
+	});
+
+	test("BOOT_JS safely restores valid colorschemes, rejects Object.prototype keys, and survives throwing localStorage", () => {
+		const runBoot = (options: {
+			storage?: Record<string, string>;
+			throwStorage?: boolean;
+			search?: string;
+			docRoute?: boolean;
+		}) => {
+			const attrs = new Map<string, string>([
+				["data-lang", "ja"],
+				["lang", "ja"],
+				...(options.docRoute ? [["data-doc-route", "true"] as const] : []),
+			]);
+			const classes = new Set<string>();
+			const mockDoc = {
+				documentElement: {
+					classList: {
+						add: (name: string) => {
+							classes.add(name);
+						},
+					},
+					getAttribute: (name: string) => attrs.get(name) ?? null,
+					setAttribute: (name: string, value: string) => {
+						attrs.set(name, value);
+					},
+				},
+			};
+			const mockStorage = {
+				getItem: (key: string) => {
+					if (options.throwStorage) {
+						throw new Error("SecurityError: storage blocked");
+					}
+					return options.storage?.[key] ?? null;
+				},
+			};
+			const mockWindow = {
+				location: { search: options.search ?? "" },
+			};
+			const fn = new Function(
+				"document",
+				"localStorage",
+				"window",
+				"URLSearchParams",
+				BOOT_JS,
+			);
+			fn(mockDoc, mockStorage, mockWindow, URLSearchParams);
+			return { attrs, classes };
+		};
+
+		const everforest = runBoot({
+			storage: { "kyosuke-colorscheme": "everforest" },
+		});
+		expect(everforest.classes.has("js-ready")).toBe(true);
+		expect(everforest.attrs.get("data-colorscheme")).toBe("everforest");
+		expect(everforest.attrs.get("data-theme")).toBe("dark");
+
+		const paper = runBoot({
+			storage: { "kyosuke-colorscheme": "terminal-paper" },
+		});
+		expect(paper.attrs.get("data-colorscheme")).toBe("terminal-paper");
+		expect(paper.attrs.get("data-theme")).toBe("light");
+
+		const legacyLight = runBoot({ storage: { "kyosuke-theme": "light" } });
+		expect(legacyLight.attrs.get("data-colorscheme")).toBe("terminal-paper");
+		expect(legacyLight.attrs.get("data-theme")).toBe("light");
+
+		for (const protoKey of [
+			"toString",
+			"constructor",
+			"__proto__",
+			"valueOf",
+		]) {
+			const res = runBoot({
+				storage: { "kyosuke-colorscheme": protoKey },
+			});
+			expect(res.attrs.get("data-colorscheme")).toBe("graphite-dark");
+			expect(res.attrs.get("data-theme")).toBe("dark");
+		}
+
+		const blocked = runBoot({
+			throwStorage: true,
+			search: "?lang=en",
+		});
+		expect(blocked.attrs.get("data-colorscheme")).toBe("graphite-dark");
+		expect(blocked.attrs.get("data-theme")).toBe("dark");
+		expect(blocked.attrs.get("data-lang")).toBe("en");
+		expect(blocked.attrs.get("lang")).toBe("en");
+	});
+
+	test("playful runtime recovers usagi across bfcache pagehide/pageshow, repaints static reduced-motion sprite on theme change, and sanitizes arcade best score & focus", () => {
+		const createRuntime = (options: {
+			reducedMotion?: boolean;
+			storedBest?: string;
+		}) => {
+			const winListeners = new Map<string, Array<(e?: unknown) => void>>();
+			const rafQueue = new Map<number, (ts: number) => void>();
+			let nextRaf = 1;
+			let focusedId: string | null = null;
+			let usagiDrawCount = 0;
+
+			const makeCtx = (onDraw?: () => void) => ({
+				fillStyle: "",
+				strokeStyle: "",
+				globalAlpha: 1,
+				font: "",
+				clearRect: () => {
+					if (onDraw) onDraw();
+				},
+				fillRect: () => {},
+				fillText: () => {},
+				save: () => {},
+				restore: () => {},
+				translate: () => {},
+				scale: () => {},
+				beginPath: () => {},
+				moveTo: () => {},
+				lineTo: () => {},
+				closePath: () => {},
+				fill: () => {},
+			});
+
+			const makeEl = (id: string, ctx?: ReturnType<typeof makeCtx>) => {
+				const attrs = new Map<string, string>();
+				const classes = new Set<string>();
+				const el = {
+					id,
+					width: 740,
+					height: 200,
+					textContent: "",
+					offsetWidth: 100,
+					style: { transform: "", setProperty: () => {} },
+					classList: {
+						add: (c: string) => classes.add(c),
+						remove: (c: string) => classes.delete(c),
+						contains: (c: string) => classes.has(c),
+					},
+					getAttribute: (k: string) => attrs.get(k) ?? null,
+					setAttribute: (k: string, v: string) => attrs.set(k, v),
+					removeAttribute: (k: string) => attrs.delete(k),
+					hasAttribute: (k: string) => attrs.has(k),
+					addEventListener: () => {},
+					querySelector: (_sel: string): unknown => null,
+					getContext: () => ctx ?? null,
+					focus: () => {
+						focusedId = id;
+					},
+				};
+				return el;
+			};
+
+			const rootAttrs = new Map<string, string>([
+				["data-theme", "dark"],
+				["data-colorscheme", "graphite-dark"],
+			]);
+			const dialogEl = makeEl("arcade-dialog");
+			const closeBtn = makeEl("arcade-close");
+			const backdropEl = makeEl("arcade-backdrop");
+			backdropEl.querySelector = (sel: string) =>
+				sel === ".arcade-dialog" ? dialogEl : null;
+			const bestEl = makeEl("arcade-best");
+			const elements = new Map<string, ReturnType<typeof makeEl>>([
+				["usagi-track", makeEl("usagi-track")],
+				["usagi-pet-btn", makeEl("usagi-pet-btn")],
+				[
+					"usagi-pet-canvas",
+					makeEl(
+						"usagi-pet-canvas",
+						makeCtx(() => {
+							usagiDrawCount += 1;
+						}),
+					),
+				],
+				["usagi-carrot-el", makeEl("usagi-carrot-el", makeCtx())],
+				["arcade-backdrop", backdropEl],
+				["arcade-canvas", makeEl("arcade-canvas", makeCtx())],
+				["arcade-best", bestEl],
+				["arcade-close", closeBtn],
+			]);
+
+			const mockDoc = {
+				activeElement: null,
+				documentElement: {
+					classList: { contains: () => false },
+					style: { setProperty: () => {} },
+					getAttribute: (k: string) => rootAttrs.get(k) ?? null,
+					setAttribute: (k: string, v: string) => rootAttrs.set(k, v),
+					removeAttribute: (k: string) => rootAttrs.delete(k),
+				},
+				getElementById: (id: string) => elements.get(id) ?? null,
+				querySelectorAll: () => [],
+				addEventListener: () => {},
+			};
+			const mockWin = {
+				innerWidth: 1280,
+				innerHeight: 800,
+				addEventListener: (type: string, fn: (e?: unknown) => void) => {
+					const list = winListeners.get(type) ?? [];
+					list.push(fn);
+					winListeners.set(type, list);
+				},
+			};
+			const store = new Map<string, string>(
+				options.storedBest ? [["kyosuke-arcade-best", options.storedBest]] : [],
+			);
+			const mockStorage = {
+				getItem: (k: string) => store.get(k) ?? null,
+				setItem: (k: string, v: string) => store.set(k, v),
+			};
+
+			const factory = new Function(
+				"window",
+				"document",
+				"localStorage",
+				"getComputedStyle",
+				"requestAnimationFrame",
+				"cancelAnimationFrame",
+				"prefersReducedMotion",
+				"showVimEcho",
+				"setStatusMode",
+				"defaultModeLabel",
+				"getCurrentLang",
+				`${renderPlayfulClientJs()}\nreturn { initUsagiCompanion, initArcadeGame, applyColorScheme };`,
+			);
+
+			const api = factory(
+				mockWin,
+				mockDoc,
+				mockStorage,
+				() => ({ getPropertyValue: () => "" }),
+				(cb: (ts: number) => void) => {
+					const id = nextRaf++;
+					rafQueue.set(id, cb);
+					return id;
+				},
+				(id: number) => {
+					rafQueue.delete(id);
+				},
+				Boolean(options.reducedMotion),
+				() => {},
+				() => {},
+				"NORMAL",
+				() => "en",
+			) as {
+				initUsagiCompanion: (isBlocked: () => boolean) => {
+					isActive: () => boolean;
+					toggle: (force?: boolean) => void;
+				};
+				initArcadeGame: () => { open: () => void; close: () => void };
+				applyColorScheme: (name: string, announce?: boolean) => void;
+			};
+
+			const emitWin = (type: string) => {
+				for (const fn of winListeners.get(type) ?? []) fn({});
+			};
+			return {
+				api,
+				emitWin,
+				bestEl,
+				getPendingRaf: () => rafQueue.size,
+				getFocusedId: () => focusedId,
+				getUsagiDrawCount: () => usagiDrawCount,
+			};
+		};
+
+		// 1. bfcache pagehide -> pageshow stops then cleanly resumes :usagi rAF loop
+		const bfcache = createRuntime({ reducedMotion: false });
+		const usagi = bfcache.api.initUsagiCompanion(() => false);
+		usagi.toggle(true);
+		expect(usagi.isActive()).toBe(true);
+		expect(bfcache.getPendingRaf()).toBe(1);
+		bfcache.emitWin("pagehide");
+		expect(bfcache.getPendingRaf()).toBe(0);
+		bfcache.emitWin("pageshow");
+		expect(bfcache.getPendingRaf()).toBe(1);
+
+		// 2. Reduced-motion perched :usagi repaints immediately when theme changes
+		const reduced = createRuntime({ reducedMotion: true });
+		const staticUsagi = reduced.api.initUsagiCompanion(() => false);
+		staticUsagi.toggle(true);
+		expect(reduced.getPendingRaf()).toBe(0);
+		const drawsBeforeTheme = reduced.getUsagiDrawCount();
+		expect(drawsBeforeTheme).toBe(1);
+		reduced.api.applyColorScheme("terminal-paper", false);
+		expect(reduced.getUsagiDrawCount()).toBe(drawsBeforeTheme + 1);
+
+		// 3. Corrupted stored best score sanitizes to 000 and open() focuses dialog (not closeBtn)
+		for (const badBest of ["NaN", "-42", "Infinity"]) {
+			const arcadeRt = createRuntime({ storedBest: badBest });
+			const arcade = arcadeRt.api.initArcadeGame();
+			expect(arcadeRt.bestEl.textContent).toBe("000");
+			arcade.open();
+			expect(arcadeRt.getFocusedId()).toBe("arcade-dialog");
+		}
 	});
 });

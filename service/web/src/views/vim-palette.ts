@@ -327,6 +327,13 @@ function renderWhichKeyHtml(): string {
 				<button type="button" class="vim-whichkey-item" data-wk-action="zen"><span class="vim-wk-key vim-wk-green">:zen</span><span class="vim-wk-desc"><span data-i18n="ja">Zen 集中モード切替</span><span data-i18n="en">Toggle Zen reading mode</span></span></button>
 				<button type="button" class="vim-whichkey-item" data-wk-action="blame"><span class="vim-wk-key vim-wk-cyan">:blame</span><span class="vim-wk-desc"><span data-i18n="ja">インライン git blame 注釈</span><span data-i18n="en">Toggle inline git blame</span></span></button>
 			</div>
+			<div class="vim-whichkey-col">
+				<div class="vim-whichkey-group vim-whichkey-group-amber">Playful Toys</div>
+				<button type="button" class="vim-whichkey-item" data-wk-action="arcade"><span class="vim-wk-key vim-wk-amber">:arcade</span><span class="vim-wk-desc"><span data-i18n="ja">USAGI RUN ミニゲーム 🕹️</span><span data-i18n="en">USAGI RUN mini-game 🕹️</span></span></button>
+				<button type="button" class="vim-whichkey-item" data-wk-action="usagi"><span class="vim-wk-key vim-wk-green">:usagi</span><span class="vim-wk-desc"><span data-i18n="ja">画面を走るうさぎ 🐇</span><span data-i18n="en">Free-roaming usagi 🐇</span></span></button>
+				<button type="button" class="vim-whichkey-item" data-wk-action="colorscheme"><span class="vim-wk-key vim-wk-cyan">:cs</span><span class="vim-wk-desc"><span data-i18n="ja">Neovim 配色 5種切替</span><span data-i18n="en">Cycle 5 colorschemes</span></span></button>
+				<button type="button" class="vim-whichkey-item" data-wk-action="sound"><span class="vim-wk-key vim-wk-green">:sound</span><span class="vim-wk-desc" id="wk-sound-label"><span data-i18n="ja">打鍵サウンド: OFF ♫</span><span data-i18n="en">Key sound: OFF ♫</span></span></button>
+			</div>
 		</div>
 	</div>`;
 }
@@ -347,10 +354,49 @@ function renderFlashLayerHtml(): string {
 	</div>`;
 }
 
+function renderPlayfulOverlaysHtml(): string {
+	return `
+	<div id="usagi-track" class="usagi-track" hidden>
+		<canvas id="usagi-carrot-el" class="usagi-carrot-el" width="18" height="20" aria-hidden="true" hidden></canvas>
+		<button type="button" class="usagi-pet-btn" id="usagi-pet-btn" aria-label="Free-roaming Usagi companion" title="Click to pet · Drag to toss · Shift+Click to drop a carrot (:usagi to dismiss)">
+			<canvas id="usagi-pet-canvas" class="usagi-pet-canvas" width="56" height="52" aria-hidden="true"></canvas>
+		</button>
+	</div>
+
+	<div id="arcade-backdrop" class="arcade-backdrop" role="dialog" aria-modal="true" aria-label="Gutara Arcade Usagi Run" hidden>
+		<div class="arcade-dialog" tabindex="-1">
+			<div class="arcade-bar">
+				<span class="arcade-title">🕹️ GUTARA ARCADE · USAGI RUN</span>
+				<div class="arcade-stats">
+					<span>SCORE <strong id="arcade-score">000</strong></span>
+					<span>CARROTS <strong id="arcade-carrots" class="arcade-stat-amber">00</strong></span>
+					<span>BEST <strong id="arcade-best" class="arcade-stat-cyan">000</strong></span>
+					<button type="button" id="arcade-close" class="vim-palette-close" aria-label="Close arcade">Esc</button>
+				</div>
+			</div>
+			<div class="arcade-canvas-wrap">
+				<canvas id="arcade-canvas" class="arcade-canvas" width="740" height="200"></canvas>
+			</div>
+			<div class="arcade-foot">
+				<span id="arcade-msg">
+					<span data-i18n="ja">Space/↑: ジャンプ(2段) · ↓: しゃがみ/急降下 · ⛰️とげ/👾バグ弾を回避！</span>
+					<span data-i18n="en">Space/↑: Double-jump · ↓: Duck/Fast-fall · Dodge peaks, spikes &amp; bug shots!</span>
+				</span>
+				<div class="arcade-foot-actions">
+					<button type="button" id="arcade-sound-btn" class="shell-chip">♫ sound: OFF</button>
+					<button type="button" id="arcade-duck-btn" class="shell-chip">DUCK (↓)</button>
+					<button type="button" id="arcade-jump-btn" class="btn btn-primary arcade-jump-btn">JUMP (Space)</button>
+				</div>
+			</div>
+		</div>
+	</div>`;
+}
+
 /**
  * Render the hidden Noice `:` command bar, Telescope fuzzy finder & Live Grep modal,
  * in-page `/` search bar, Option A `which-key.nvim` dialog, `flash.nvim` jump layer,
- * bottom-left Vim echo statusline toast, `showcmd` HUD, Zen exit button, and lazy JSON index URL.
+ * discoverable `:arcade` / `:usagi` overlays, bottom-left Vim echo statusline toast,
+ * `showcmd` HUD, Zen exit button, and lazy JSON index URL.
  */
 export function renderVimPaletteHtml(indexHref: string): string {
 	return `
@@ -368,6 +414,7 @@ export function renderVimPaletteHtml(indexHref: string): string {
 	${renderInPageSearchHtml()}
 	${renderWhichKeyHtml()}
 	${renderFlashLayerHtml()}
+	${renderPlayfulOverlaysHtml()}
 
 	<div
 		id="vim-palette-backdrop"
@@ -392,7 +439,7 @@ export function renderVimPaletteHtml(indexHref: string): string {
 						autocorrect="off"
 						autocapitalize="off"
 						spellcheck="false"
-						placeholder="work, products, theme, zen, blame..."
+						placeholder="arcade, usagi, colorscheme, sound, work, zen, blame..."
 						aria-label="Command or search query"
 					/>
 				</div>
