@@ -10,6 +10,7 @@ import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
 import { CONTACT_FORM_JS_HREF } from "./assets";
 import {
 	renderBilingual,
+	renderBilingualLines,
 	renderContactCards,
 	renderPrincipleCard,
 	renderTagRow,
@@ -17,16 +18,6 @@ import {
 import { renderContactForm, renderContactFormScript } from "./contact-form";
 import { renderLayout } from "./layout";
 import { buildBilingualAlternates, buildPersonJsonLd } from "./seo-schemas";
-
-function renderHeroHeadlineLines(): string {
-	const jaHtml = PROFILE.heroHeadlineLines.ja
-		.map((line) => escapeHtml(line))
-		.join("<br />");
-	const enHtml = PROFILE.heroHeadlineLines.en
-		.map((line) => escapeHtml(line))
-		.join("<br />");
-	return `<span data-i18n="ja">${jaHtml}</span><span data-i18n="en">${enHtml}</span>`;
-}
 
 function renderIdentityCard(): string {
 	const valuesHtml = PROFILE.valuesProvided
@@ -161,7 +152,7 @@ function renderAboutHeroAndPhilosophySections(): string {
 		<section class="page-hero about-hero" data-blame="kkyosuke · kyosuke/about.md · Mission &amp; Stances">
 			<div class="container">
 				<p class="eyebrow-label">ABOUT — KYOSUKE (${escapeHtml(PROFILE.handle)})</p>
-				<h1 class="page-title about-hero-title">${renderHeroHeadlineLines()}</h1>
+				<h1 class="page-title about-hero-title">${renderBilingualLines(PROFILE.heroHeadlineLines)}</h1>
 				<p class="page-lead about-hero-lead">${renderBilingual(PROFILE.heroLead)}</p>
 				<div class="hero-actions">
 					<a href="/work" class="btn btn-primary">

@@ -102,9 +102,10 @@ export function renderHeroWordmark(): string {
 
 function buildSpotlightColorHelpers(): string {
 	return `
+			var hasOwn = Object.prototype.hasOwnProperty;
 			function readThemeKey() {
 				var cs = document.documentElement.getAttribute("data-colorscheme");
-				if (cs && PALETTES[cs]) return cs;
+				if (cs && hasOwn.call(PALETTES, cs)) return cs;
 				return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
 			}
 
@@ -310,7 +311,23 @@ function buildSpotlightStateHelpers(): string {
 				rafId: 0
 			};
 
+			var charTimers = [];
+			function clearCharTimers(idx) {
+				var entry = charTimers[idx];
+				if (!entry) return;
+				if (entry.bounceTimer) clearTimeout(entry.bounceTimer);
+				if (entry.scrambleIv) clearInterval(entry.scrambleIv);
+				charTimers[idx] = null;
+			}
+			function clearAllCharTimers() {
+				for (var ti = 0; ti < charSpans.length; ti++) {
+					clearCharTimers(ti);
+					charSpans[ti].classList.remove("is-bouncing");
+				}
+			}
+
 			function triggerDecode() {
+				clearAllCharTimers();
 				state.decodeStart = performance.now();
 				state.decodeActive = true;
 				state.charLocked = [];
@@ -509,21 +526,6 @@ function buildSpotlightCharInteractions(): string {
 						var heroRect = heroEl.getBoundingClientRect();
 						var cr = span.getBoundingClientRect();
 						spawnRipple(cr.left - heroRect.left + cr.width * 0.5, cr.top - heroRect.top + cr.height * 0.5);
-						span.classList.remove("is-bouncing");
-						void span.offsetWidth;
-						span.classList.add("is-bouncing");
-						setTimeout(function () { span.classList.remove("is-bouncing"); }, 500);
-						var step = 0;
-						var orig = span.getAttribute("data-char") || targetWord.charAt(idx);
-						var scIv = setInterval(function () {
-							step += 1;
-							if (step >= 5) {
-								clearInterval(scIv);
-								span.textContent = orig;
-							} else {
-								span.textContent = CONFIG.scrambleGlyphs.charAt((step * 3 + idx) % CONFIG.scrambleGlyphs.length);
-							}
-						}, 38);
 						comboCount += 1;
 						clearTimeout(comboTimer);
 						comboTimer = setTimeout(function () { comboCount = 0; }, 1600);
@@ -531,7 +533,30 @@ function buildSpotlightCharInteractions(): string {
 						if (comboCount >= 5) {
 							comboCount = 0;
 							triggerDecode();
+							scheduleLoop();
+							return;
 						}
+						clearCharTimers(idx);
+						span.classList.remove("is-bouncing");
+						void span.offsetWidth;
+						span.classList.add("is-bouncing");
+						var step = 0;
+						var orig = span.getAttribute("data-char") || targetWord.charAt(idx);
+						var bounceTimer = setTimeout(function () {
+							span.classList.remove("is-bouncing");
+							if (charTimers[idx]) charTimers[idx].bounceTimer = null;
+						}, 500);
+						var scIv = setInterval(function () {
+							step += 1;
+							if (step >= 5) {
+								clearInterval(scIv);
+								if (charTimers[idx]) charTimers[idx].scrambleIv = null;
+								span.textContent = orig;
+							} else {
+								span.textContent = CONFIG.scrambleGlyphs.charAt((step * 3 + idx) % CONFIG.scrambleGlyphs.length);
+							}
+						}, 38);
+						charTimers[idx] = { bounceTimer: bounceTimer, scrambleIv: scIv };
 						scheduleLoop();
 					});
 				})(charSpans[ci], ci);

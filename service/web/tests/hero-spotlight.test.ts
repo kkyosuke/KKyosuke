@@ -328,6 +328,11 @@ function runSpotlightHarness(options: HarnessOptions = {}) {
 		for (const cb of mutationCallbacks) cb();
 	}
 
+	function setColorScheme(scheme: string): void {
+		documentElement.setAttribute("data-colorscheme", scheme);
+		for (const cb of mutationCallbacks) cb();
+	}
+
 	function setHeroIntersecting(isIntersecting: boolean): void {
 		for (const cb of intersectionCallbacks) {
 			cb([{ isIntersecting }]);
@@ -349,6 +354,7 @@ function runSpotlightHarness(options: HarnessOptions = {}) {
 		replayBtn,
 		stepFrame,
 		setTheme,
+		setColorScheme,
 		setHeroIntersecting,
 		setDocumentHidden,
 		getPendingRafCount: () => rafQueue.size,
@@ -541,5 +547,38 @@ describe("Hero Syntax Spotlight markup, styles, and runtime behavior", () => {
 		expect(css).toContain(".spotlight-char");
 		expect(css).toContain(".hero-telemetry");
 		expect(css).toContain(".sr-only");
+	});
+
+	test("handles per-letter click bounce, rapid overlapping clicks, 5x combo decode, and rejects prototype colorscheme names", () => {
+		const harness = runSpotlightHarness();
+		// Complete initial decode
+		harness.stepFrame(1200);
+		const firstChar = harness.charSpans[0];
+		expect(firstChar).toBeDefined();
+		if (!firstChar) return;
+
+		// Rapid clicks on the same letter must not throw and must toggle bounce class
+		firstChar.dispatch("click", { stopPropagation: () => {} });
+		expect(firstChar.classList.contains("is-bouncing")).toBe(true);
+		firstChar.dispatch("click", { stopPropagation: () => {} });
+		firstChar.dispatch("click", { stopPropagation: () => {} });
+		firstChar.dispatch("click", { stopPropagation: () => {} });
+		// 5th click triggers full decode cleanly without racing
+		firstChar.dispatch("click", { stopPropagation: () => {} });
+		expect(firstChar.classList.contains("is-bouncing")).toBe(false);
+		expect(firstChar.classList.contains("is-scrambling")).toBe(true);
+		harness.stepFrame(1200);
+		expect(harness.charSpans.map((span) => span.textContent).join("")).toBe(
+			HERO_WORDMARK,
+		);
+
+		// Valid extra colorscheme and malicious Object.prototype key both render safely without throwing
+		harness.setColorScheme("everforest");
+		harness.stepFrame(32);
+		expect(harness.hexEl.textContent).toMatch(/^#[0-9a-f]{6}$/);
+
+		harness.setColorScheme("toString");
+		expect(() => harness.stepFrame(32)).not.toThrow();
+		expect(harness.hexEl.textContent).toMatch(/^#[0-9a-f]{6}$/);
 	});
 });

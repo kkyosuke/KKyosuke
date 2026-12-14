@@ -1,6 +1,7 @@
 import { normalizeTextAsset } from "../../../shared/text-asset";
 import {
 	BOOT_JS_PATH,
+	COLOR_SCHEME_THEMES,
 	CONTACT_FORM_JS_PATH,
 	HERO_SPOTLIGHT_JS_PATH,
 	NOT_FOUND_JS_PATH,
@@ -40,38 +41,40 @@ export const FAVICON_SVG =
 export const FAVICON_DATA_URI = `data:image/svg+xml,${encodeURIComponent(FAVICON_SVG)}`;
 
 export const BOOT_JS = `(function () {
-	try {
-		var root = document.documentElement;
-		root.classList.add("js-ready");
-		var savedScheme = localStorage.getItem("kyosuke-colorscheme");
-		var validSchemes = {
-			"graphite-dark": "dark",
-			"terminal-paper": "light",
-			"everforest": "dark",
-			"kanagawa": "dark",
-			"amber-crt": "dark"
-		};
-		var savedTheme = localStorage.getItem("kyosuke-theme");
-		var scheme = savedScheme && validSchemes[savedScheme]
-			? savedScheme
-			: (savedTheme === "light" ? "terminal-paper" : "graphite-dark");
-		var theme = validSchemes[scheme] || "dark";
-		root.setAttribute("data-theme", theme);
-		root.setAttribute("data-colorscheme", scheme);
-
-		var hasDocRoute = root.getAttribute("data-doc-route") === "true";
-		if (!hasDocRoute) {
-			var params = new URLSearchParams(window.location.search);
-			var paramLang = params.get("lang");
-			var savedLang = localStorage.getItem("kyosuke-lang");
-			var defaultLang = root.getAttribute("data-lang") === "en" ? "en" : "ja";
-			var effectiveLang = paramLang === "en" || paramLang === "ja"
-				? paramLang
-				: (savedLang === "en" || savedLang === "ja" ? savedLang : defaultLang);
-			root.setAttribute("data-lang", effectiveLang);
-			root.setAttribute("lang", effectiveLang);
+	var root = document.documentElement;
+	root.classList.add("js-ready");
+	var hasOwn = Object.prototype.hasOwnProperty;
+	var validSchemes = ${JSON.stringify(COLOR_SCHEME_THEMES)};
+	function safeGet(key) {
+		try {
+			return localStorage.getItem(key);
+		} catch (_) {
+			return null;
 		}
-	} catch (_) {}
+	}
+	var savedScheme = safeGet("kyosuke-colorscheme");
+	var savedTheme = safeGet("kyosuke-theme");
+	var scheme = savedScheme && hasOwn.call(validSchemes, savedScheme)
+		? savedScheme
+		: (savedTheme === "light" ? "terminal-paper" : "graphite-dark");
+	var theme = hasOwn.call(validSchemes, scheme) ? validSchemes[scheme] : "dark";
+	root.setAttribute("data-theme", theme);
+	root.setAttribute("data-colorscheme", scheme);
+
+	var hasDocRoute = root.getAttribute("data-doc-route") === "true";
+	if (!hasDocRoute) {
+		var paramLang = null;
+		try {
+			paramLang = new URLSearchParams(window.location.search).get("lang");
+		} catch (_) {}
+		var savedLang = safeGet("kyosuke-lang");
+		var defaultLang = root.getAttribute("data-lang") === "en" ? "en" : "ja";
+		var effectiveLang = paramLang === "en" || paramLang === "ja"
+			? paramLang
+			: (savedLang === "en" || savedLang === "ja" ? savedLang : defaultLang);
+		root.setAttribute("data-lang", effectiveLang);
+		root.setAttribute("lang", effectiveLang);
+	}
 })();`;
 export const BOOT_JS_VERSION = hashContent(BOOT_JS);
 export const BOOT_JS_HREF = `${BOOT_JS_PATH}?v=${BOOT_JS_VERSION}`;

@@ -1827,12 +1827,14 @@ describe("Web scenario: Terminal Craft UI polish & discoverable playful core", (
 		expect(() => new Function(VIM_APP_JS)).not.toThrow();
 		expect(() => new Function(HERO_SPOTLIGHT_JS)).not.toThrow();
 
-		// Reading progress bar bug fixed (width: 100% + scaleX(0)) and OSS badge / sticky aside fixed
+		// Reading progress bar bug fixed, OSS badge / sticky aside fixed, and review regressions guarded
 		expect(STYLES_CSS).toContain(
 			".header-progress-bar {\n\theight: 100%;\n\twidth: 100%;",
 		);
 		expect(STYLES_CSS).toContain("minmax(96px, 132px)");
 		expect(STYLES_CSS).toContain("position: sticky;\n\ttop: 82px;");
+		expect(STYLES_CSS).toContain(".doc-card[hidden] {\n\tdisplay: none;\n}");
+		expect(STYLES_CSS).toContain(".term-tabs .smear-pill {");
 		expect(STYLES_CSS).toContain(
 			".usagi-carrot-el[hidden] {\n\tdisplay: none;\n}",
 		);
@@ -1859,6 +1861,7 @@ describe("Web scenario: Terminal Craft UI polish & discoverable playful core", (
 		expect(homeHtml).toContain("data-doc-filter-group");
 		expect(homeHtml).toContain('data-doc-filter="playbook"');
 		expect(homeHtml).toContain('id="arcade-backdrop"');
+		expect(homeHtml).toContain('class="arcade-dialog" tabindex="-1"');
 		expect(homeHtml).toContain('id="arcade-duck-btn"');
 		expect(homeHtml).toContain('id="usagi-track"');
 		expect(homeHtml).toContain('width="56" height="52"');
@@ -1867,12 +1870,103 @@ describe("Web scenario: Terminal Craft UI polish & discoverable playful core", (
 		expect(homeHtml).toContain('data-wk-action="colorscheme"');
 		expect(homeHtml).toContain('data-wk-action="sound"');
 
-		// Client script supports 4 pixel-art arcade obstacle types, exact command ranking, and no unprompted auto-carrots
+		// Client script supports 4 pixel-art arcade obstacle types, exact command ranking, :usagi-cli, and review-hardened lifecycle guards
 		expect(VIM_APP_JS).toContain('kind: "mountain"');
 		expect(VIM_APP_JS).toContain('kind: "spikes"');
 		expect(VIM_APP_JS).toContain('kind: "bug"');
 		expect(VIM_APP_JS).toContain('kind: "pylon"');
 		expect(VIM_APP_JS).toContain("function rankCommand");
+		expect(VIM_APP_JS).toContain('name: "usagi-cli"');
+		expect(VIM_APP_JS).toContain("pointercancel");
+		expect(VIM_APP_JS).toContain("hasOwn.call(SCHEME_THEME");
 		expect(VIM_APP_JS).not.toContain("carrotCooldown");
+	});
+
+	test("BOOT_JS safely restores valid colorschemes, rejects Object.prototype keys, and survives throwing localStorage", () => {
+		const runBoot = (options: {
+			storage?: Record<string, string>;
+			throwStorage?: boolean;
+			search?: string;
+			docRoute?: boolean;
+		}) => {
+			const attrs = new Map<string, string>([
+				["data-lang", "ja"],
+				["lang", "ja"],
+				...(options.docRoute ? [["data-doc-route", "true"] as const] : []),
+			]);
+			const classes = new Set<string>();
+			const mockDoc = {
+				documentElement: {
+					classList: {
+						add: (name: string) => {
+							classes.add(name);
+						},
+					},
+					getAttribute: (name: string) => attrs.get(name) ?? null,
+					setAttribute: (name: string, value: string) => {
+						attrs.set(name, value);
+					},
+				},
+			};
+			const mockStorage = {
+				getItem: (key: string) => {
+					if (options.throwStorage) {
+						throw new Error("SecurityError: storage blocked");
+					}
+					return options.storage?.[key] ?? null;
+				},
+			};
+			const mockWindow = {
+				location: { search: options.search ?? "" },
+			};
+			const fn = new Function(
+				"document",
+				"localStorage",
+				"window",
+				"URLSearchParams",
+				BOOT_JS,
+			);
+			fn(mockDoc, mockStorage, mockWindow, URLSearchParams);
+			return { attrs, classes };
+		};
+
+		const everforest = runBoot({
+			storage: { "kyosuke-colorscheme": "everforest" },
+		});
+		expect(everforest.classes.has("js-ready")).toBe(true);
+		expect(everforest.attrs.get("data-colorscheme")).toBe("everforest");
+		expect(everforest.attrs.get("data-theme")).toBe("dark");
+
+		const paper = runBoot({
+			storage: { "kyosuke-colorscheme": "terminal-paper" },
+		});
+		expect(paper.attrs.get("data-colorscheme")).toBe("terminal-paper");
+		expect(paper.attrs.get("data-theme")).toBe("light");
+
+		const legacyLight = runBoot({ storage: { "kyosuke-theme": "light" } });
+		expect(legacyLight.attrs.get("data-colorscheme")).toBe("terminal-paper");
+		expect(legacyLight.attrs.get("data-theme")).toBe("light");
+
+		for (const protoKey of [
+			"toString",
+			"constructor",
+			"__proto__",
+			"valueOf",
+		]) {
+			const res = runBoot({
+				storage: { "kyosuke-colorscheme": protoKey },
+			});
+			expect(res.attrs.get("data-colorscheme")).toBe("graphite-dark");
+			expect(res.attrs.get("data-theme")).toBe("dark");
+		}
+
+		const blocked = runBoot({
+			throwStorage: true,
+			search: "?lang=en",
+		});
+		expect(blocked.attrs.get("data-colorscheme")).toBe("graphite-dark");
+		expect(blocked.attrs.get("data-theme")).toBe("dark");
+		expect(blocked.attrs.get("data-lang")).toBe("en");
+		expect(blocked.attrs.get("lang")).toBe("en");
 	});
 });

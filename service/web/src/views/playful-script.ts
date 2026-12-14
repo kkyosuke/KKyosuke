@@ -8,6 +8,8 @@
  *   Home docs filter, magnetic primary buttons, Konami code & console greeting.
  */
 
+import { COLOR_SCHEME_THEMES } from "../config/constants";
+
 function renderSoundEngineJs(): string {
 	return `
 			var FORTUNES = [
@@ -37,12 +39,15 @@ function renderSoundEngineJs(): string {
 			}
 
 			function playSound(kind) {
-				if (!soundEnabled || prefersReducedMotion) return;
+				if (!soundEnabled) return;
 				var AC = window.AudioContext || window.webkitAudioContext;
 				if (!AC) return;
 				try {
 					if (!audioCtx) audioCtx = new AC();
-					if (audioCtx.state === "suspended") audioCtx.resume();
+					if (audioCtx.state === "suspended") {
+						var res = audioCtx.resume();
+						if (res && typeof res.catch === "function") res.catch(function () {});
+					}
 					var t = audioCtx.currentTime;
 					var osc = audioCtx.createOscillator();
 					var gain = audioCtx.createGain();
@@ -83,24 +88,48 @@ function renderSoundEngineJs(): string {
 
 function renderColorSchemesJs(): string {
 	return `
-			var SCHEMES = ["graphite-dark", "terminal-paper", "everforest", "kanagawa", "amber-crt"];
-			var SCHEME_THEME = {
-				"graphite-dark": "dark",
-				"terminal-paper": "light",
-				"everforest": "dark",
-				"kanagawa": "dark",
-				"amber-crt": "dark"
+			var hasOwn = Object.prototype.hasOwnProperty;
+			var SCHEME_THEME = ${JSON.stringify(COLOR_SCHEME_THEMES)};
+			var SCHEMES = Object.keys(SCHEME_THEME);
+			var DARK_CANVAS_PALETTES = {
+				"graphite-dark": { green: "#57c596", amber: "#e2a44d", cyan: "#7dbbc9", danger: "#e06c75", muted: "#7c847d" },
+				"terminal-paper": { green: "#57c596", amber: "#e2a44d", cyan: "#7dbbc9", danger: "#e06c75", muted: "#8f968f" },
+				"everforest": { green: "#a7c080", amber: "#dbbc7f", cyan: "#83c092", danger: "#e67e80", muted: "#7a8478" },
+				"kanagawa": { green: "#98bb6c", amber: "#e6c384", cyan: "#7fb4ca", danger: "#e46876", muted: "#727169" },
+				"amber-crt": { green: "#ffb84d", amber: "#ff8c38", cyan: "#e8c77b", danger: "#ff6b6b", muted: "#8c6f43" }
 			};
-			var currentScheme = document.documentElement.getAttribute("data-colorscheme")
-				|| (document.documentElement.getAttribute("data-theme") === "light" ? "terminal-paper" : "graphite-dark");
+			var rawInitScheme = document.documentElement.getAttribute("data-colorscheme");
+			var currentScheme = rawInitScheme && hasOwn.call(SCHEME_THEME, rawInitScheme)
+				? rawInitScheme
+				: (document.documentElement.getAttribute("data-theme") === "light" ? "terminal-paper" : "graphite-dark");
+			var cachedThemeColors = { green: "#57c596", amber: "#e2a44d", ink: "#eae8e1", isLight: false };
+			var transitionSeq = 0;
+
+			function refreshCachedThemeColors() {
+				var cs = getComputedStyle(document.documentElement);
+				var isLight = document.documentElement.getAttribute("data-theme") === "light";
+				cachedThemeColors = {
+					green: cs.getPropertyValue("--green").trim() || "#57c596",
+					amber: cs.getPropertyValue("--amber").trim() || "#e2a44d",
+					ink: isLight ? "#ffffff" : (cs.getPropertyValue("--ink").trim() || "#eae8e1"),
+					isLight: isLight
+				};
+			}
+
+			function getArcadePalette() {
+				return hasOwn.call(DARK_CANVAS_PALETTES, currentScheme)
+					? DARK_CANVAS_PALETTES[currentScheme]
+					: DARK_CANVAS_PALETTES["graphite-dark"];
+			}
 
 			function applyColorScheme(name, announce, originX, originY) {
-				var scheme = SCHEME_THEME[name] ? name : "graphite-dark";
+				var scheme = name && hasOwn.call(SCHEME_THEME, name) ? name : "graphite-dark";
 				var theme = SCHEME_THEME[scheme];
 				currentScheme = scheme;
 				var apply = function () {
 					document.documentElement.setAttribute("data-theme", theme);
 					document.documentElement.setAttribute("data-colorscheme", scheme);
+					refreshCachedThemeColors();
 					var branchScheme = document.getElementById("branch-pop-scheme");
 					if (branchScheme) branchScheme.textContent = scheme;
 					try {
@@ -109,6 +138,7 @@ function renderColorSchemesJs(): string {
 					} catch (_) {}
 				};
 				if (document.startViewTransition && !prefersReducedMotion) {
+					var seq = ++transitionSeq;
 					var x = typeof originX === "number" ? originX : window.innerWidth * 0.5;
 					var y = typeof originY === "number" ? originY : window.innerHeight * 0.5;
 					var maxR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
@@ -118,7 +148,9 @@ function renderColorSchemesJs(): string {
 					document.documentElement.setAttribute("data-transition", "theme");
 					var vt = document.startViewTransition(apply);
 					if (vt && vt.finished) {
-						vt.finished.finally(function () { document.documentElement.removeAttribute("data-transition"); });
+						vt.finished.catch(function () {}).finally(function () {
+							if (seq === transitionSeq) document.documentElement.removeAttribute("data-transition");
+						});
 					}
 				} else {
 					apply();
@@ -231,7 +263,7 @@ function renderArcadeObstacleJs(): string {
 					ctx.fillStyle = Math.floor(frame / 10) % 2 === 0 ? palette.danger : palette.amber;
 					ctx.fillRect(x + Math.floor(ob.w / 2) - 3, top - 5, 6, 4);
 				}
-				ctx.fillStyle = palette.muted; ctx.globalAlpha = 0.72; ctx.font = "10px ui-monospace, monospace";
+				ctx.fillStyle = palette.muted; ctx.globalAlpha = 0.78; ctx.font = "10px ui-monospace, monospace";
 				ctx.fillText(ob.label, x + 2, base + 19);
 				ctx.restore();
 			}`;
@@ -259,25 +291,27 @@ function renderArcadeSetupJs(): string {
 				return { kind: "pylon", x: W + 20, y: 168 - ph, w: 20, h: ph, label: "CORS" };
 			}
 
-			function stepArcadePhysics(g, W, pal, spawnDust, onHit) {
-				g.frame += 1; g.vy += 0.58; g.y += g.vy;
+			function stepArcadePhysics(g, W, dt, pal, spawnDust, onHit) {
+				g.frame += dt; g.vy += 0.58 * dt; g.y += g.vy * dt;
 				if (g.y >= g.ground) {
 					if (g.jumpsLeft < 2) spawnDust(70, 167, 4, "rgba(234,232,225,0.45)");
 					g.y = g.ground; g.vy = 0; g.jumpsLeft = 2;
 				}
-				g.score += 1;
+				g.score += dt;
 				g.speed = Math.min(10.5, 5.2 + g.score * 0.0022);
-				if (--g.spawnTick <= 0) {
+				g.spawnTick -= dt;
+				if (g.spawnTick <= 0) {
 					g.obstacles.push(spawnArcadeObstacle(W, g.speed));
 					g.spawnTick = Math.max(46, Math.floor(86 - g.speed * 3 + Math.random() * 38));
 				}
-				if (--g.carrotTick <= 0) {
+				g.carrotTick -= dt;
+				if (g.carrotTick <= 0) {
 					g.pickups.push({ x: W + 24, y: Math.random() > 0.45 ? 92 : 128 });
 					g.carrotTick = 96 + Math.floor(Math.random() * 64);
 				}
 				for (var pi = g.pickups.length - 1; pi >= 0; pi--) {
 					var pk = g.pickups[pi];
-					pk.x -= g.speed;
+					pk.x -= g.speed * dt;
 					if (pk.x < -20) { g.pickups.splice(pi, 1); continue; }
 					if (Math.abs(pk.x - 74) < 22 && Math.abs(pk.y - (g.y + 8)) < 24) {
 						g.carrots += 1; g.score += 125;
@@ -287,11 +321,12 @@ function renderArcadeSetupJs(): string {
 				var uTop = g.ducking ? g.y + 7 : g.y - 8, uBottom = g.y + 19;
 				for (var oi = g.obstacles.length - 1; oi >= 0; oi--) {
 					var ob = g.obstacles[oi];
-					ob.x -= g.speed + (ob.speedBoost || 0);
+					ob.x -= (g.speed + (ob.speedBoost || 0)) * dt;
 					if (ob.x + ob.w < -48) { g.obstacles.splice(oi, 1); continue; }
 					var padX = ob.kind === "mountain" ? 7 : 4, padY = ob.kind === "mountain" ? 6 : 3;
 					if (81 > ob.x + padX && 67 < ob.x + ob.w - padX && uBottom > ob.y + padY && uTop < ob.y + ob.h - 2) {
 						onHit(ob);
+						break;
 					}
 				}
 			}
@@ -304,26 +339,28 @@ function renderArcadeSetupJs(): string {
 				for (var mx = -((g.frame * 0.9) % 240) - 60; mx < W + 240; mx += 240) {
 					ctx.beginPath(); ctx.moveTo(mx, 168); ctx.lineTo(mx + 62, 122); ctx.lineTo(mx + 112, 146); ctx.lineTo(mx + 168, 110); ctx.lineTo(mx + 240, 168); ctx.closePath(); ctx.fill();
 				}
-				ctx.strokeStyle = pal.green; ctx.globalAlpha = 0.42; ctx.lineWidth = 1.5;
+				ctx.strokeStyle = pal.green; ctx.globalAlpha = 0.52; ctx.lineWidth = 1.5;
 				ctx.beginPath(); ctx.moveTo(0, 168); ctx.lineTo(W, 168); ctx.stroke();
-				ctx.globalAlpha = 1; ctx.fillStyle = "rgba(234, 232, 225, 0.12)";
+				ctx.globalAlpha = 1; ctx.fillStyle = "rgba(234, 232, 225, 0.14)";
 				for (var gx = -((g.frame * g.speed) % 44); gx < W; gx += 44) ctx.fillRect(gx, 174, 10, 2);
 			}`;
 }
 
 function renderArcadeControllerJs(): string {
 	return `
-			function initArcadeGame() {
+			function initArcadeGame(onBeforeOpen) {
 				var backdrop = document.getElementById("arcade-backdrop");
+				var dialog = backdrop ? backdrop.querySelector(".arcade-dialog") : null;
 				var canvas = document.getElementById("arcade-canvas");
 				var ctx = canvas ? canvas.getContext("2d") : null;
 				var scoreEl = document.getElementById("arcade-score");
 				var carrotsEl = document.getElementById("arcade-carrots");
 				var bestEl = document.getElementById("arcade-best");
 				var msgEl = document.getElementById("arcade-msg");
+				var closeBtn = document.getElementById("arcade-close");
 				if (!backdrop || !canvas || !ctx) return null;
 
-				var isOpen = false, rafId = 0, best = 0, g = null;
+				var isOpen = false, rafId = 0, best = 0, g = null, lastTs = 0, lastFocus = null;
 				try { best = Number(localStorage.getItem("kyosuke-arcade-best") || "0") || 0; } catch (_) {}
 				if (bestEl) bestEl.textContent = String(best).padStart(3, "0");
 
@@ -331,6 +368,7 @@ function renderArcadeControllerJs(): string {
 					for (var i = 0; i < count; i++) g.particles.push({ x: x, y: y, vx: (Math.random() - 0.65) * 3.4, vy: -Math.random() * 2.5 - 0.5, life: 1, color: color });
 				}
 				function reset() {
+					lastTs = 0;
 					g = { running: true, y: 147, vy: 0, ground: 147, jumpsLeft: 2, ducking: false, frame: 0, score: 0, carrots: 0, speed: 5.2, obstacles: [], pickups: [], particles: [], spawnTick: 46, carrotTick: 82, shake: 0 };
 					if (msgEl) msgEl.textContent = getCurrentLang() === "en" ? "RUNNING — Space/↑: Double-jump · ↓: Duck / Fast-fall · Dodge peaks, spikes & bug shots!" : "RUNNING — Space/↑: 2段ジャンプ · ↓: しゃがみ/急降下 · ⛰️とげ/👾バグ弾を回避！";
 				}
@@ -345,17 +383,18 @@ function renderArcadeControllerJs(): string {
 					g.ducking = Boolean(on);
 					if (on && g.y < g.ground) g.vy = Math.max(g.vy, 9.5);
 				}
-				function drawFrame() {
-					rafId = 0;
-					if (!isOpen || !g) return;
-					var W = canvas.width, H = canvas.height, cs = getComputedStyle(document.documentElement);
-					var pal = { green: cs.getPropertyValue("--green").trim() || "#57c596", amber: cs.getPropertyValue("--amber").trim() || "#e2a44d", cyan: cs.getPropertyValue("--cyan").trim() || "#7dbbc9", danger: "#e06c75", muted: "#7c847d" };
+				function drawFrame(now) {
+					rafId = 0; if (!isOpen || !g) return;
+					var dt = lastTs ? Math.min(2, Math.max(0.25, (now - lastTs) / 16.667)) : 1;
+					lastTs = now;
+					var W = canvas.width, H = canvas.height, pal = getArcadePalette();
 					ctx.save();
-					if (g.shake > 0.2) { ctx.translate((Math.random() - 0.5) * g.shake, (Math.random() - 0.5) * g.shake); g.shake *= 0.82; }
+					if (!prefersReducedMotion && g.shake > 0.2) { ctx.translate((Math.random() - 0.5) * g.shake, (Math.random() - 0.5) * g.shake); g.shake *= Math.pow(0.82, dt); }
+					else g.shake = 0;
 					drawArcadeBackdrop(ctx, W, H, g, pal);
 					if (g.running) {
-						stepArcadePhysics(g, W, pal, spawnDust, function (ob) {
-							g.running = false; g.shake = 9; spawnDust(74, g.y + 10, 16, pal.danger); playSound("hit");
+						stepArcadePhysics(g, W, dt, pal, spawnDust, function (ob) {
+							g.running = false; g.shake = prefersReducedMotion ? 0 : 9; spawnDust(74, g.y + 10, 16, pal.danger); playSound("hit");
 							var finalScore = Math.floor(g.score / 5);
 							if (finalScore > best) { best = finalScore; try { localStorage.setItem("kyosuke-arcade-best", String(best)); } catch (_) {} }
 							if (bestEl) bestEl.textContent = String(best).padStart(3, "0");
@@ -368,7 +407,7 @@ function renderArcadeControllerJs(): string {
 						if (carrotsEl) carrotsEl.textContent = String(g.carrots).padStart(2, "0");
 					}
 					for (var pt = g.particles.length - 1; pt >= 0; pt--) {
-						var p = g.particles[pt]; p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life -= 0.04;
+						var p = g.particles[pt]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.12 * dt; p.life -= 0.04 * dt;
 						if (p.life <= 0) { g.particles.splice(pt, 1); continue; }
 						ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 3, 3);
 					}
@@ -376,34 +415,51 @@ function renderArcadeControllerJs(): string {
 					g.pickups.forEach(function (pk) { drawPixelCarrot(ctx, Math.round(pk.x), Math.round(pk.y + Math.sin(g.frame * 0.14 + pk.x * 0.05) * 3), pal.amber, pal.green); });
 					g.obstacles.forEach(function (ob) { drawArcadeObstacle(ctx, ob, g.frame, pal); });
 					drawPixelUsagi(ctx, 64, g.y, g.frame, "#eeece5", pal.green, { jumping: g.y < g.ground - 1, ducking: g.ducking && g.y >= g.ground - 1 });
-					ctx.fillStyle = pal.cyan; ctx.globalAlpha = 0.62; ctx.font = "11px ui-monospace, monospace";
+					ctx.fillStyle = pal.cyan; ctx.globalAlpha = 0.72; ctx.font = "11px ui-monospace, monospace";
 					ctx.fillText("worktree-01 · " + currentScheme, 12, 20);
 					ctx.restore();
 					if (g.running || g.particles.length > 0 || g.shake > 0.3) rafId = requestAnimationFrame(drawFrame);
 				}
 				function open() {
+					if (onBeforeOpen) onBeforeOpen();
+					if (!isOpen) lastFocus = document.activeElement;
 					isOpen = true; backdrop.removeAttribute("hidden"); backdrop.classList.remove("is-open"); void backdrop.offsetWidth; backdrop.classList.add("is-open");
 					setStatusMode("ARCADE", "arcade"); reset(); if (rafId) cancelAnimationFrame(rafId); rafId = requestAnimationFrame(drawFrame); playSound("ripple");
+					var focusTarget = closeBtn || dialog;
+					if (focusTarget && typeof focusTarget.focus === "function") focusTarget.focus();
 				}
 				function close() {
 					if (!isOpen) return;
 					isOpen = false; if (g) g.ducking = false; backdrop.classList.remove("is-open"); backdrop.setAttribute("hidden", "");
 					if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-					setStatusMode(defaultModeLabel, "");
+					var inZen = document.documentElement.classList.contains("is-zen");
+					setStatusMode(inZen ? "ZEN" : defaultModeLabel, inZen ? "zen" : "");
+					if (lastFocus && typeof lastFocus.focus === "function") { try { lastFocus.focus(); } catch (_) {} }
+					lastFocus = null;
 				}
-				canvas.addEventListener("click", jump);
-				var jumpBtn = document.getElementById("arcade-jump-btn"); if (jumpBtn) jumpBtn.addEventListener("click", jump);
+				bindArcadeControls(backdrop, canvas, closeBtn, { jump: jump, setDuck: setDuck, close: close });
+				return { isOpen: function () { return isOpen; }, open: open, close: close, jump: jump, setDuck: setDuck };
+			}`;
+}
+
+function renderArcadeBindingsJs(): string {
+	return `
+			function bindArcadeControls(backdrop, canvas, closeBtn, api) {
+				canvas.addEventListener("click", api.jump);
+				var jumpBtn = document.getElementById("arcade-jump-btn");
+				if (jumpBtn) jumpBtn.addEventListener("click", api.jump);
 				var duckBtn = document.getElementById("arcade-duck-btn");
 				if (duckBtn) {
-					duckBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); setDuck(true); });
-					duckBtn.addEventListener("pointerup", function () { setDuck(false); });
-					duckBtn.addEventListener("pointerleave", function () { setDuck(false); });
-					duckBtn.addEventListener("pointercancel", function () { setDuck(false); });
+					duckBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); api.setDuck(true); });
+					duckBtn.addEventListener("pointerup", function () { api.setDuck(false); });
+					duckBtn.addEventListener("pointerleave", function () { api.setDuck(false); });
+					duckBtn.addEventListener("pointercancel", function () { api.setDuck(false); });
 				}
-				var closeBtn = document.getElementById("arcade-close"); if (closeBtn) closeBtn.addEventListener("click", close);
-				var soundBtn = document.getElementById("arcade-sound-btn"); if (soundBtn) soundBtn.addEventListener("click", function () { toggleSound(); });
-				backdrop.addEventListener("click", function (e) { if (e.target === backdrop) close(); });
-				return { isOpen: function () { return isOpen; }, open: open, close: close, jump: jump, setDuck: setDuck };
+				if (closeBtn) closeBtn.addEventListener("click", api.close);
+				var soundBtn = document.getElementById("arcade-sound-btn");
+				if (soundBtn) soundBtn.addEventListener("click", function () { toggleSound(); });
+				backdrop.addEventListener("click", function (e) { if (e.target === backdrop) api.close(); });
+				window.addEventListener("pagehide", api.close);
 			}`;
 }
 
@@ -431,19 +487,22 @@ function renderUsagiHelpersJs(): string {
 				return clampUsagiPos(40 + Math.random() * Math.max(120, window.innerWidth - 110), 96 + Math.random() * Math.max(100, window.innerHeight - 170));
 			}
 
-			function stepUsagiMotion(pet, carrotEl, clearCarrot, resumeGoal) {
+			function stepUsagiMotion(pet, dt, carrotEl, clearCarrot, resumeGoal) {
 				var hopY = 0;
 				if (pet.carrot) {
-					pet.carrot.ttl -= 1;
+					pet.carrot.ttl -= dt;
 					if (pet.carrot.dropY < pet.carrot.y) {
-						pet.carrot.dropY = Math.min(pet.carrot.y, pet.carrot.dropY + 2.6);
+						pet.carrot.dropY = Math.min(pet.carrot.y, pet.carrot.dropY + 2.6 * dt);
 						if (carrotEl) carrotEl.style.transform = "translate3d(" + Math.round(pet.carrot.x + 18) + "px," + Math.round(pet.carrot.dropY + 24) + "px,0)";
 					}
-					if (pet.carrot.ttl <= 0) clearCarrot();
+					if (pet.carrot.ttl <= 0) {
+						clearCarrot();
+						if (pet.mode === "chase") resumeGoal();
+					}
 				}
 				if (pet.mode === "drag") return 0;
 				if (pet.mode === "toss") {
-					pet.vy += 0.55; pet.x += pet.vx; pet.y += pet.vy; pet.vx *= 0.985;
+					pet.vy += 0.55 * dt; pet.x += pet.vx * dt; pet.y += pet.vy * dt; pet.vx *= Math.pow(0.985, dt);
 					var floorY = window.innerHeight - 58;
 					if (pet.x < 12) { pet.x = 12; pet.vx = Math.abs(pet.vx) * 0.6; pet.dir = 1; }
 					if (pet.x > window.innerWidth - 64) { pet.x = window.innerWidth - 64; pet.vx = -Math.abs(pet.vx) * 0.6; pet.dir = -1; }
@@ -451,8 +510,9 @@ function renderUsagiHelpersJs(): string {
 					return 0;
 				}
 				if (pet.mode === "happy") {
-					pet.hopPhase += 0.34; hopY = Math.abs(Math.sin(pet.hopPhase)) * 12;
-					if (--pet.timer <= 0) resumeGoal();
+					pet.hopPhase += 0.34 * dt; hopY = Math.abs(Math.sin(pet.hopPhase)) * 12;
+					pet.timer -= dt;
+					if (pet.timer <= 0) resumeGoal();
 					return hopY;
 				}
 				if (pet.mode === "chase" && pet.carrot) {
@@ -461,9 +521,9 @@ function renderUsagiHelpersJs(): string {
 						clearCarrot(); pet.carrotsEaten += 1; pet.mode = "happy"; pet.timer = 52; pet.emote = "♥"; pet.emoteTimer = 52; playSound("carrot");
 						showVimEcho("🐇 usagi munched a carrot! (total: " + pet.carrotsEaten + " 🥕 · Shift+Click to toss more)");
 					} else {
-						pet.x += (cdx / cdist) * 3.2; pet.y += (cdy / cdist) * 3.2;
+						pet.x += (cdx / cdist) * 3.2 * dt; pet.y += (cdy / cdist) * 3.2 * dt;
 						if (Math.abs(cdx) > 2) pet.dir = cdx >= 0 ? 1 : -1;
-						pet.hopPhase += 0.28; hopY = Math.abs(Math.sin(pet.hopPhase)) * 10;
+						pet.hopPhase += 0.28 * dt; hopY = Math.abs(Math.sin(pet.hopPhase)) * 10;
 					}
 					return hopY;
 				}
@@ -474,13 +534,13 @@ function renderUsagiHelpersJs(): string {
 						if (pet.carrot) resumeGoal();
 						else { pet.mode = Math.random() < 0.28 ? "sleep" : "idle"; pet.timer = pet.mode === "sleep" ? (150 + Math.floor(Math.random() * 120)) : (65 + Math.floor(Math.random() * 85)); }
 					} else {
-						pet.x += (dx / dist) * 1.95; pet.y += (dy / dist) * 1.95;
+						pet.x += (dx / dist) * 1.95 * dt; pet.y += (dy / dist) * 1.95 * dt;
 						if (Math.abs(dx) > 2) pet.dir = dx >= 0 ? 1 : -1;
-						pet.hopPhase += 0.2; hopY = Math.abs(Math.sin(pet.hopPhase)) * 8.5;
+						pet.hopPhase += 0.2 * dt; hopY = Math.abs(Math.sin(pet.hopPhase)) * 8.5;
 					}
 					return hopY;
 				}
-				pet.timer -= 1;
+				pet.timer -= dt;
 				var mdx = pet.mouseX - (pet.x + 28), mdy = pet.mouseY - (pet.y + 26), mdist = Math.hypot(mdx, mdy);
 				if (pet.carrot) resumeGoal();
 				else if (mdist < 180) {
@@ -492,80 +552,46 @@ function renderUsagiHelpersJs(): string {
 			}`;
 }
 
-function renderUsagiControllerJs(): string {
+function renderUsagiDrawAndEventsJs(): string {
 	return `
-			function initUsagiCompanion() {
-				var track = document.getElementById("usagi-track");
-				var btn = document.getElementById("usagi-pet-btn");
-				var canvas = document.getElementById("usagi-pet-canvas");
-				var ctx = canvas ? canvas.getContext("2d") : null;
-				var carrotEl = document.getElementById("usagi-carrot-el");
-				var carrotCtx = carrotEl ? carrotEl.getContext("2d") : null;
-				if (!track || !btn || !ctx) return null;
+			function drawUsagiSprite(ctx, btn, pet, hopY) {
+				btn.style.transform = "translate3d(" + pet.x.toFixed(1) + "px," + (pet.y - hopY).toFixed(1) + "px,0)";
+				var green = cachedThemeColors.green, amber = cachedThemeColors.amber;
+				var isLight = cachedThemeColors.isLight, bodyCol = cachedThemeColors.ink;
+				ctx.clearRect(0, 0, 56, 52);
+				var shScale = Math.max(0.45, 1 - hopY / 20);
+				ctx.fillStyle = isLight ? "rgba(23,27,24,0.14)" : "rgba(0,0,0,0.34)";
+				ctx.fillRect(Math.round(28 - 10 * shScale), 46, Math.round(20 * shScale), 3);
+				ctx.save();
+				if (pet.dir < 0) { ctx.translate(56, 0); ctx.scale(-1, 1); }
+				drawPixelUsagi(ctx, 18, 26, pet.frame, bodyCol, green, {
+					jumping: hopY > 2.5 || pet.mode === "toss",
+					idle: pet.mode === "idle",
+					sleeping: pet.mode === "sleep",
+					dragging: pet.mode === "drag",
+					blinking: pet.mode === "idle" && (Math.floor(pet.frame) % 160 > 152),
+					outline: isLight
+				});
+				ctx.restore();
+				if (pet.mode === "sleep") {
+					var zOff = Math.sin(pet.frame * 0.08) * 2.5;
+					ctx.fillStyle = amber; ctx.font = "bold 10px ui-monospace, monospace"; ctx.fillText("z", 39, 15 + zOff);
+					ctx.globalAlpha = 0.65; ctx.fillText("Z", 45, 10 - zOff); ctx.globalAlpha = 1;
+				} else if (pet.emoteTimer > 0 && pet.emote) {
+					ctx.fillStyle = pet.emote === "♥" ? "#e06c75" : amber; ctx.font = "bold 12px ui-monospace, monospace";
+					ctx.fillText(pet.emote, 24, 11 - Math.min(4, (55 - pet.emoteTimer) * 0.12));
+				}
+			}
 
-				var active = false, rafId = 0;
-				var pet = { x: 120, y: 240, tx: 340, ty: 240, vx: 0, vy: 0, dir: 1, mode: "hop", timer: 90, frame: 0, hopPhase: 0, emote: "", emoteTimer: 0, carrot: null, mouseX: -999, mouseY: -999, dragStartX: 0, dragStartY: 0, dragOffsetX: 0, dragOffsetY: 0, dragMoved: false, carrotsEaten: 0 };
-
-				function clearCarrot() { pet.carrot = null; if (carrotEl) carrotEl.setAttribute("hidden", ""); }
-				function resumeGoal() {
-					if (pet.carrot) { pet.mode = "chase"; pet.tx = pet.carrot.x; pet.ty = pet.carrot.y; }
-					else { var wp = pickUsagiWaypoint(); pet.tx = wp.x; pet.ty = wp.y; pet.mode = "hop"; }
-				}
-				function spawnCarrot(x, y) {
-					if (!active || !carrotEl || !carrotCtx) return;
-					var pos = clampUsagiPos(x, y), cs = getComputedStyle(document.documentElement);
-					pet.carrot = { x: pos.x, y: pos.y, dropY: Math.max(60, pos.y - 22), ttl: 720 };
-					carrotCtx.clearRect(0, 0, 18, 20);
-					carrotCtx.fillStyle = "rgba(0,0,0,0.28)"; carrotCtx.fillRect(5, 17, 8, 2);
-					drawPixelCarrot(carrotCtx, 9, 10, cs.getPropertyValue("--amber").trim() || "#e2a44d", cs.getPropertyValue("--green").trim() || "#57c596");
-					carrotEl.style.transform = "translate3d(" + Math.round(pos.x + 18) + "px," + Math.round(pet.carrot.dropY + 24) + "px,0)";
-					carrotEl.removeAttribute("hidden");
-					pet.mode = "chase"; pet.tx = pos.x; pet.ty = pos.y; pet.emote = "!"; pet.emoteTimer = 40;
-				}
-				function petReaction() {
-					pet.mode = "happy"; pet.timer = 50; pet.emote = "♥"; pet.emoteTimer = 50; pet.dir *= -1; playSound("carrot");
-					var lines = ["🐇 usagi: worktree-02 synced · 0 conflicts!", "🐇 usagi: Shift+Click anywhere to toss me a carrot 🥕", "🐇 usagi: try :arcade for USAGI RUN 🕹️", "🐇 usagi: feeling fast in Rust 2024 ✨"];
-					showVimEcho(lines[Math.floor(Math.random() * lines.length)]);
-				}
-				function tick() {
-					rafId = 0; if (!active) return;
-					pet.frame += 1; if (pet.emoteTimer > 0) pet.emoteTimer -= 1;
-					var hopY = stepUsagiMotion(pet, carrotEl, clearCarrot, resumeGoal);
-					btn.style.transform = "translate3d(" + pet.x.toFixed(1) + "px," + (pet.y - hopY).toFixed(1) + "px,0)";
-					var cs = getComputedStyle(document.documentElement), green = cs.getPropertyValue("--green").trim() || "#57c596", amber = cs.getPropertyValue("--amber").trim() || "#e2a44d";
-					var isLight = document.documentElement.getAttribute("data-theme") === "light", bodyCol = isLight ? "#ffffff" : (cs.getPropertyValue("--ink").trim() || "#eae8e1");
-					ctx.clearRect(0, 0, 56, 52);
-					var shScale = Math.max(0.45, 1 - hopY / 20);
-					ctx.fillStyle = isLight ? "rgba(23,27,24,0.14)" : "rgba(0,0,0,0.34)";
-					ctx.fillRect(Math.round(28 - 10 * shScale), 46, Math.round(20 * shScale), 3);
-					ctx.save();
-					if (pet.dir < 0) { ctx.translate(56, 0); ctx.scale(-1, 1); }
-					drawPixelUsagi(ctx, 18, 26, pet.frame, bodyCol, green, { jumping: hopY > 2.5 || pet.mode === "toss", idle: pet.mode === "idle", sleeping: pet.mode === "sleep", dragging: pet.mode === "drag", blinking: pet.mode === "idle" && (pet.frame % 160 > 152), outline: isLight });
-					ctx.restore();
-					if (pet.mode === "sleep") {
-						var zOff = Math.sin(pet.frame * 0.08) * 2.5;
-						ctx.fillStyle = amber; ctx.font = "bold 10px ui-monospace, monospace"; ctx.fillText("z", 39, 15 + zOff);
-						ctx.globalAlpha = 0.65; ctx.fillText("Z", 45, 10 - zOff); ctx.globalAlpha = 1;
-					} else if (pet.emoteTimer > 0 && pet.emote) {
-						ctx.fillStyle = pet.emote === "♥" ? "#e06c75" : amber; ctx.font = "bold 12px ui-monospace, monospace";
-						ctx.fillText(pet.emote, 24, 11 - Math.min(4, (55 - pet.emoteTimer) * 0.12));
-					}
-					rafId = requestAnimationFrame(tick);
-				}
-				function toggle(force) {
-					active = typeof force === "boolean" ? force : !active;
-					if (active) {
-						var start = clampUsagiPos(window.innerWidth * 0.22, window.innerHeight * 0.68), wp = pickUsagiWaypoint();
-						pet.x = start.x; pet.y = start.y; pet.tx = wp.x; pet.ty = wp.y; pet.mode = "hop"; pet.emote = "!"; pet.emoteTimer = 45;
-						clearCarrot(); track.removeAttribute("hidden"); if (!rafId) rafId = requestAnimationFrame(tick);
-						showVimEcho("🐇 usagi is roaming free! (click: pet · drag: toss · Shift+Click: 🥕)"); playSound("carrot");
-					} else {
-						track.setAttribute("hidden", ""); clearCarrot(); if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-						showVimEcho("🐇 usagi hopped back into its worktree.");
-					}
+			function bindUsagiEvents(btn, pet, getActive, isOverlayBlocking, actions) {
+				function cancelDrag() {
+					if (!getActive() || pet.mode !== "drag") return;
+					pet.dragMoved = false;
+					actions.resumeGoal();
 				}
 				document.addEventListener("pointermove", function (e) {
-					if (!active) return; pet.mouseX = e.clientX; pet.mouseY = e.clientY;
+					if (!getActive()) return;
+					pet.mouseX = e.clientX; pet.mouseY = e.clientY;
 					if (pet.mode === "drag") {
 						if (!pet.dragMoved && Math.hypot(e.clientX - pet.dragStartX, e.clientY - pet.dragStartY) > 6) pet.dragMoved = true;
 						if (pet.dragMoved) {
@@ -577,18 +603,120 @@ function renderUsagiControllerJs(): string {
 					}
 				}, { passive: true });
 				document.addEventListener("pointerup", function () {
-					if (active && pet.mode === "drag") { if (pet.dragMoved) { pet.mode = "toss"; playSound("jump"); } else petReaction(); pet.dragMoved = false; }
+					if (!getActive() || pet.mode !== "drag") return;
+					if (pet.dragMoved && !prefersReducedMotion) { pet.mode = "toss"; playSound("jump"); }
+					else actions.petReaction();
+					pet.dragMoved = false;
 				});
+				document.addEventListener("pointercancel", cancelDrag);
+				window.addEventListener("blur", cancelDrag);
+				window.addEventListener("resize", actions.onResize, { passive: true });
+				window.addEventListener("pagehide", actions.stopLoop);
 				document.addEventListener("click", function (e) {
-					if (!active || !e.shiftKey) return;
-					if (e.target && e.target.closest && e.target.closest("#theme-toggle, #usagi-pet-btn")) return;
-					spawnCarrot(e.clientX - 28, e.clientY - 26); playSound("thock");
+					if (!getActive() || !e.shiftKey || prefersReducedMotion) return;
+					if (isOverlayBlocking && isOverlayBlocking()) return;
+					if (e.target && e.target.closest && e.target.closest('a, button, input, textarea, select, [role="dialog"]')) return;
+					actions.spawnCarrot(e.clientX - 28, e.clientY - 26); playSound("thock");
 				});
 				btn.addEventListener("pointerdown", function (e) {
-					if (!active) return; e.preventDefault(); pet.mode = "drag"; pet.dragMoved = false;
-					pet.dragStartX = e.clientX; pet.dragStartY = e.clientY; pet.dragOffsetX = e.clientX - pet.x; pet.dragOffsetY = e.clientY - pet.y; pet.vx = 0; pet.vy = 0;
+					if (!getActive()) return;
+					if (e.pointerType === "mouse" && e.button !== 0) return;
+					e.preventDefault();
+					if (prefersReducedMotion) { actions.petReaction(); return; }
+					try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+					pet.mode = "drag"; pet.dragMoved = false;
+					pet.dragStartX = e.clientX; pet.dragStartY = e.clientY;
+					pet.dragOffsetX = e.clientX - pet.x; pet.dragOffsetY = e.clientY - pet.y;
+					pet.vx = 0; pet.vy = 0;
 				});
-				btn.addEventListener("keydown", function (e) { if (active && (e.key === "Enter" || e.code === "Space")) { e.preventDefault(); petReaction(); } });
+				btn.addEventListener("keydown", function (e) {
+					if (getActive() && (e.key === "Enter" || e.code === "Space")) { e.preventDefault(); actions.petReaction(); }
+				});
+			}`;
+}
+
+function renderUsagiControllerJs(): string {
+	return `
+			function initUsagiCompanion(isOverlayBlocking) {
+				var track = document.getElementById("usagi-track");
+				var btn = document.getElementById("usagi-pet-btn");
+				var canvas = document.getElementById("usagi-pet-canvas");
+				var ctx = canvas ? canvas.getContext("2d") : null;
+				var carrotEl = document.getElementById("usagi-carrot-el");
+				var carrotCtx = carrotEl ? carrotEl.getContext("2d") : null;
+				if (!track || !btn || !ctx) return null;
+
+				var active = false, rafId = 0, lastTs = 0;
+				var pet = { x: 120, y: 240, tx: 340, ty: 240, vx: 0, vy: 0, dir: 1, mode: "hop", timer: 90, frame: 0, hopPhase: 0, emote: "", emoteTimer: 0, carrot: null, mouseX: -999, mouseY: -999, dragStartX: 0, dragStartY: 0, dragOffsetX: 0, dragOffsetY: 0, dragMoved: false, carrotsEaten: 0 };
+
+				function clearCarrot() { pet.carrot = null; if (carrotEl) carrotEl.setAttribute("hidden", ""); }
+				function stopLoop() { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } lastTs = 0; }
+				function resumeGoal() {
+					if (pet.carrot) { pet.mode = "chase"; pet.tx = pet.carrot.x; pet.ty = pet.carrot.y; }
+					else { var wp = pickUsagiWaypoint(); pet.tx = wp.x; pet.ty = wp.y; pet.mode = "hop"; }
+				}
+				function spawnCarrot(x, y) {
+					if (!active || !carrotEl || !carrotCtx) return;
+					var pos = clampUsagiPos(x, y);
+					pet.carrot = { x: pos.x, y: pos.y, dropY: Math.max(60, pos.y - 22), ttl: 720 };
+					carrotCtx.clearRect(0, 0, 18, 20);
+					carrotCtx.fillStyle = "rgba(0,0,0,0.28)"; carrotCtx.fillRect(5, 17, 8, 2);
+					drawPixelCarrot(carrotCtx, 9, 10, cachedThemeColors.amber, cachedThemeColors.green);
+					carrotEl.style.transform = "translate3d(" + Math.round(pos.x + 18) + "px," + Math.round(pet.carrot.dropY + 24) + "px,0)";
+					carrotEl.removeAttribute("hidden");
+					pet.mode = "chase"; pet.tx = pos.x; pet.ty = pos.y; pet.emote = "!"; pet.emoteTimer = 40;
+				}
+				function petReaction() {
+					pet.mode = prefersReducedMotion ? "idle" : "happy"; pet.timer = 50; pet.emote = "♥"; pet.emoteTimer = 50; pet.dir *= -1; playSound("carrot");
+					var lines = ["🐇 usagi: worktree-02 synced · 0 conflicts!", "🐇 usagi: Shift+Click anywhere to toss me a carrot 🥕", "🐇 usagi: try :arcade for USAGI RUN 🕹️", "🐇 usagi: feeling fast in Rust 2024 ✨"];
+					showVimEcho(lines[Math.floor(Math.random() * lines.length)]);
+					if (prefersReducedMotion) drawUsagiSprite(ctx, btn, pet, 0);
+				}
+				function onResize() {
+					if (!active) return;
+					var clamped = clampUsagiPos(pet.x, pet.y), targetClamped = clampUsagiPos(pet.tx, pet.ty);
+					pet.x = clamped.x; pet.y = clamped.y; pet.tx = targetClamped.x; pet.ty = targetClamped.y;
+					if (pet.carrot) {
+						var cPos = clampUsagiPos(pet.carrot.x, pet.carrot.y);
+						pet.carrot.x = cPos.x; pet.carrot.y = cPos.y; pet.carrot.dropY = Math.min(pet.carrot.dropY, cPos.y);
+						if (carrotEl) carrotEl.style.transform = "translate3d(" + Math.round(cPos.x + 18) + "px," + Math.round(pet.carrot.dropY + 24) + "px,0)";
+						if (pet.mode === "chase") { pet.tx = cPos.x; pet.ty = cPos.y; }
+					}
+					if (prefersReducedMotion) drawUsagiSprite(ctx, btn, pet, 0);
+				}
+				function tick(now) {
+					rafId = 0; if (!active) return;
+					var dt = lastTs ? Math.min(2, Math.max(0.25, (now - lastTs) / 16.667)) : 1;
+					lastTs = now;
+					pet.frame += dt; if (pet.emoteTimer > 0) pet.emoteTimer = Math.max(0, pet.emoteTimer - dt);
+					var hopY = stepUsagiMotion(pet, dt, carrotEl, clearCarrot, resumeGoal);
+					drawUsagiSprite(ctx, btn, pet, hopY);
+					rafId = requestAnimationFrame(tick);
+				}
+				function toggle(force) {
+					active = typeof force === "boolean" ? force : !active;
+					if (active) {
+						refreshCachedThemeColors();
+						var start = clampUsagiPos(window.innerWidth * 0.22, window.innerHeight * 0.68), wp = pickUsagiWaypoint();
+						pet.x = start.x; pet.y = start.y; pet.tx = wp.x; pet.ty = wp.y;
+						pet.mode = prefersReducedMotion ? "idle" : "hop"; pet.emote = "!"; pet.emoteTimer = 45;
+						clearCarrot(); track.removeAttribute("hidden");
+						if (prefersReducedMotion) {
+							drawUsagiSprite(ctx, btn, pet, 0);
+							showVimEcho("🐇 usagi is perched calmly (reduced-motion · click to pet)");
+						} else {
+							if (!rafId) rafId = requestAnimationFrame(tick);
+							showVimEcho("🐇 usagi is roaming free! (click: pet · drag: toss · Shift+Click: 🥕)");
+						}
+						playSound("carrot");
+					} else {
+						track.setAttribute("hidden", ""); clearCarrot(); stopLoop();
+						showVimEcho("🐇 usagi hopped back into its worktree.");
+					}
+				}
+				bindUsagiEvents(btn, pet, function () { return active; }, isOverlayBlocking, {
+					resumeGoal: resumeGoal, spawnCarrot: spawnCarrot, petReaction: petReaction, onResize: onResize, stopLoop: stopLoop
+				});
 				return { isActive: function () { return active; }, toggle: toggle };
 			}`;
 }
@@ -642,6 +770,7 @@ function renderHeroShellJs(): string {
 				}
 				if (shellForm && shellInput) {
 					shellForm.addEventListener("submit", function (e) { e.preventDefault(); runCmd(shellInput.value); shellInput.value = ""; });
+					shellInput.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); shellInput.blur(); } });
 				}
 				document.querySelectorAll("[data-shell-cmd]").forEach(function (btn) {
 					btn.addEventListener("click", function () { runCmd(btn.getAttribute("data-shell-cmd")); });
@@ -651,34 +780,49 @@ function renderHeroShellJs(): string {
 
 function renderBranchAndPolishJs(): string {
 	return `
-			function initPlayfulPolish(arcadeApi, usagiApi) {
+			function initBranchPopover(onBeforeOpen, arcadeApi, usagiApi) {
+				var branchBtn = document.getElementById("branch-btn");
+				var branchPop = document.getElementById("branch-popover");
+				if (!branchBtn || !branchPop) return { isOpen: function () { return false; }, close: function () {} };
+
+				function isOpen() { return !branchPop.hasAttribute("hidden"); }
+				function close(restoreFocus) {
+					if (!isOpen()) return;
+					var hadFocus = branchPop.contains(document.activeElement);
+					branchPop.setAttribute("hidden", "");
+					branchBtn.setAttribute("aria-expanded", "false");
+					if (restoreFocus && hadFocus) branchBtn.focus();
+				}
+				branchBtn.addEventListener("click", function (e) {
+					e.stopPropagation();
+					if (isOpen()) { close(false); return; }
+					if (onBeforeOpen) onBeforeOpen();
+					branchPop.removeAttribute("hidden");
+					branchBtn.setAttribute("aria-expanded", "true");
+					playSound("thock");
+				});
+				document.addEventListener("click", function (e) {
+					if (isOpen() && !branchPop.contains(e.target) && e.target !== branchBtn) close(false);
+				});
+				window.addEventListener("resize", function () { if (window.innerWidth <= 920) close(false); }, { passive: true });
+				branchPop.querySelectorAll("[data-playful-action]").forEach(function (btn) {
+					btn.addEventListener("click", function () {
+						var act = btn.getAttribute("data-playful-action");
+						close(false);
+						if (act === "arcade" && arcadeApi) arcadeApi.open();
+						else if (act === "usagi" && usagiApi) usagiApi.toggle();
+						else if (act === "colorscheme") cycleColorScheme();
+						else if (act === "sound") toggleSound();
+					});
+				});
+				return { isOpen: isOpen, close: close };
+			}
+
+			function initPlayfulPolish() {
+				refreshCachedThemeColors();
 				syncSoundLabels();
 				var branchScheme = document.getElementById("branch-pop-scheme");
 				if (branchScheme) branchScheme.textContent = currentScheme;
-
-				var branchBtn = document.getElementById("branch-btn");
-				var branchPop = document.getElementById("branch-popover");
-				if (branchBtn && branchPop) {
-					var closeBranch = function () { branchPop.setAttribute("hidden", ""); branchBtn.setAttribute("aria-expanded", "false"); };
-					branchBtn.addEventListener("click", function (e) {
-						e.stopPropagation();
-						if (!branchPop.hasAttribute("hidden")) closeBranch();
-						else { branchPop.removeAttribute("hidden"); branchBtn.setAttribute("aria-expanded", "true"); playSound("thock"); }
-					});
-					document.addEventListener("click", function (e) {
-						if (!branchPop.hasAttribute("hidden") && !branchPop.contains(e.target) && e.target !== branchBtn) closeBranch();
-					});
-					branchPop.querySelectorAll("[data-playful-action]").forEach(function (btn) {
-						btn.addEventListener("click", function () {
-							var act = btn.getAttribute("data-playful-action");
-							closeBranch();
-							if (act === "arcade" && arcadeApi) arcadeApi.open();
-							else if (act === "usagi" && usagiApi) usagiApi.toggle();
-							else if (act === "colorscheme") cycleColorScheme();
-							else if (act === "sound") toggleSound();
-						});
-					});
-				}
 
 				document.querySelectorAll("[data-doc-filter-group]").forEach(function (group) {
 					var buttons = group.querySelectorAll("[data-doc-filter]");
@@ -698,7 +842,10 @@ function renderBranchAndPolishJs(): string {
 
 				document.querySelectorAll(".buffer-body .buffer-line[data-yank]").forEach(function (line) {
 					line.addEventListener("click", function (e) {
+						if (e.shiftKey) return;
 						if (e.target && e.target.closest && e.target.closest("a")) return;
+						var sel = window.getSelection ? String(window.getSelection() || "") : "";
+						if (sel.length > 0) return;
 						var text = line.getAttribute("data-yank");
 						if (text) copyWithYankFeedback(null, text, line);
 					});
@@ -730,5 +877,5 @@ function renderBranchAndPolishJs(): string {
 }
 
 export function renderPlayfulClientJs(): string {
-	return `${renderSoundEngineJs()}${renderColorSchemesJs()}${renderPixelSpritesJs()}${renderArcadeObstacleJs()}${renderArcadeSetupJs()}${renderArcadeControllerJs()}${renderUsagiHelpersJs()}${renderUsagiControllerJs()}${renderHeroShellJs()}${renderBranchAndPolishJs()}`;
+	return `${renderSoundEngineJs()}${renderColorSchemesJs()}${renderPixelSpritesJs()}${renderArcadeObstacleJs()}${renderArcadeSetupJs()}${renderArcadeBindingsJs()}${renderArcadeControllerJs()}${renderUsagiHelpersJs()}${renderUsagiDrawAndEventsJs()}${renderUsagiControllerJs()}${renderHeroShellJs()}${renderBranchAndPolishJs()}`;
 }

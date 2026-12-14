@@ -13,6 +13,7 @@ import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
 import { HERO_SPOTLIGHT_JS_HREF } from "./assets";
 import {
 	renderBilingual,
+	renderBilingualLines,
 	renderGuidelineCards,
 	renderTagRow,
 } from "./components";
@@ -124,16 +125,6 @@ function renderLinksJsonBuffer(env: ResolvedWebEnv): string {
 		},
 		"}",
 	]);
-}
-
-function renderHeroHeadlineLines(): string {
-	const jaHtml = PROFILE.heroHeadlineLines.ja
-		.map((line) => escapeHtml(line))
-		.join("<br />");
-	const enHtml = PROFILE.heroHeadlineLines.en
-		.map((line) => escapeHtml(line))
-		.join("<br />");
-	return `<span data-i18n="ja">${jaHtml}</span><span data-i18n="en">${enHtml}</span>`;
 }
 
 function renderHeroShellPanel(): string {
@@ -357,7 +348,7 @@ export function renderHomePage(
 				${renderHeroWordmark()}
 				<div class="hero-grid">
 					<div class="hero-stagger">
-						<h1 class="hero-title">${renderHeroHeadlineLines()}</h1>
+						<h1 class="hero-title">${renderBilingualLines(PROFILE.heroHeadlineLines)}</h1>
 						<p class="hero-lead">${renderBilingual(PROFILE.heroLead)}</p>
 						<div class="hero-actions">
 							<a href="/work" class="btn btn-primary" id="hero-cta-work">

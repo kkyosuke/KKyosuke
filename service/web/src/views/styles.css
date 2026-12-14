@@ -5778,6 +5778,21 @@ html.is-zen .reader-layout.has-outline {
 	margin-bottom: 1.45rem;
 }
 
+.doc-card[hidden] {
+	display: none;
+}
+
+/* Ensure active Hero terminal tab smear pill stays crisp in light mode */
+.term-tabs .smear-pill {
+	background: rgba(234, 232, 225, 0.12);
+	border-color: rgba(234, 232, 225, 0.24);
+}
+
+.buffer-line.is-yanked {
+	animation: yank-flash 0.62s var(--ease-out);
+	border-radius: 3px;
+}
+
 /* Living Hero Interactive Shell Tab */
 .hero-shell-wrap {
 	display: grid;
@@ -5819,8 +5834,15 @@ html.is-zen .reader-layout.has-outline {
 	display: flex;
 	align-items: center;
 	gap: 0.45rem;
-	padding-top: 0.45rem;
+	padding: 0.45rem 0.2rem 0.1rem;
 	border-top: 1px dashed rgba(234, 232, 225, 0.14);
+	border-bottom: 1px solid transparent;
+	transition: border-color 0.16s var(--ease-out);
+}
+
+.hero-shell-form:focus-within {
+	border-top-color: rgba(87, 197, 150, 0.45);
+	border-bottom-color: rgba(87, 197, 150, 0.45);
 }
 
 .hero-shell-prompt {
@@ -5903,6 +5925,18 @@ html.is-zen .reader-layout.has-outline {
 	overflow: hidden;
 	color: #eae8e1;
 	font-family: var(--font-mono);
+	outline: none;
+}
+
+.arcade-dialog .vim-palette-close {
+	background: rgba(234, 232, 225, 0.08);
+	border-color: rgba(234, 232, 225, 0.22);
+	color: #c8cbc4;
+}
+
+.arcade-dialog .vim-palette-close:hover {
+	border-color: rgba(87, 197, 150, 0.5);
+	color: #eae8e1;
 }
 
 .arcade-bar {
@@ -5968,6 +6002,7 @@ html.is-zen .reader-layout.has-outline {
 .arcade-foot-actions {
 	display: inline-flex;
 	align-items: center;
+	flex-wrap: wrap;
 	gap: 0.45rem;
 }
 
@@ -6031,8 +6066,31 @@ html.is-zen .reader-layout.has-outline {
 	display: none;
 }
 
+@media (max-width: 920px) {
+	.branch-popover {
+		display: none;
+	}
+}
+
+@media (max-width: 720px) {
+	.term-tabs {
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.term-tabs.has-smear .term-tab {
+		padding: 0.22rem 0.52rem;
+		font-size: 0.69rem;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.spotlight-char.is-bouncing {
+	.spotlight-char {
+		cursor: default;
+	}
+
+	.spotlight-char.is-bouncing,
+	.buffer-line.is-yanked {
 		animation: none;
 	}
 

@@ -364,7 +364,7 @@ function renderPlayfulOverlaysHtml(): string {
 	</div>
 
 	<div id="arcade-backdrop" class="arcade-backdrop" role="dialog" aria-modal="true" aria-label="Gutara Arcade Usagi Run" hidden>
-		<div class="arcade-dialog">
+		<div class="arcade-dialog" tabindex="-1">
 			<div class="arcade-bar">
 				<span class="arcade-title">🕹️ GUTARA ARCADE · USAGI RUN</span>
 				<div class="arcade-stats">

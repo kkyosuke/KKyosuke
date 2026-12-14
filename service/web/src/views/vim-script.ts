@@ -1025,6 +1025,7 @@ function renderPaletteJs(): string {
 					{ name: "github", desc: { ja: "github.com/kkyosuke を開く", en: "Open github.com/kkyosuke" }, run: function () { window.open("https://github.com/kkyosuke", "_blank", "noopener,noreferrer"); } },
 					{ name: "arcade", desc: { ja: "GUTARA ARCADE · USAGI RUN を起動 🕹️", en: "Launch GUTARA ARCADE · USAGI RUN 🕹️" }, run: function () { if (deps.arcade) deps.arcade.open(); } },
 					{ name: "usagi", desc: { ja: "画面を自由に走るうさぎコンパニオン切替 🐇", en: "Toggle free-roaming usagi companion 🐇" }, run: function () { if (deps.usagi) deps.usagi.toggle(); } },
+					{ name: "usagi-cli", desc: { ja: "usagi（Rust Worktree CLI）詳細ページへ", en: "Open usagi Rust Worktree CLI page" }, run: function () { window.location.href = "/products/usagi"; } },
 					{ name: "sound", desc: { ja: "打鍵サウンド（Web Audio）切替 ♫", en: "Toggle opt-in tactile key sound ♫" }, run: function () { toggleSound(); } },
 					{ name: "colorscheme", desc: { ja: "Neovim 配色 5種を循環切替", en: "Cycle 5 curated Neovim colorschemes" }, run: function () { cycleColorScheme(); } },
 					{ name: "cs", desc: { ja: ":colorscheme の短縮エイリアス", en: "Short alias for :colorscheme" }, run: function () { cycleColorScheme(); } },
@@ -1494,7 +1495,7 @@ function renderPaletteJs(): string {
 					sigil.textContent = state.mode === "command" ? ":" : state.mode === "grep" ? "✱" : "❯";
 					var lang = getCurrentLang();
 					input.placeholder = state.mode === "command"
-						? "work, products, theme, zen, blame, grep..."
+						? "arcade, usagi, colorscheme, sound, work, zen, blame..."
 						: state.mode === "grep"
 							? (lang === "en" ? "Live Grep across docs & products (SSoT, Rust, MCP...)" : "ドキュメント・制作物を全文検索 (SSoT, Rust, MCP...)")
 							: (lang === "en" ? "Find pages, products, docs (usagi, adet, commit)..." : "ページ・制作物・規約を検索 (usagi, adet, commit...)");
@@ -1520,6 +1521,7 @@ function renderPaletteJs(): string {
 				}
 
 				function openPalette(mode, initialQuery) {
+					if (deps.branch) deps.branch.close(false);
 					if (!state.open) state.lastFocus = document.activeElement;
 					state.open = true;
 					state.openedAt = Date.now();
@@ -1970,16 +1972,39 @@ function renderBootstrapJs(): string {
 			initScrollCommandTyping();
 
 			var paletteRef = null;
+			var whichKeyRef = null;
+			var branchApi = null;
 			var flashRef = initFlashJump();
-			var arcadeApi = initArcadeGame();
-			var usagiApi = initUsagiCompanion();
+
+			function closeCompetingOverlays() {
+				setHeroBufferFocus(false);
+				if (paletteRef && paletteRef.isOpen()) paletteRef.close();
+				if (whichKeyRef && whichKeyRef.isOpen()) whichKeyRef.close();
+				if (flashRef && flashRef.isActive()) flashRef.close();
+				if (branchApi && branchApi.isOpen()) branchApi.close(false);
+				if (readerToc && readerToc.isOpen()) readerToc.close(false);
+			}
+
+			var arcadeApi = initArcadeGame(closeCompetingOverlays);
+			var usagiApi = initUsagiCompanion(function () {
+				return Boolean(
+					(arcadeApi && arcadeApi.isOpen())
+					|| (paletteRef && paletteRef.isOpen())
+					|| (flashRef && flashRef.isActive())
+					|| (whichKeyRef && whichKeyRef.isOpen())
+					|| (branchApi && branchApi.isOpen())
+				);
+			});
+			branchApi = initBranchPopover(closeCompetingOverlays, arcadeApi, usagiApi);
 			initHeroShell(arcadeApi, usagiApi);
-			initPlayfulPolish(arcadeApi, usagiApi);
+			initPlayfulPolish();
 
 			var shellTabBtn = document.getElementById("buf-tab-shell");
 			if (shellTabBtn) {
 				shellTabBtn.addEventListener("click", function () {
 					setHeroBufferFocus(false);
+					var posEl = document.getElementById("term-cursor-pos");
+					if (posEl) posEl.textContent = "kyosuke-sh · interactive";
 					var inp = document.getElementById("hero-shell-input");
 					if (inp) setTimeout(function () { inp.focus(); }, 20);
 				});
@@ -1989,7 +2014,7 @@ function renderBootstrapJs(): string {
 				if (paletteRef) paletteRef.open("grep", query);
 			});
 
-			var whichKeyRef = initWhichKey(function (action) {
+			whichKeyRef = initWhichKey(function (action) {
 				if (action === "inpage-search" && inPageSearch) inPageSearch.open();
 				else if (action === "find" && paletteRef) paletteRef.open("find");
 				else if (action === "grep" && paletteRef) paletteRef.open("grep");
@@ -2017,21 +2042,25 @@ function renderBootstrapJs(): string {
 				flash: flashRef,
 				whichKey: whichKeyRef,
 				arcade: arcadeApi,
-				usagi: usagiApi
+				usagi: usagiApi,
+				branch: branchApi
 			});
 
 			document.querySelectorAll("[data-open-inpage-search]").forEach(function (btn) {
 				btn.addEventListener("click", function () {
+					if (branchApi) branchApi.close(false);
 					if (inPageSearch) inPageSearch.open();
 				});
 			});
 			document.querySelectorAll("[data-open-flash]").forEach(function (btn) {
 				btn.addEventListener("click", function () {
+					if (branchApi) branchApi.close(false);
 					if (flashRef) flashRef.open();
 				});
 			});
 			document.querySelectorAll("[data-open-whichkey]").forEach(function (btn) {
 				btn.addEventListener("click", function () {
+					if (branchApi) branchApi.close(false);
 					if (whichKeyRef) whichKeyRef.toggle();
 				});
 			});
@@ -2047,17 +2076,6 @@ function renderBootstrapJs(): string {
 
 			document.addEventListener("keydown", function (e) {
 				var kLower = (e.key || "").toLowerCase();
-				if (e.key === konamiSeq[konamiIdx] || kLower === konamiSeq[konamiIdx]) {
-					konamiIdx += 1;
-					if (konamiIdx === konamiSeq.length) {
-						konamiIdx = 0;
-						showVimEcho("🎮 Konami Code unlocked! Launching GUTARA ARCADE...");
-						if (arcadeApi) arcadeApi.open();
-						return;
-					}
-				} else {
-					konamiIdx = 0;
-				}
 
 				if (arcadeApi && arcadeApi.isOpen()) {
 					if (e.key === "Escape") { e.preventDefault(); arcadeApi.close(); return; }
@@ -2071,6 +2089,7 @@ function renderBootstrapJs(): string {
 						e.preventDefault();
 						if (whichKeyRef) whichKeyRef.close();
 						if (flashRef) flashRef.close();
+						if (branchApi) branchApi.close(false);
 						if (paletteRef.isOpen()) paletteRef.close();
 						else paletteRef.open("find");
 					}
@@ -2087,9 +2106,29 @@ function renderBootstrapJs(): string {
 				if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 				if (paletteRef && paletteRef.isOpen()) return;
 
+				if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+					if (e.key === konamiSeq[konamiIdx] || kLower === konamiSeq[konamiIdx]) {
+						konamiIdx += 1;
+						if (konamiIdx === konamiSeq.length) {
+							konamiIdx = 0;
+							showVimEcho("🎮 Konami Code unlocked! Launching GUTARA ARCADE...");
+							if (arcadeApi) arcadeApi.open();
+							return;
+						}
+					} else {
+						konamiIdx = 0;
+					}
+				}
+
 				if (e.key === "Escape" && readerToc && readerToc.isOpen()) {
 					e.preventDefault();
 					readerToc.close(true);
+					return;
+				}
+
+				if (e.key === "Escape" && branchApi && branchApi.isOpen()) {
+					e.preventDefault();
+					branchApi.close(true);
 					return;
 				}
 
@@ -2127,13 +2166,6 @@ function renderBootstrapJs(): string {
 				if (e.metaKey || e.ctrlKey || e.altKey) return;
 
 				if (e.key === "Escape") {
-					var branchPop = document.getElementById("branch-popover");
-					var branchBtn = document.getElementById("branch-btn");
-					if (branchPop && !branchPop.hasAttribute("hidden")) {
-						branchPop.setAttribute("hidden", "");
-						if (branchBtn) branchBtn.setAttribute("aria-expanded", "false");
-						return;
-					}
 					if (document.documentElement.classList.contains("is-zen")) {
 						toggleZenMode(false);
 						return;
@@ -2178,6 +2210,7 @@ function renderBootstrapJs(): string {
 				} else if (e.key === "/") {
 					if (inPageSearch) {
 						e.preventDefault();
+						if (branchApi) branchApi.close(false);
 						inPageSearch.open();
 					}
 				} else if (e.key === "n" && inPageSearch && inPageSearch.hasQuery()) {
@@ -2189,11 +2222,13 @@ function renderBootstrapJs(): string {
 				} else if (e.key === "f" || e.key === "s") {
 					if (flashRef) {
 						e.preventDefault();
+						if (branchApi) branchApi.close(false);
 						flashRef.open();
 					}
 				} else if (e.key === "?") {
 					if (whichKeyRef) {
 						e.preventDefault();
+						if (branchApi) branchApi.close(false);
 						whichKeyRef.toggle();
 					}
 				} else if (e.key === "t") {

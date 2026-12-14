@@ -7,6 +7,15 @@ export function renderBilingual(text: LocalizedText, tag = "span"): string {
 	return `<${tag} data-i18n="ja">${escapeHtml(text.ja)}</${tag}><${tag} data-i18n="en">${escapeHtml(text.en)}</${tag}>`;
 }
 
+export function renderBilingualLines(lines: {
+	ja: readonly string[];
+	en: readonly string[];
+}): string {
+	const jaHtml = lines.ja.map((line) => escapeHtml(line)).join("<br />");
+	const enHtml = lines.en.map((line) => escapeHtml(line)).join("<br />");
+	return `<span data-i18n="ja">${jaHtml}</span><span data-i18n="en">${enHtml}</span>`;
+}
+
 export function renderTagRow(
 	tags: readonly string[],
 	extraClassName?: string,

@@ -38,4 +38,12 @@ export const CONTACT_MESSAGE_MAX_LENGTH = 4000;
 export const TURNSTILE_VERIFY_URL =
 	"https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
+export const COLOR_SCHEME_THEMES = {
+	"graphite-dark": "dark",
+	"terminal-paper": "light",
+	everforest: "dark",
+	kanagawa: "dark",
+	"amber-crt": "dark",
+} as const;
+
 export { DEFAULT_MCP_URL, DEFAULT_SITE_URL };
