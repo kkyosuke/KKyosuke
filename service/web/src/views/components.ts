@@ -66,8 +66,9 @@ export function renderGuidelineCards(
 		.map((guideline) => {
 			const featuredSuffix =
 				guideline.category === "playbook" ? " doc-card-featured" : "";
+			const groupKey = guideline.category === "playbook" ? "playbook" : "rules";
 			return `
-			<a class="doc-card${featuredSuffix}" href="/docs/${lang}/${escapeHtml(guideline.topic)}" data-doc-slug="${escapeHtml(guideline.topic)}">
+			<a class="doc-card${featuredSuffix}" href="/docs/${lang}/${escapeHtml(guideline.topic)}" data-doc-slug="${escapeHtml(guideline.topic)}" data-doc-category="${groupKey}">
 				<span class="doc-card-path">
 					<span data-i18n="ja">${escapeHtml(guideline.sourcePath.ja)}</span>
 					<span data-i18n="en">${escapeHtml(guideline.sourcePath.en)}</span>

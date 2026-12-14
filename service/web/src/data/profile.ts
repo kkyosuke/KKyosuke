@@ -288,6 +288,10 @@ export const PROFILE = {
 			period: ACCELHACK_PERIOD,
 			current: true,
 			title: CURRENT_AFFILIATION,
+			role: {
+				ja: "CTO",
+				en: "CTO",
+			},
 			url: ACCELHACK_URL,
 		},
 		{

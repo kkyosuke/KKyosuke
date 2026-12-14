@@ -43,9 +43,21 @@ export const BOOT_JS = `(function () {
 	try {
 		var root = document.documentElement;
 		root.classList.add("js-ready");
+		var savedScheme = localStorage.getItem("kyosuke-colorscheme");
+		var validSchemes = {
+			"graphite-dark": "dark",
+			"terminal-paper": "light",
+			"everforest": "dark",
+			"kanagawa": "dark",
+			"amber-crt": "dark"
+		};
 		var savedTheme = localStorage.getItem("kyosuke-theme");
-		var theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+		var scheme = savedScheme && validSchemes[savedScheme]
+			? savedScheme
+			: (savedTheme === "light" ? "terminal-paper" : "graphite-dark");
+		var theme = validSchemes[scheme] || "dark";
 		root.setAttribute("data-theme", theme);
+		root.setAttribute("data-colorscheme", scheme);
 
 		var hasDocRoute = root.getAttribute("data-doc-route") === "true";
 		if (!hasDocRoute) {

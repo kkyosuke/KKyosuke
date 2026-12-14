@@ -13,6 +13,7 @@
  */
 
 import { CONTACT_EMAIL } from "../config/constants";
+import { renderPlayfulClientJs } from "./playful-script";
 
 function renderCoreHelpersJs(): string {
 	return `
@@ -105,38 +106,8 @@ function renderCoreHelpersJs(): string {
 			}
 
 			function setTheme(next, announce, originX, originY) {
-				var resolved = next === "light" ? "light" : "dark";
-				var apply = function () {
-					document.documentElement.setAttribute("data-theme", resolved);
-					try {
-						localStorage.setItem("kyosuke-theme", resolved);
-					} catch (_) {}
-				};
-
-				if (document.startViewTransition && !prefersReducedMotion) {
-					var x = typeof originX === "number" ? originX : window.innerWidth * 0.5;
-					var y = typeof originY === "number" ? originY : window.innerHeight * 0.5;
-					var maxR = Math.hypot(
-						Math.max(x, window.innerWidth - x),
-						Math.max(y, window.innerHeight - y)
-					);
-					document.documentElement.style.setProperty("--ripple-x", x.toFixed(1) + "px");
-					document.documentElement.style.setProperty("--ripple-y", y.toFixed(1) + "px");
-					document.documentElement.style.setProperty("--ripple-r", Math.ceil(maxR) + "px");
-					document.documentElement.setAttribute("data-transition", "theme");
-					var vt = document.startViewTransition(apply);
-					if (vt && vt.finished) {
-						vt.finished.finally(function () {
-							document.documentElement.removeAttribute("data-transition");
-						});
-					}
-				} else {
-					apply();
-				}
-
-				if (announce) {
-					showVimEcho("colorscheme = " + (resolved === "dark" ? "graphite-dark" : "terminal-paper"));
-				}
+				var resolvedScheme = next === "light" ? "terminal-paper" : "graphite-dark";
+				applyColorScheme(resolvedScheme, Boolean(announce), originX, originY);
 			}
 
 			function toggleTheme(announce, originX, originY) {
@@ -1052,8 +1023,19 @@ function renderPaletteJs(): string {
 					{ name: "bottom", desc: { ja: "ページ末尾へスクロール (G)", en: "Scroll to bottom of page (G)" }, run: function () { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: prefersReducedMotion ? "auto" : "smooth" }); showVimEcho("bottom of buffer"); } },
 					{ name: "mcp", desc: { ja: "mcp.kyosuke.dev を新しいタブで開く", en: "Open mcp.kyosuke.dev in new tab" }, run: function () { window.open("https://mcp.kyosuke.dev", "_blank", "noopener,noreferrer"); } },
 					{ name: "github", desc: { ja: "github.com/kkyosuke を開く", en: "Open github.com/kkyosuke" }, run: function () { window.open("https://github.com/kkyosuke", "_blank", "noopener,noreferrer"); } },
-					{ name: "q", desc: { ja: "終了する…？", en: "Quit buffer...?" }, run: function () { showVimEcho("E37: No write since last change — try :work instead", true); } },
-					{ name: "wq", desc: { ja: "保存して終了…？", en: "Write and quit...?" }, run: function () { showVimEcho("Saved kyosuke.dev — stay and explore :products or :docs"); } }
+					{ name: "arcade", desc: { ja: "GUTARA ARCADE · USAGI RUN を起動 🕹️", en: "Launch GUTARA ARCADE · USAGI RUN 🕹️" }, run: function () { if (deps.arcade) deps.arcade.open(); } },
+					{ name: "usagi", desc: { ja: "画面を自由に走るうさぎコンパニオン切替 🐇", en: "Toggle free-roaming usagi companion 🐇" }, run: function () { if (deps.usagi) deps.usagi.toggle(); } },
+					{ name: "sound", desc: { ja: "打鍵サウンド（Web Audio）切替 ♫", en: "Toggle opt-in tactile key sound ♫" }, run: function () { toggleSound(); } },
+					{ name: "colorscheme", desc: { ja: "Neovim 配色 5種を循環切替", en: "Cycle 5 curated Neovim colorschemes" }, run: function () { cycleColorScheme(); } },
+					{ name: "cs", desc: { ja: ":colorscheme の短縮エイリアス", en: "Short alias for :colorscheme" }, run: function () { cycleColorScheme(); } },
+					{ name: "colorscheme graphite-dark", desc: { ja: "Smoked Graphite Dark（既定）", en: "Smoked Graphite Dark (Default)" }, run: function () { applyColorScheme("graphite-dark", true); } },
+					{ name: "colorscheme terminal-paper", desc: { ja: "Warm Terminal Paper（ライト）", en: "Warm Terminal Paper (Light)" }, run: function () { applyColorScheme("terminal-paper", true); } },
+					{ name: "colorscheme everforest", desc: { ja: "Everforest Moss & Terracotta", en: "Everforest Moss & Terracotta" }, run: function () { applyColorScheme("everforest", true); } },
+					{ name: "colorscheme kanagawa", desc: { ja: "Kanagawa Sumi Ink & Wave Gold", en: "Kanagawa Sumi Ink & Wave Gold" }, run: function () { applyColorScheme("kanagawa", true); } },
+					{ name: "colorscheme amber-crt", desc: { ja: "Retro Amber Phosphor CRT", en: "Retro Amber Phosphor CRT" }, run: function () { applyColorScheme("amber-crt", true); } },
+					{ name: "fortune", desc: { ja: "kyosuke のひとことを表示 ✨", en: "Display a kyosuke craft aphorism ✨" }, run: function () { showVimEcho("✨ " + FORTUNES[Math.floor(Math.random() * FORTUNES.length)]); } },
+					{ name: "q", desc: { ja: "終了する…？", en: "Quit buffer...?" }, run: function () { showVimEcho("E37: No write since last change — try :arcade instead", true); } },
+					{ name: "wq", desc: { ja: "保存して終了…？", en: "Write and quit...?" }, run: function () { showVimEcho("Saved kyosuke.dev — stay and explore :arcade or :usagi"); } }
 				];
 
 				function registerDynamicEntryCommands(loadedEntries) {
@@ -1234,11 +1216,21 @@ function renderPaletteJs(): string {
 
 					if (state.mode === "command") {
 						var qCmd = query.replace(/^:/, "").toLowerCase();
+						function rankCommand(c) {
+							if (!qCmd) return 0;
+							if (c.name === qCmd) return 0;
+							if (c.name.indexOf(qCmd) === 0) return 1;
+							if (c.name.indexOf(qCmd) !== -1) return 2;
+							return 3;
+						}
 						var filteredCmds = builtinCommands.filter(function (c) {
 							if (!qCmd) return true;
 							var desc = (c.desc[lang] || c.desc.ja || "").toLowerCase();
 							return c.name.indexOf(qCmd) !== -1 || desc.indexOf(qCmd) !== -1;
 						});
+						if (qCmd) {
+							filteredCmds.sort(function (a, b) { return rankCommand(a) - rankCommand(b); });
+						}
 						state.items = filteredCmds;
 						if (state.activeIndex >= filteredCmds.length) state.activeIndex = 0;
 
@@ -1834,7 +1826,8 @@ function renderBootstrapJs(): string {
 			if (themeToggle) {
 				themeToggle.addEventListener("click", function (e) {
 					var r = e.currentTarget.getBoundingClientRect();
-					toggleTheme(true, r.left + r.width * 0.5, r.top + r.height * 0.5);
+					if (e.shiftKey) cycleColorScheme(r.left + r.width * 0.5, r.top + r.height * 0.5);
+					else toggleTheme(true, r.left + r.width * 0.5, r.top + r.height * 0.5);
 				});
 			}
 
@@ -1978,6 +1971,20 @@ function renderBootstrapJs(): string {
 
 			var paletteRef = null;
 			var flashRef = initFlashJump();
+			var arcadeApi = initArcadeGame();
+			var usagiApi = initUsagiCompanion();
+			initHeroShell(arcadeApi, usagiApi);
+			initPlayfulPolish(arcadeApi, usagiApi);
+
+			var shellTabBtn = document.getElementById("buf-tab-shell");
+			if (shellTabBtn) {
+				shellTabBtn.addEventListener("click", function () {
+					setHeroBufferFocus(false);
+					var inp = document.getElementById("hero-shell-input");
+					if (inp) setTimeout(function () { inp.focus(); }, 20);
+				});
+			}
+
 			var inPageSearch = initInPageSearch(function (query) {
 				if (paletteRef) paletteRef.open("grep", query);
 			});
@@ -1989,6 +1996,10 @@ function renderBootstrapJs(): string {
 				else if (action === "command" && paletteRef) paletteRef.open("command");
 				else if (action === "flash" && flashRef) flashRef.open();
 				else if (action === "theme") toggleTheme(true);
+				else if (action === "colorscheme") cycleColorScheme();
+				else if (action === "arcade" && arcadeApi) arcadeApi.open();
+				else if (action === "usagi" && usagiApi) usagiApi.toggle();
+				else if (action === "sound") toggleSound();
 				else if (action === "zen") toggleZenMode();
 				else if (action === "blame") toggleBlameMode();
 				else if (action === "nav-0") window.location.href = "/";
@@ -2004,7 +2015,9 @@ function renderBootstrapJs(): string {
 			paletteRef = initVimPalette({
 				inPageSearch: inPageSearch,
 				flash: flashRef,
-				whichKey: whichKeyRef
+				whichKey: whichKeyRef,
+				arcade: arcadeApi,
+				usagi: usagiApi
 			});
 
 			document.querySelectorAll("[data-open-inpage-search]").forEach(function (btn) {
@@ -2026,12 +2039,34 @@ function renderBootstrapJs(): string {
 				btn.addEventListener("click", function () { toggleZenMode(); });
 			});
 
-			// Global Neovim-style keyboard shortcuts & Normal motions
+			// Global Neovim-style keyboard shortcuts, Konami Code & Arcade controls
 			var pendingG = false;
 			var pendingGTimer = null;
+			var konamiSeq = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+			var konamiIdx = 0;
 
 			document.addEventListener("keydown", function (e) {
-				if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+				var kLower = (e.key || "").toLowerCase();
+				if (e.key === konamiSeq[konamiIdx] || kLower === konamiSeq[konamiIdx]) {
+					konamiIdx += 1;
+					if (konamiIdx === konamiSeq.length) {
+						konamiIdx = 0;
+						showVimEcho("🎮 Konami Code unlocked! Launching GUTARA ARCADE...");
+						if (arcadeApi) arcadeApi.open();
+						return;
+					}
+				} else {
+					konamiIdx = 0;
+				}
+
+				if (arcadeApi && arcadeApi.isOpen()) {
+					if (e.key === "Escape") { e.preventDefault(); arcadeApi.close(); return; }
+					if (e.code === "Space" || e.key === "ArrowUp" || kLower === "w") { e.preventDefault(); arcadeApi.jump(); return; }
+					if (e.key === "ArrowDown" || kLower === "s") { e.preventDefault(); arcadeApi.setDuck(true); return; }
+					return;
+				}
+
+				if ((e.metaKey || e.ctrlKey) && kLower === "k") {
 					if (paletteRef) {
 						e.preventDefault();
 						if (whichKeyRef) whichKeyRef.close();
@@ -2092,6 +2127,13 @@ function renderBootstrapJs(): string {
 				if (e.metaKey || e.ctrlKey || e.altKey) return;
 
 				if (e.key === "Escape") {
+					var branchPop = document.getElementById("branch-popover");
+					var branchBtn = document.getElementById("branch-btn");
+					if (branchPop && !branchPop.hasAttribute("hidden")) {
+						branchPop.setAttribute("hidden", "");
+						if (branchBtn) branchBtn.setAttribute("aria-expanded", "false");
+						return;
+					}
 					if (document.documentElement.classList.contains("is-zen")) {
 						toggleZenMode(false);
 						return;
@@ -2164,10 +2206,21 @@ function renderBootstrapJs(): string {
 					flashShowCmd(e.key);
 					window.location.href = shortcutRoutes[e.key];
 				}
+			});
+
+			document.addEventListener("keyup", function (e) {
+				if (!arcadeApi || !arcadeApi.isOpen()) return;
+				var kLower = (e.key || "").toLowerCase();
+				if (e.key === "ArrowDown" || kLower === "s") {
+					arcadeApi.setDuck(false);
+				}
+			});
+			window.addEventListener("blur", function () {
+				if (arcadeApi && arcadeApi.isOpen()) arcadeApi.setDuck(false);
 			});`;
 }
 
 export function buildVimClientJs(): string {
-	return `(function () {${renderCoreHelpersJs()}${renderSmearCursorJs()}${renderRelativeNumberJs()}${renderYankFlashJs()}${renderInPageSearchJs()}${renderFlashAndWhichKeyJs()}${renderPaletteJs()}${renderReaderTocJs()}${renderPolishAnimationsJs()}${renderBootstrapJs()}
+	return `(function () {${renderCoreHelpersJs()}${renderPlayfulClientJs()}${renderSmearCursorJs()}${renderRelativeNumberJs()}${renderYankFlashJs()}${renderInPageSearchJs()}${renderFlashAndWhichKeyJs()}${renderPaletteJs()}${renderReaderTocJs()}${renderPolishAnimationsJs()}${renderBootstrapJs()}
 })();`;
 }

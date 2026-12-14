@@ -245,6 +245,22 @@
 	overflow-x: auto;
 }
 
+.spec-document.jiku-embedded ol,
+.spec-document.jiku-embedded ul {
+	padding-left: 1.55rem;
+}
+
+.spec-document.jiku-embedded ol > li {
+	padding-left: 0.35rem;
+}
+
+.spec-document.jiku-embedded ol > li::marker {
+	font-family: var(--font-mono);
+	font-size: 0.86em;
+	color: var(--green);
+	font-weight: 600;
+}
+
 .spec-document.jiku-embedded table {
 	width: 100%;
 	border-collapse: collapse;

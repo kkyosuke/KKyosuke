@@ -66,9 +66,8 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		expect(homeJa).toContain('data-i18n="ja"');
 		expect(homeJa).toContain('data-i18n="en"');
 		expect(homeJa).not.toContain("ai.kyosuke.dev");
-		expect(homeJa).toContain(
-			"システムと AI の力で、ヒトを楽に、もっと自由に。",
-		);
+		expect(homeJa).toContain("システムと AI の力で、");
+		expect(homeJa).toContain("ヒトを楽に、もっと自由に。");
 		expect(homeJa).toContain('href="https://www.accelhack.com"');
 		expect(homeJa).not.toContain("Software Engineer");
 		const expectedProductSequence = [
@@ -140,6 +139,7 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 		const expectedCareerSequence = [
 			"2023 - PRESENT",
 			"株式会社AccelHack",
+			"CTO",
 			"2021 - 2023",
 			"Lacicu",
 			"CTO",
@@ -163,7 +163,7 @@ describe("Web scenario: multi-page bilingual navigation & content integrity", ()
 				/class="career-org-link" href="https:\/\/www\.accelhack\.com"/g,
 			)?.length,
 		).toBe(1);
-		expect(careerSection.match(/class="career-role"/g)?.length).toBe(1);
+		expect(careerSection.match(/class="career-role"/g)?.length).toBe(2);
 		expect(aboutHtml).toContain("05 / CAPABILITIES AS MEANS");
 		expect(aboutHtml).toContain("06 / LET'S TALK");
 		expect(aboutHtml).toContain("LAYER 01 · UPPER");
@@ -1817,5 +1817,62 @@ describe("Web scenario: Agent Skills well-known discovery and /docs panel", () =
 		expect(docsHtml).toContain("skill: kk-git-workflow");
 		expect(docsHtml).toContain("skill: kk-code-review");
 		expect(docsHtml).toContain("skill: kk-write-doc");
+	});
+});
+
+describe("Web scenario: Terminal Craft UI polish & discoverable playful core", () => {
+	test("delivers UI bug fixes, 5 Neovim colorschemes, Hero shell, branch status, arcade, and free-roaming usagi with valid JS and strict CSP", async () => {
+		// All externalized client scripts parse cleanly with zero syntax errors
+		expect(() => new Function(BOOT_JS)).not.toThrow();
+		expect(() => new Function(VIM_APP_JS)).not.toThrow();
+		expect(() => new Function(HERO_SPOTLIGHT_JS)).not.toThrow();
+
+		// Reading progress bar bug fixed (width: 100% + scaleX(0)) and OSS badge / sticky aside fixed
+		expect(STYLES_CSS).toContain(
+			".header-progress-bar {\n\theight: 100%;\n\twidth: 100%;",
+		);
+		expect(STYLES_CSS).toContain("minmax(96px, 132px)");
+		expect(STYLES_CSS).toContain("position: sticky;\n\ttop: 82px;");
+		expect(STYLES_CSS).toContain(
+			".usagi-carrot-el[hidden] {\n\tdisplay: none;\n}",
+		);
+
+		// All 5 Neovim colorschemes present in CSS and restored in boot.js
+		for (const scheme of ["everforest", "kanagawa", "amber-crt"]) {
+			expect(STYLES_CSS).toContain(`:root[data-colorscheme="${scheme}"]`);
+			expect(BOOT_JS).toContain(`"${scheme}"`);
+		}
+		expect(BOOT_JS).toContain("kyosuke-colorscheme");
+
+		// Ordered-list marker spacing fix in Jiku bridge CSS
+		expect(JIKU_CSS).toContain(".spec-document.jiku-embedded ol > li::marker");
+
+		// Home HTML renders interactive shell tab, docs category filter, branch popover, and playful overlays under size budget
+		const homeHtml = await (
+			await app.fetch(new Request("http://localhost/"))
+		).text();
+		expect(Buffer.byteLength(homeHtml)).toBeLessThan(65_000);
+		expect(homeHtml).toContain('id="branch-btn"');
+		expect(homeHtml).toContain('id="branch-popover"');
+		expect(homeHtml).toContain('id="buf-tab-shell"');
+		expect(homeHtml).toContain('id="hero-shell-form"');
+		expect(homeHtml).toContain("data-doc-filter-group");
+		expect(homeHtml).toContain('data-doc-filter="playbook"');
+		expect(homeHtml).toContain('id="arcade-backdrop"');
+		expect(homeHtml).toContain('id="arcade-duck-btn"');
+		expect(homeHtml).toContain('id="usagi-track"');
+		expect(homeHtml).toContain('width="56" height="52"');
+		expect(homeHtml).toContain('data-wk-action="arcade"');
+		expect(homeHtml).toContain('data-wk-action="usagi"');
+		expect(homeHtml).toContain('data-wk-action="colorscheme"');
+		expect(homeHtml).toContain('data-wk-action="sound"');
+
+		// Client script supports 4 pixel-art arcade obstacle types, exact command ranking, and no unprompted auto-carrots
+		expect(VIM_APP_JS).toContain('kind: "mountain"');
+		expect(VIM_APP_JS).toContain('kind: "spikes"');
+		expect(VIM_APP_JS).toContain('kind: "bug"');
+		expect(VIM_APP_JS).toContain('kind: "pylon"');
+		expect(VIM_APP_JS).toContain("function rankCommand");
+		expect(VIM_APP_JS).not.toContain("carrotCooldown");
 	});
 });

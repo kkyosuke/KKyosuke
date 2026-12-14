@@ -17,6 +17,27 @@ export const SPOTLIGHT_PALETTES = {
 		cyan: [33, 109, 125],
 		isLight: true,
 	},
+	everforest: {
+		inkMuted: [122, 132, 120],
+		green: [167, 192, 128],
+		amber: [219, 188, 127],
+		cyan: [131, 192, 146],
+		isLight: false,
+	},
+	kanagawa: {
+		inkMuted: [114, 113, 105],
+		green: [152, 187, 108],
+		amber: [230, 195, 132],
+		cyan: [127, 180, 202],
+		isLight: false,
+	},
+	"amber-crt": {
+		inkMuted: [140, 111, 67],
+		green: [255, 184, 77],
+		amber: [255, 140, 56],
+		cyan: [232, 199, 123],
+		isLight: false,
+	},
 } as const;
 
 export const SPOTLIGHT_CONFIG = {
@@ -82,6 +103,8 @@ export function renderHeroWordmark(): string {
 function buildSpotlightColorHelpers(): string {
 	return `
 			function readThemeKey() {
+				var cs = document.documentElement.getAttribute("data-colorscheme");
+				if (cs && PALETTES[cs]) return cs;
 				return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
 			}
 
@@ -442,7 +465,7 @@ function buildSpotlightEventBindings(): string {
 				new MutationObserver(function () {
 					state.themeKey = readThemeKey();
 					scheduleLoop();
-				}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+				}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-colorscheme"] });
 			}
 
 			if ("IntersectionObserver" in window) {
@@ -467,6 +490,52 @@ function buildSpotlightEventBindings(): string {
 
 			triggerDecode();
 			scheduleLoop();`;
+}
+
+function buildSpotlightCharInteractions(): string {
+	return `
+			var comboCount = 0;
+			var comboTimer = null;
+			function emitWordmarkEvent(combo) {
+				if (typeof CustomEvent === "function" && typeof document.dispatchEvent === "function") {
+					document.dispatchEvent(new CustomEvent("kyosuke:wordmark-click", { detail: { combo: combo } }));
+				}
+			}
+
+			for (var ci = 0; ci < charSpans.length; ci++) {
+				(function (span, idx) {
+					span.addEventListener("click", function (e) {
+						if (e && e.stopPropagation) e.stopPropagation();
+						var heroRect = heroEl.getBoundingClientRect();
+						var cr = span.getBoundingClientRect();
+						spawnRipple(cr.left - heroRect.left + cr.width * 0.5, cr.top - heroRect.top + cr.height * 0.5);
+						span.classList.remove("is-bouncing");
+						void span.offsetWidth;
+						span.classList.add("is-bouncing");
+						setTimeout(function () { span.classList.remove("is-bouncing"); }, 500);
+						var step = 0;
+						var orig = span.getAttribute("data-char") || targetWord.charAt(idx);
+						var scIv = setInterval(function () {
+							step += 1;
+							if (step >= 5) {
+								clearInterval(scIv);
+								span.textContent = orig;
+							} else {
+								span.textContent = CONFIG.scrambleGlyphs.charAt((step * 3 + idx) % CONFIG.scrambleGlyphs.length);
+							}
+						}, 38);
+						comboCount += 1;
+						clearTimeout(comboTimer);
+						comboTimer = setTimeout(function () { comboCount = 0; }, 1600);
+						emitWordmarkEvent(comboCount);
+						if (comboCount >= 5) {
+							comboCount = 0;
+							triggerDecode();
+						}
+						scheduleLoop();
+					});
+				})(charSpans[ci], ci);
+			}`;
 }
 
 /**
@@ -502,6 +571,7 @@ ${buildSpotlightCharUpdater()}
 ${buildSpotlightStateHelpers()}
 ${buildSpotlightRenderLoop()}
 ${buildSpotlightEventBindings()}
+${buildSpotlightCharInteractions()}
 		})();`;
 }
 

@@ -126,6 +126,43 @@ function renderLinksJsonBuffer(env: ResolvedWebEnv): string {
 	]);
 }
 
+function renderHeroHeadlineLines(): string {
+	const jaHtml = PROFILE.heroHeadlineLines.ja
+		.map((line) => escapeHtml(line))
+		.join("<br />");
+	const enHtml = PROFILE.heroHeadlineLines.en
+		.map((line) => escapeHtml(line))
+		.join("<br />");
+	return `<span data-i18n="ja">${jaHtml}</span><span data-i18n="en">${enHtml}</span>`;
+}
+
+function renderHeroShellPanel(): string {
+	return `
+				<div role="tabpanel" id="buf-panel-shell" aria-labelledby="buf-tab-shell" hidden>
+					<div class="hero-shell-wrap">
+						<div class="hero-shell-out" id="hero-shell-out" aria-live="polite">
+							<div class="shell-line-muted"># kyosuke-sh v3 — try neofetch, fortune, usagi, arcade, or help</div>
+						</div>
+						<div class="hero-shell-chips">
+							<button type="button" class="shell-chip" data-shell-cmd="neofetch">neofetch</button>
+							<button type="button" class="shell-chip" data-shell-cmd="fortune">fortune</button>
+							<button type="button" class="shell-chip" data-shell-cmd="usagi">usagi 🐇</button>
+							<button type="button" class="shell-chip" data-shell-cmd="arcade">arcade 🕹️</button>
+						</div>
+						<form class="hero-shell-form" id="hero-shell-form" autocomplete="off">
+							<label for="hero-shell-input" class="hero-shell-prompt" aria-label="Shell command prompt">~$</label>
+							<input
+								id="hero-shell-input"
+								class="hero-shell-input"
+								type="text"
+								spellcheck="false"
+								placeholder="help, neofetch, arcade, usagi, cs..."
+							/>
+						</form>
+					</div>
+				</div>`;
+}
+
 function renderHeroBuffers(env: ResolvedWebEnv): string {
 	const profileTomlHtml = renderProfileTomlBuffer();
 	const linksJsonHtml = renderLinksJsonBuffer(env);
@@ -136,6 +173,7 @@ function renderHeroBuffers(env: ResolvedWebEnv): string {
 				<div class="term-tabs" role="tablist" aria-label="Terminal buffers">
 					<button type="button" class="term-tab" role="tab" id="buf-tab-profile" aria-controls="buf-panel-profile" aria-selected="true" data-buffer-cmd="cat profile.toml">profile.toml</button>
 					<button type="button" class="term-tab" role="tab" id="buf-tab-links" aria-controls="buf-panel-links" aria-selected="false" data-buffer-cmd="cat links.json">links.json</button>
+					<button type="button" class="term-tab" role="tab" id="buf-tab-shell" aria-controls="buf-panel-shell" aria-selected="false" data-buffer-cmd="kyosuke-sh">shell</button>
 				</div>
 				<span class="term-badge">● open_for_work</span>
 			</div>
@@ -147,6 +185,7 @@ function renderHeroBuffers(env: ResolvedWebEnv): string {
 				<div role="tabpanel" id="buf-panel-links" aria-labelledby="buf-tab-links" hidden>
 					${linksJsonHtml}
 				</div>
+				${renderHeroShellPanel()}
 			</div>
 
 			<div class="term-footer-bar">
@@ -259,6 +298,10 @@ function renderWorkPreview(): string {
 
 function renderDocsPreview(lang: SupportedLang): string {
 	const guidelinesHtml = renderGuidelineCards(GUIDELINE_CATALOG, lang, "h3");
+	const playbookCount = GUIDELINE_CATALOG.filter(
+		(doc) => doc.category === "playbook",
+	).length;
+	const rulesCount = GUIDELINE_CATALOG.length - playbookCount;
 
 	return `
 		<section class="section reveal" id="docs" data-blame="kkyosuke · Jiku SSoT synced with ${escapeHtml(PROFILE.mcpDomain)}">
@@ -281,7 +324,22 @@ function renderDocsPreview(lang: SupportedLang): string {
 					</a>
 				</div>
 
-				<div class="docs-grid">
+				<div class="filter-bar docs-filter-bar" role="group" aria-label="Filter docs by category" data-doc-filter-group>
+					<button type="button" class="filter-btn" data-doc-filter="all" aria-pressed="true">
+						<span data-i18n="ja">すべて (${GUIDELINE_CATALOG.length})</span>
+						<span data-i18n="en">All (${GUIDELINE_CATALOG.length})</span>
+					</button>
+					<button type="button" class="filter-btn" data-doc-filter="playbook" aria-pressed="false">
+						<span data-i18n="ja">Playbook (${playbookCount})</span>
+						<span data-i18n="en">Playbook (${playbookCount})</span>
+					</button>
+					<button type="button" class="filter-btn" data-doc-filter="rules" aria-pressed="false">
+						<span data-i18n="ja">開発規約 (${rulesCount})</span>
+						<span data-i18n="en">Guidelines (${rulesCount})</span>
+					</button>
+				</div>
+
+				<div class="docs-grid" id="home-docs-grid">
 					${guidelinesHtml}
 				</div>
 			</div>
@@ -299,7 +357,7 @@ export function renderHomePage(
 				${renderHeroWordmark()}
 				<div class="hero-grid">
 					<div class="hero-stagger">
-						<h1 class="hero-title">${renderBilingual(PROFILE.heroHeadline)}</h1>
+						<h1 class="hero-title">${renderHeroHeadlineLines()}</h1>
 						<p class="hero-lead">${renderBilingual(PROFILE.heroLead)}</p>
 						<div class="hero-actions">
 							<a href="/work" class="btn btn-primary" id="hero-cta-work">
