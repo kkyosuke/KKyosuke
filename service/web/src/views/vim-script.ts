@@ -1977,7 +1977,7 @@ function renderBootstrapJs(): string {
 			var flashRef = initFlashJump();
 
 			function closeCompetingOverlays() {
-				setHeroBufferFocus(false);
+				if (heroBufferState.focused) setHeroBufferFocus(false);
 				if (paletteRef && paletteRef.isOpen()) paletteRef.close();
 				if (whichKeyRef && whichKeyRef.isOpen()) whichKeyRef.close();
 				if (flashRef && flashRef.isActive()) flashRef.close();
@@ -2002,7 +2002,7 @@ function renderBootstrapJs(): string {
 			var shellTabBtn = document.getElementById("buf-tab-shell");
 			if (shellTabBtn) {
 				shellTabBtn.addEventListener("click", function () {
-					setHeroBufferFocus(false);
+					if (heroBufferState.focused) setHeroBufferFocus(false);
 					var posEl = document.getElementById("term-cursor-pos");
 					if (posEl) posEl.textContent = "kyosuke-sh · interactive";
 					var inp = document.getElementById("hero-shell-input");
@@ -2079,7 +2079,7 @@ function renderBootstrapJs(): string {
 
 				if (arcadeApi && arcadeApi.isOpen()) {
 					if (e.key === "Escape") { e.preventDefault(); arcadeApi.close(); return; }
-					if (e.code === "Space" || e.key === "ArrowUp" || kLower === "w") { e.preventDefault(); arcadeApi.jump(); return; }
+					if (e.code === "Space" || e.key === "ArrowUp" || kLower === "w") { e.preventDefault(); if (!e.repeat) arcadeApi.jump(); return; }
 					if (e.key === "ArrowDown" || kLower === "s") { e.preventDefault(); arcadeApi.setDuck(true); return; }
 					return;
 				}

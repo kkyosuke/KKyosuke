@@ -521,8 +521,7 @@ function buildSpotlightCharInteractions(): string {
 
 			for (var ci = 0; ci < charSpans.length; ci++) {
 				(function (span, idx) {
-					span.addEventListener("click", function (e) {
-						if (e && e.stopPropagation) e.stopPropagation();
+					span.addEventListener("click", function () {
 						var heroRect = heroEl.getBoundingClientRect();
 						var cr = span.getBoundingClientRect();
 						spawnRipple(cr.left - heroRect.left + cr.width * 0.5, cr.top - heroRect.top + cr.height * 0.5);

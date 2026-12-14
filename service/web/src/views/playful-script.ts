@@ -103,7 +103,12 @@ function renderColorSchemesJs(): string {
 				? rawInitScheme
 				: (document.documentElement.getAttribute("data-theme") === "light" ? "terminal-paper" : "graphite-dark");
 			var cachedThemeColors = { green: "#57c596", amber: "#e2a44d", ink: "#eae8e1", isLight: false };
+			var themeListeners = [];
 			var transitionSeq = 0;
+
+			function onThemeChange(fn) {
+				if (typeof fn === "function") themeListeners.push(fn);
+			}
 
 			function refreshCachedThemeColors() {
 				var cs = getComputedStyle(document.documentElement);
@@ -132,6 +137,7 @@ function renderColorSchemesJs(): string {
 					refreshCachedThemeColors();
 					var branchScheme = document.getElementById("branch-pop-scheme");
 					if (branchScheme) branchScheme.textContent = scheme;
+					themeListeners.forEach(function (fn) { fn(); });
 					try {
 						localStorage.setItem("kyosuke-theme", theme);
 						localStorage.setItem("kyosuke-colorscheme", scheme);
@@ -361,7 +367,7 @@ function renderArcadeControllerJs(): string {
 				if (!backdrop || !canvas || !ctx) return null;
 
 				var isOpen = false, rafId = 0, best = 0, g = null, lastTs = 0, lastFocus = null;
-				try { best = Number(localStorage.getItem("kyosuke-arcade-best") || "0") || 0; } catch (_) {}
+				try { var rawBest = Number(localStorage.getItem("kyosuke-arcade-best") || "0"); best = Number.isFinite(rawBest) && rawBest >= 0 ? Math.floor(rawBest) : 0; } catch (_) {}
 				if (bestEl) bestEl.textContent = String(best).padStart(3, "0");
 
 				function spawnDust(x, y, count, color) {
@@ -425,7 +431,7 @@ function renderArcadeControllerJs(): string {
 					if (!isOpen) lastFocus = document.activeElement;
 					isOpen = true; backdrop.removeAttribute("hidden"); backdrop.classList.remove("is-open"); void backdrop.offsetWidth; backdrop.classList.add("is-open");
 					setStatusMode("ARCADE", "arcade"); reset(); if (rafId) cancelAnimationFrame(rafId); rafId = requestAnimationFrame(drawFrame); playSound("ripple");
-					var focusTarget = closeBtn || dialog;
+					var focusTarget = dialog || closeBtn;
 					if (focusTarget && typeof focusTarget.focus === "function") focusTarget.focus();
 				}
 				function close() {
@@ -611,7 +617,8 @@ function renderUsagiDrawAndEventsJs(): string {
 				document.addEventListener("pointercancel", cancelDrag);
 				window.addEventListener("blur", cancelDrag);
 				window.addEventListener("resize", actions.onResize, { passive: true });
-				window.addEventListener("pagehide", actions.stopLoop);
+				window.addEventListener("pagehide", function () { cancelDrag(); actions.stopLoop(); });
+				window.addEventListener("pageshow", actions.resumeLoop);
 				document.addEventListener("click", function (e) {
 					if (!getActive() || !e.shiftKey || prefersReducedMotion) return;
 					if (isOverlayBlocking && isOverlayBlocking()) return;
@@ -651,6 +658,7 @@ function renderUsagiControllerJs(): string {
 
 				function clearCarrot() { pet.carrot = null; if (carrotEl) carrotEl.setAttribute("hidden", ""); }
 				function stopLoop() { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } lastTs = 0; }
+				function resumeLoop() { if (!active) return; if (prefersReducedMotion) { drawUsagiSprite(ctx, btn, pet, 0); return; } if (!rafId) { lastTs = 0; rafId = requestAnimationFrame(tick); } }
 				function resumeGoal() {
 					if (pet.carrot) { pet.mode = "chase"; pet.tx = pet.carrot.x; pet.ty = pet.carrot.y; }
 					else { var wp = pickUsagiWaypoint(); pet.tx = wp.x; pet.ty = wp.y; pet.mode = "hop"; }
@@ -714,8 +722,9 @@ function renderUsagiControllerJs(): string {
 						showVimEcho("🐇 usagi hopped back into its worktree.");
 					}
 				}
+				onThemeChange(function () { if (active && prefersReducedMotion) drawUsagiSprite(ctx, btn, pet, 0); });
 				bindUsagiEvents(btn, pet, function () { return active; }, isOverlayBlocking, {
-					resumeGoal: resumeGoal, spawnCarrot: spawnCarrot, petReaction: petReaction, onResize: onResize, stopLoop: stopLoop
+					resumeGoal: resumeGoal, spawnCarrot: spawnCarrot, petReaction: petReaction, onResize: onResize, stopLoop: stopLoop, resumeLoop: resumeLoop
 				});
 				return { isActive: function () { return active; }, toggle: toggle };
 			}`;

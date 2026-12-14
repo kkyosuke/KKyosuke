@@ -6017,7 +6017,7 @@ html.is-zen .reader-layout.has-outline {
 	inset: 0;
 	pointer-events: none;
 	overflow: hidden;
-	z-index: 88;
+	z-index: 45;
 }
 
 .usagi-track[hidden] {

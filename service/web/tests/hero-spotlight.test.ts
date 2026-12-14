@@ -172,8 +172,12 @@ function runSpotlightHarness(options: HarnessOptions = {}) {
 	lastCanvasCtx = null;
 	let nowMs = 0;
 	let nextRafId = 1;
+	let nextTimerId = 1;
 	const rafQueue = new Map<number, (ts: number) => void>();
-	const timers: Array<{ at: number; fn: () => void }> = [];
+	const timers = new Map<
+		number,
+		{ at: number; intervalMs: number | null; fn: () => void }
+	>();
 	const mutationCallbacks: Array<() => void> = [];
 	const intersectionCallbacks: Array<
 		(entries: Array<{ isIntersecting: boolean }>) => void
@@ -277,8 +281,26 @@ function runSpotlightHarness(options: HarnessOptions = {}) {
 	};
 
 	const mockSetTimeout = (fn: () => void, delayMs: number): number => {
-		timers.push({ at: nowMs + delayMs, fn });
-		return timers.length;
+		const id = nextTimerId;
+		nextTimerId += 1;
+		timers.set(id, { at: nowMs + delayMs, intervalMs: null, fn });
+		return id;
+	};
+
+	const mockClearTimeout = (id?: number | null): void => {
+		if (typeof id === "number") timers.delete(id);
+	};
+
+	const mockSetInterval = (fn: () => void, intervalMs: number): number => {
+		const id = nextTimerId;
+		nextTimerId += 1;
+		const step = Math.max(1, intervalMs);
+		timers.set(id, { at: nowMs + step, intervalMs: step, fn });
+		return id;
+	};
+
+	const mockClearInterval = (id?: number | null): void => {
+		if (typeof id === "number") timers.delete(id);
 	};
 
 	const scriptBody = extractSpotlightScriptBody();
@@ -288,6 +310,9 @@ function runSpotlightHarness(options: HarnessOptions = {}) {
 		"performance",
 		"requestAnimationFrame",
 		"setTimeout",
+		"clearTimeout",
+		"setInterval",
+		"clearInterval",
 		"MutationObserver",
 		"IntersectionObserver",
 		"ResizeObserver",
@@ -300,20 +325,37 @@ function runSpotlightHarness(options: HarnessOptions = {}) {
 		mockPerformance,
 		mockRequestAnimationFrame,
 		mockSetTimeout,
+		mockClearTimeout,
+		mockSetInterval,
+		mockClearInterval,
 		mockWindow.MutationObserver,
 		mockWindow.IntersectionObserver,
 		mockWindow.ResizeObserver,
 	);
 
 	function stepFrame(deltaMs: number): boolean {
-		nowMs += deltaMs;
-		for (let i = timers.length - 1; i >= 0; i--) {
-			const timer = timers[i];
-			if (timer && timer.at <= nowMs) {
-				timers.splice(i, 1);
-				timer.fn();
+		const targetMs = nowMs + deltaMs;
+		while (true) {
+			let nextId: number | null = null;
+			let nextAt = Number.POSITIVE_INFINITY;
+			for (const [id, entry] of timers.entries()) {
+				if (entry.at <= targetMs && entry.at < nextAt) {
+					nextAt = entry.at;
+					nextId = id;
+				}
 			}
+			if (nextId === null) break;
+			const entry = timers.get(nextId);
+			if (!entry) continue;
+			nowMs = entry.at;
+			if (entry.intervalMs !== null) {
+				entry.at += entry.intervalMs;
+			} else {
+				timers.delete(nextId);
+			}
+			entry.fn();
 		}
+		nowMs = targetMs;
 		const pending = Array.from(rafQueue.entries());
 		if (pending.length === 0) return false;
 		rafQueue.clear();
@@ -358,6 +400,7 @@ function runSpotlightHarness(options: HarnessOptions = {}) {
 		setHeroIntersecting,
 		setDocumentHidden,
 		getPendingRafCount: () => rafQueue.size,
+		getActiveTimerCount: () => timers.size,
 		getCanvasCtx: () => lastCanvasCtx,
 	};
 }
@@ -549,28 +592,60 @@ describe("Hero Syntax Spotlight markup, styles, and runtime behavior", () => {
 		expect(css).toContain(".sr-only");
 	});
 
-	test("handles per-letter click bounce, rapid overlapping clicks, 5x combo decode, and rejects prototype colorscheme names", () => {
+	test("cancels overlapping click bounce timers, clears scramble intervals on 5x combo decode, allows click bubbling, and rejects prototype colorscheme names", () => {
 		const harness = runSpotlightHarness();
 		// Complete initial decode
-		harness.stepFrame(1200);
+		for (let i = 0; i < 20; i++) harness.stepFrame(80);
 		const firstChar = harness.charSpans[0];
 		expect(firstChar).toBeDefined();
 		if (!firstChar) return;
 
-		// Rapid clicks on the same letter must not throw and must toggle bounce class
-		firstChar.dispatch("click", { stopPropagation: () => {} });
+		// Click at t=0 -> bounce active; click does NOT call stopPropagation so overlays dismiss naturally
+		let stopped = false;
+		firstChar.dispatch("click", {
+			stopPropagation: () => {
+				stopped = true;
+			},
+		});
+		expect(stopped).toBe(false);
 		expect(firstChar.classList.contains("is-bouncing")).toBe(true);
-		firstChar.dispatch("click", { stopPropagation: () => {} });
-		firstChar.dispatch("click", { stopPropagation: () => {} });
-		firstChar.dispatch("click", { stopPropagation: () => {} });
-		// 5th click triggers full decode cleanly without racing
-		firstChar.dispatch("click", { stopPropagation: () => {} });
+
+		// Advance 300ms (past 5*38ms scramble, before 500ms bounce end) and click again
+		harness.stepFrame(300);
+		expect(firstChar.classList.contains("is-bouncing")).toBe(true);
+		expect(firstChar.textContent).toBe("k");
+		firstChar.dispatch("click", {});
+
+		// Advance 250ms (t=550ms, past first 500ms bounce timer): must STILL be bouncing because first timer was cancelled
+		harness.stepFrame(250);
+		expect(firstChar.classList.contains("is-bouncing")).toBe(true);
+
+		// Advance 300ms (t=850ms, past second bounce timer at t=800ms): bounce finishes cleanly
+		harness.stepFrame(300);
+		expect(firstChar.classList.contains("is-bouncing")).toBe(false);
+		expect(firstChar.textContent).toBe("k");
+
+		// Reset combo window, then fire 4 clicks (leaving live bounceTimer + scIv) followed by 5th combo click
+		harness.stepFrame(1700);
+		for (let i = 0; i < 4; i++) firstChar.dispatch("click", {});
+		expect(harness.getActiveTimerCount()).toBe(3);
+		firstChar.dispatch("click", {});
+		// 5th click triggers triggerDecode -> clearAllCharTimers cancels both bounceTimer and scIv (leaving only comboTimer)
+		expect(harness.getActiveTimerCount()).toBe(1);
 		expect(firstChar.classList.contains("is-bouncing")).toBe(false);
 		expect(firstChar.classList.contains("is-scrambling")).toBe(true);
-		harness.stepFrame(1200);
+
+		// Stepping across decode completion + extra 38ms scramble intervals must never corrupt settled text
+		for (let i = 0; i < 25; i++) harness.stepFrame(80);
 		expect(harness.charSpans.map((span) => span.textContent).join("")).toBe(
 			HERO_WORDMARK,
 		);
+		harness.stepFrame(38);
+		harness.stepFrame(38);
+		expect(harness.charSpans.map((span) => span.textContent).join("")).toBe(
+			HERO_WORDMARK,
+		);
+		expect(harness.getActiveTimerCount()).toBe(0);
 
 		// Valid extra colorscheme and malicious Object.prototype key both render safely without throwing
 		harness.setColorScheme("everforest");

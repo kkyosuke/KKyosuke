@@ -358,8 +358,8 @@ function renderPlayfulOverlaysHtml(): string {
 	return `
 	<div id="usagi-track" class="usagi-track" hidden>
 		<canvas id="usagi-carrot-el" class="usagi-carrot-el" width="18" height="20" aria-hidden="true" hidden></canvas>
-		<button type="button" class="usagi-pet-btn" id="usagi-pet-btn" title="Click to pet · Drag to toss · Shift+Click to drop a carrot (:usagi to dismiss)">
-			<canvas id="usagi-pet-canvas" class="usagi-pet-canvas" width="56" height="52" aria-label="Free-roaming Usagi companion"></canvas>
+		<button type="button" class="usagi-pet-btn" id="usagi-pet-btn" aria-label="Free-roaming Usagi companion" title="Click to pet · Drag to toss · Shift+Click to drop a carrot (:usagi to dismiss)">
+			<canvas id="usagi-pet-canvas" class="usagi-pet-canvas" width="56" height="52" aria-hidden="true"></canvas>
 		</button>
 	</div>
 
