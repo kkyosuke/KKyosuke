@@ -8,6 +8,10 @@ import {
 	CONTACT_NAME_MAX_LENGTH,
 	CONTACT_PHONE_MAX_LENGTH,
 } from "../config/constants";
+import {
+	CONTACT_SERVICES,
+	type ContactService,
+} from "../config/contact-services";
 import { escapeHtml } from "../lib/html";
 
 export interface ContactFormOptions {
@@ -16,6 +20,7 @@ export interface ContactFormOptions {
 	lang: SupportedLang;
 	turnstileSiteKey?: string;
 	contactSent?: boolean;
+	contactService?: ContactService;
 }
 
 const PLACEHOLDERS = {
@@ -153,6 +158,26 @@ function renderContactDetailFields(
 				${turnstileBlock}`;
 }
 
+function renderContactServiceField(
+	prefix: string,
+	options: ContactFormOptions,
+): string {
+	const selected = options.contactService ?? "general";
+	const choices = CONTACT_SERVICES.map(
+		({ id, label }) =>
+			`<option value="${escapeHtml(id)}" data-option-ja="${escapeHtml(label.ja)}" data-option-en="${escapeHtml(label.en)}"${id === selected ? " selected" : ""}>${escapeHtml(label[options.lang])}</option>`,
+	).join("");
+	return `
+				<div class="contact-field">
+					<label class="contact-label" for="${prefix}-service">
+						<span data-i18n="ja">対象サービス</span>
+						<span data-i18n="en">Service</span>
+					</label>
+					<select class="contact-input" id="${prefix}-service" name="service" aria-describedby="${prefix}-service-error">${choices}</select>
+					<p class="contact-field-error" id="${prefix}-service-error" data-field-error="service" hidden></p>
+				</div>`;
+}
+
 export function renderContactForm(options: ContactFormOptions): string {
 	const prefix = `contact-${options.pageId}`;
 	return `
@@ -188,6 +213,7 @@ export function renderContactForm(options: ContactFormOptions): string {
 					/>
 				</div>
 
+				${renderContactServiceField(prefix, options)}
 				${renderContactIdentityFields(prefix, options.lang)}
 				${renderContactDetailFields(prefix, options.lang, options.turnstileSiteKey)}
 
@@ -209,7 +235,7 @@ export function renderContactForm(options: ContactFormOptions): string {
 
 function renderContactFormDomHelpersJs(): string {
 	return `
-			var KNOWN_FIELDS = { name: true, email: true, phone: true, message: true, turnstileToken: true };
+			var KNOWN_FIELDS = { name: true, email: true, phone: true, message: true, service: true, turnstileToken: true };
 
 			function currentLang() {
 				return document.documentElement.getAttribute("data-lang") === "en" ? "en" : "ja";
@@ -219,6 +245,10 @@ function renderContactFormDomHelpersJs(): string {
 				var lang = currentLang();
 				var langInput = form.querySelector("[data-contact-lang]");
 				if (langInput) langInput.value = lang;
+				var options = form.querySelectorAll("option[data-option-ja][data-option-en]");
+				for (var j = 0; j < options.length; j++) {
+					options[j].textContent = options[j].getAttribute("data-option-" + lang);
+				}
 				var fields = form.querySelectorAll("[data-placeholder-ja][data-placeholder-en]");
 				for (var i = 0; i < fields.length; i++) {
 					var el = fields[i];
@@ -323,6 +353,7 @@ function renderContactFormSubmitJs(): string {
 						email: String(fd.get("email") || ""),
 						phone: String(fd.get("phone") || ""),
 						message: String(fd.get("message") || ""),
+						service: String(fd.get("service") || ""),
 						website: String(fd.get("website") || ""),
 						pagePath: String(fd.get("pagePath") || window.location.pathname || "/work"),
 						lang: lang,
@@ -350,6 +381,8 @@ function renderContactFormSubmitJs(): string {
 						.then(function (result) {
 							if (result.ok) {
 								form.reset();
+								var service = form.querySelector("[name=service]");
+								if (service) service.value = payload.service;
 								syncFormLang(form);
 								resetTurnstile();
 								setStatus(form, "success", result.data.message || (lang === "en" ? "Your inquiry has been sent." : "お問い合わせを送信しました。"));

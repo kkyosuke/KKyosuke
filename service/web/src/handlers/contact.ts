@@ -4,6 +4,7 @@ import {
 	CONTACT_MAX_BODY_BYTES,
 	NO_STORE_CACHE_CONTROL,
 } from "../config/constants";
+import { findContactService } from "../config/contact-services";
 import { resolveContactEnv, type WebAppBindings } from "../config/env";
 import {
 	buildForbiddenOriginOutcome,
@@ -123,6 +124,7 @@ async function parseJsonSubmission(
 			email: parsed.email,
 			phone: parsed.phone,
 			message: parsed.message,
+			service: parsed.service,
 			website: parsed.website,
 			pagePath: parsed.pagePath,
 			lang: parsed.lang,
@@ -173,6 +175,7 @@ async function parseFormSubmission(
 			email: fields.email,
 			phone: fields.phone,
 			message: fields.message,
+			service: formData.getAll("service").length > 1 ? null : fields.service,
 			website: fields.website,
 			pagePath: fields.pagePath,
 			lang: fields.lang,
@@ -223,9 +226,12 @@ function resolvePostRedirectUrl(raw: RawContactSubmission): string {
 	const rawPath = typeof raw.pagePath === "string" ? raw.pagePath.trim() : "";
 	const basePath = FORM_REDIRECT_PAGES.has(rawPath) ? rawPath : "/work";
 	const lang = resolveLang(typeof raw.lang === "string" ? raw.lang : undefined);
-	return lang === "en"
-		? `${basePath}?lang=en&contact=sent#contact`
-		: `${basePath}?contact=sent#contact`;
+	const query = new URLSearchParams();
+	if (lang === "en") query.set("lang", lang);
+	query.set("contact", "sent");
+	const service = findContactService(raw.service);
+	if (service) query.set("service", service.id);
+	return `${basePath}?${query}#contact`;
 }
 
 export async function handleContactSubmit(
