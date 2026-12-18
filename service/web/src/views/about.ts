@@ -1,4 +1,5 @@
 import { DEFAULT_LANG, type SupportedLang } from "../../../shared/lang";
+import type { ContactService } from "../config/contact-services";
 import { type ResolvedWebEnv, resolveWebEnv } from "../config/env";
 import {
 	type ActivityEntry,
@@ -281,7 +282,11 @@ function renderAboutCareerSection(): string {
 
 function renderAboutCapabilitiesAndContactSections(
 	lang: SupportedLang,
-	options: { turnstileSiteKey?: string; contactSent?: boolean },
+	options: {
+		turnstileSiteKey?: string;
+		contactSent?: boolean;
+		contactService?: ContactService;
+	},
 ): string {
 	const layersHtml = PROFILE.capabilityLayers
 		.map(renderCapabilityLayer)
@@ -349,6 +354,7 @@ function renderAboutCapabilitiesAndContactSections(
 						lang,
 						turnstileSiteKey: options.turnstileSiteKey,
 						contactSent: options.contactSent,
+						contactService: options.contactService,
 					})}
 
 					<div class="contact-grid about-contact-grid">
@@ -362,7 +368,11 @@ function renderAboutCapabilitiesAndContactSections(
 export function renderAboutPage(
 	lang: SupportedLang = DEFAULT_LANG,
 	env: ResolvedWebEnv = resolveWebEnv(),
-	options: { turnstileSiteKey?: string; contactSent?: boolean } = {},
+	options: {
+		turnstileSiteKey?: string;
+		contactSent?: boolean;
+		contactService?: ContactService;
+	} = {},
 ): string {
 	const bodyHtml = `
 		${renderAboutHeroAndPhilosophySections()}

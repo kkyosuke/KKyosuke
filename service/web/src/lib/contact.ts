@@ -13,6 +13,10 @@ import {
 	CONTACT_PHONE_MAX_LENGTH,
 	TURNSTILE_VERIFY_URL,
 } from "../config/constants";
+import {
+	type ContactService,
+	findContactService,
+} from "../config/contact-services";
 import type { ContactEmailPayload, ResolvedContactEnv } from "../config/env";
 import { escapeHtml } from "./html";
 
@@ -21,6 +25,7 @@ export type ContactFieldName =
 	| "email"
 	| "phone"
 	| "message"
+	| "service"
 	| "turnstileToken";
 
 export interface RawContactSubmission {
@@ -28,6 +33,7 @@ export interface RawContactSubmission {
 	email?: unknown;
 	phone?: unknown;
 	message?: unknown;
+	service?: unknown;
 	website?: unknown;
 	turnstileToken?: unknown;
 	pagePath?: unknown;
@@ -39,6 +45,7 @@ export interface ValidatedContactInput {
 	email: string;
 	phone: string;
 	message: string;
+	service?: ContactService;
 	pagePath: string;
 	lang: SupportedLang;
 }
@@ -137,6 +144,10 @@ const FIELD_ERRORS = {
 	messageInvalid: {
 		ja: `要件は ${CONTACT_MESSAGE_MAX_LENGTH} 文字以内で入力してください。`,
 		en: `Inquiry details must be ${CONTACT_MESSAGE_MAX_LENGTH} characters or fewer.`,
+	},
+	serviceInvalid: {
+		ja: "一覧から対象サービスを選んでください。",
+		en: "Select a service from the list.",
 	},
 	turnstileRequired: {
 		ja: "認証チェックを完了してから送信してください。",
@@ -272,6 +283,11 @@ export function validateContactInput(
 		fieldErrors.message = FIELD_ERRORS.messageInvalid;
 	}
 
+	const service = findContactService(raw.service);
+	if (raw.service !== undefined && raw.service !== "" && !service) {
+		fieldErrors.service = FIELD_ERRORS.serviceInvalid;
+	}
+
 	if (Object.keys(fieldErrors).length > 0) {
 		return { ok: false, lang, fieldErrors };
 	}
@@ -284,6 +300,7 @@ export function validateContactInput(
 			email,
 			phone,
 			message,
+			...(service ? { service: service.id } : {}),
 			pagePath: normalizePagePath(raw.pagePath),
 			lang,
 		},
@@ -369,6 +386,7 @@ export function buildContactEmailPayload(
 	);
 	const sentAtIso = (options.sentAt ?? new Date()).toISOString();
 	const phoneDisplay = input.phone || "未入力 / Not provided";
+	const serviceLabel = findContactService(input.service)?.label[input.lang];
 	const subject = `[kyosuke.dev] お問い合わせ: ${safeNameForSubject}`;
 
 	const text = [
@@ -377,6 +395,7 @@ export function buildContactEmailPayload(
 		`お名前: ${input.name}`,
 		`メールアドレス: ${input.email}`,
 		`電話番号: ${phoneDisplay}`,
+		...(serviceLabel ? [`対象サービス / Service: ${serviceLabel}`] : []),
 		`送信元ページ: ${input.pagePath} (${input.lang})`,
 		`受信日時 (UTC): ${sentAtIso}`,
 		"",
@@ -393,6 +412,11 @@ export function buildContactEmailPayload(
 		`<tr><th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd; width: 140px;">お名前</th><td style="padding: 8px; border-bottom: 1px solid #ddd;">${escapeHtml(input.name)}</td></tr>`,
 		`<tr><th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">メールアドレス</th><td style="padding: 8px; border-bottom: 1px solid #ddd;"><a href="mailto:${encodeMailtoHref(input.email)}">${escapeHtml(input.email)}</a></td></tr>`,
 		`<tr><th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">電話番号</th><td style="padding: 8px; border-bottom: 1px solid #ddd;">${escapeHtml(phoneDisplay)}</td></tr>`,
+		...(serviceLabel
+			? [
+					`<tr><th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">対象サービス / Service</th><td style="padding: 8px; border-bottom: 1px solid #ddd;">${escapeHtml(serviceLabel)}</td></tr>`,
+				]
+			: []),
 		`<tr><th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">送信元</th><td style="padding: 8px; border-bottom: 1px solid #ddd;">${escapeHtml(input.pagePath)} (${escapeHtml(input.lang)}) / ${escapeHtml(sentAtIso)}</td></tr>`,
 		"</table>",
 		'<div style="padding: 14px 16px; background: #f5f4ee; border: 1px solid #ddd; border-radius: 6px; max-width: 640px;">',

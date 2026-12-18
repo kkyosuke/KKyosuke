@@ -79,7 +79,9 @@ bun run deploy:prod
 
 ## お問い合わせフォーム（Cloudflare Email Service）
 
-`/work#contact` と `/about#contact` に埋め込んだお問い合わせフォーム（名前・メール・任意電話番号・要件）は、`POST /api/contact` から [Cloudflare Email Service Workers API](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/)（`wrangler.toml` の `[[send_email]]` バインディング `EMAIL`）経由で配信します。
+`/work#contact` と `/about#contact` に埋め込んだお問い合わせフォーム（対象サービス・名前・メール・任意電話番号・要件）は、`POST /api/contact` から [Cloudflare Email Service Workers API](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/)（`wrangler.toml` の `[[send_email]]` バインディング `EMAIL`）経由で配信します。
+
+TAKA のようなサービスからリンクする場合は `/about?service=taka#contact` で対象サービスを初期選択できます。値は `src/config/contact-services.ts` にある公開カテゴリの ID に限り、不明な値や指定なしは「一般・その他」を表示します。問い合わせ時に変更した選択をメールに記載します。名前・メールなどはリンクのクエリに含めないでください。
 
 1. Cloudflare Dashboard → **Compute → Email Service → Email Sending** を開き、`kyosuke.dev` を **Onboard Domain** する（`cf-bounce.kyosuke.dev` の MX / SPF / DKIM が自動追加されます）。
 2. **送信先（`CONTACT_RECIPIENT_EMAIL`）の設定**:

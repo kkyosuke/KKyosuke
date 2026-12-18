@@ -17,6 +17,7 @@ import {
 	VIM_APP_JS_PATH,
 	VIM_INDEX_JSON_PATH,
 } from "../config/constants";
+import { findContactService } from "../config/contact-services";
 import {
 	resolvePublicTurnstileSiteKey,
 	resolveWebEnv,
@@ -189,13 +190,22 @@ webApp.get("/about", (context) => {
 	const lang = resolveLang(context.req.query("lang"));
 	const turnstileSiteKey = resolvePublicTurnstileSiteKey(context.env);
 	const contactSent = context.req.query("contact") === "sent";
+	const serviceValues = context.req.queries("service");
+	const contactService =
+		serviceValues?.length === 1
+			? findContactService(serviceValues[0])?.id
+			: undefined;
 	return respondHtmlPage(
 		context,
 		renderAboutPage(lang, resolveWebEnv(context.env), {
 			turnstileSiteKey,
 			contactSent,
+			contactService,
 		}),
-		{ isPrivate: contactSent, allowTurnstile: Boolean(turnstileSiteKey) },
+		{
+			isPrivate: contactSent || Boolean(contactService),
+			allowTurnstile: Boolean(turnstileSiteKey),
+		},
 	);
 });
 
@@ -232,13 +242,22 @@ webApp.get("/work", (context) => {
 	const lang = resolveLang(context.req.query("lang"));
 	const turnstileSiteKey = resolvePublicTurnstileSiteKey(context.env);
 	const contactSent = context.req.query("contact") === "sent";
+	const serviceValues = context.req.queries("service");
+	const contactService =
+		serviceValues?.length === 1
+			? findContactService(serviceValues[0])?.id
+			: undefined;
 	return respondHtmlPage(
 		context,
 		renderWorkPage(lang, resolveWebEnv(context.env), {
 			turnstileSiteKey,
 			contactSent,
+			contactService,
 		}),
-		{ isPrivate: contactSent, allowTurnstile: Boolean(turnstileSiteKey) },
+		{
+			isPrivate: contactSent || Boolean(contactService),
+			allowTurnstile: Boolean(turnstileSiteKey),
+		},
 	);
 });
 

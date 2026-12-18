@@ -1,4 +1,5 @@
 import { DEFAULT_LANG, type SupportedLang } from "../../../shared/lang";
+import type { ContactService } from "../config/contact-services";
 import { type ResolvedWebEnv, resolveWebEnv } from "../config/env";
 import { GUIDELINE_CATALOG } from "../data/docs";
 import { PROFILE } from "../data/profile";
@@ -185,7 +186,11 @@ function renderWorkOfferingsAndProcessSections(lang: SupportedLang): string {
 
 function renderWorkContactSection(
 	lang: SupportedLang,
-	options: { turnstileSiteKey?: string; contactSent?: boolean },
+	options: {
+		turnstileSiteKey?: string;
+		contactSent?: boolean;
+		contactService?: ContactService;
+	},
 ): string {
 	return `
 		<section class="section reveal" id="contact">
@@ -210,6 +215,7 @@ function renderWorkContactSection(
 					lang,
 					turnstileSiteKey: options.turnstileSiteKey,
 					contactSent: options.contactSent,
+					contactService: options.contactService,
 				})}
 
 				<div class="contact-grid">
@@ -222,7 +228,11 @@ function renderWorkContactSection(
 export function renderWorkPage(
 	lang: SupportedLang = DEFAULT_LANG,
 	env: ResolvedWebEnv = resolveWebEnv(),
-	options: { turnstileSiteKey?: string; contactSent?: boolean } = {},
+	options: {
+		turnstileSiteKey?: string;
+		contactSent?: boolean;
+		contactService?: ContactService;
+	} = {},
 ): string {
 	const bodyHtml = `
 		${renderWorkHeroAndDecisionSections()}
