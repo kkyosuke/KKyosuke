@@ -230,7 +230,8 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 			expect(notFoundHtml).toContain('content="noindex, follow"');
 			expect(notFoundHtml).toContain("/products/usagi");
 			expect(notFoundHtml).toContain('id="nf-shell-form"');
-			expect(notFoundHtml).toContain('id="nf-game-canvas"');
+			expect(notFoundHtml).toContain('id="arcade-canvas"');
+			expect(notFoundHtml).toContain('id="arcade-duck-btn"');
 			const nfJsMatch = notFoundHtml.match(/src="(\/not-found\.js\?v=[^"]+)"/);
 			expect(nfJsMatch?.[1]).toBeTruthy();
 			const nfJsRes = await fetch(`${baseUrl}${nfJsMatch?.[1]}`);

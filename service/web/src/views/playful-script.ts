@@ -10,6 +10,9 @@
 
 import { COLOR_SCHEME_THEMES } from "../config/constants";
 
+export const OPEN_ARCADE_EVENT = "kyosuke:open-arcade";
+export const ARCADE_LAUNCH_MESSAGE = "🕹️ Launching GUTARA ARCADE (USAGI RUN)...";
+
 function renderSoundEngineJs(): string {
 	return `
 			var FORTUNES = [
@@ -443,6 +446,7 @@ function renderArcadeControllerJs(): string {
 					if (lastFocus && typeof lastFocus.focus === "function") { try { lastFocus.focus(); } catch (_) {} }
 					lastFocus = null;
 				}
+				document.addEventListener("${OPEN_ARCADE_EVENT}", open);
 				bindArcadeControls(backdrop, canvas, closeBtn, { jump: jump, setDuck: setDuck, close: close });
 				return { isOpen: function () { return isOpen; }, open: open, close: close, jump: jump, setDuck: setDuck };
 			}`;
@@ -770,7 +774,7 @@ function renderHeroShellJs(): string {
 					else if (l === "coffee") { appendLine("   ( (   Hot pour-over ready. Take a breath, then ship.", "amber"); appendLine("  c[__]  +5 clarity, +10 calm", "muted"); }
 					else if (l === "usagi") { if (usagiApi) usagiApi.toggle(); appendLine(usagiApi && usagiApi.isActive() ? "🐇 usagi is roaming free! (Shift+Click: 🥕)" : "🐇 usagi returned to worktree.", "green"); }
 					else if (l === "tora") appendLine("🐯 tora: AWS SSO token valid · 0 drift · ready to tunnel.", "amber");
-					else if (l === "arcade" || l === "play") { appendLine("🕹️ Launching GUTARA ARCADE (USAGI RUN)...", "amber"); if (arcadeApi) arcadeApi.open(); }
+					else if (l === "arcade" || l === "play") { appendLine(${JSON.stringify(ARCADE_LAUNCH_MESSAGE)}, "amber"); if (arcadeApi) arcadeApi.open(); }
 					else if (l === "colorscheme" || l === "cs" || l === "theme") { cycleColorScheme(); appendLine("◐ switched colorscheme → " + currentScheme, "cyan"); }
 					else if (l === "sound") { toggleSound(); appendLine("♫ sound → " + (soundEnabled ? "ON" : "OFF"), "cyan"); }
 					else if (l === ":q" || l === ":q!") appendLine("E37: Even :q! cannot escape kyosuke.dev — try 'arcade' ;)", "amber");

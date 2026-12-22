@@ -52,37 +52,12 @@ function renderNotFoundTerminal(safePath: string): string {
 					type="button"
 					id="nf-toggle-game"
 					class="nf-play-btn"
-					aria-expanded="false"
-					aria-controls="nf-game-box"
+					data-nf-cmd="arcade"
+					aria-haspopup="dialog"
+					aria-controls="arcade-backdrop"
 				>
-					🕹️ play (usagi run)
+					🕹️ arcade (USAGI RUN)
 				</button>
-			</div>
-
-			<div id="nf-game-box" class="nf-game-box" hidden>
-				<div class="nf-game-head">
-					<span class="nf-tone-green">🐇 USAGI RUN — 404 / null / HEAD</span>
-					<div class="nf-game-stats">
-						<span>SCORE: <strong id="nf-game-score">000</strong></span>
-						<span>BEST: <strong id="nf-game-best" class="nf-tone-amber">000</strong></span>
-						<button type="button" id="nf-game-close" class="nf-chip">× close</button>
-					</div>
-				</div>
-				<canvas
-					id="nf-game-canvas"
-					class="nf-game-canvas"
-					width="760"
-					height="150"
-					role="img"
-					aria-label="Usagi Run 404 mini-game"
-				></canvas>
-				<div class="nf-game-foot">
-					<span id="nf-game-msg" class="nf-tone-muted">
-						<span data-i18n="ja">Space / ↑ / クリックでジャンプ</span>
-						<span data-i18n="en">Space / ↑ / click to jump</span>
-					</span>
-					<button type="button" id="nf-game-jump" class="nf-jump-btn">JUMP (Space)</button>
-				</div>
 			</div>
 
 			<div id="nf-shell-output" class="nf-shell-output" aria-live="polite">
@@ -111,7 +86,7 @@ function renderNotFoundTerminal(safePath: string): string {
 					<button type="button" class="nf-chip" data-nf-cmd="whoami">whoami</button>
 					<button type="button" class="nf-chip" data-nf-cmd=":q!">:q!</button>
 					<button type="button" class="nf-chip" data-nf-cmd="usagi">usagi</button>
-					<button type="button" class="nf-chip nf-chip-accent" data-nf-cmd="play">play 🐇</button>
+					<button type="button" class="nf-chip nf-chip-accent" data-nf-cmd="play" aria-haspopup="dialog" aria-controls="arcade-backdrop">play 🐇</button>
 					<button type="button" class="nf-chip" data-nf-cmd="sudo rm -rf /">sudo rm -rf /</button>
 					<button type="button" class="nf-chip" data-nf-cmd="fortune">fortune</button>
 				</div>
