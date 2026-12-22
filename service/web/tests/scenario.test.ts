@@ -1546,7 +1546,16 @@ describe("Web scenario: legacy redirects, asset caching, and Worker env override
 		expect(typo404Html).toContain('content="noindex, follow"');
 		expect(typo404Html).not.toContain('rel="canonical"');
 		expect(typo404Html).toContain('href="/products/usagi"');
-		expect(typo404Html).toContain('id="nf-game-canvas"');
+		expect(typo404Html.match(/id="arcade-canvas"/g)).toHaveLength(1);
+		expect(typo404Html).toContain('aria-controls="arcade-backdrop"');
+		expect(typo404Html).toContain('data-nf-cmd="arcade"');
+		expect(typo404Html).toContain('data-nf-cmd="play"');
+		expect(typo404Html).toContain(
+			`<script defer src="${VIM_APP_JS_HREF}"></script>`,
+		);
+		expect(typo404Html).not.toContain("nf-game-");
+		expect(NOT_FOUND_JS).not.toContain("kyosuke-404-usagi-best");
+		expect(NOT_FOUND_JS).not.toContain("requestAnimationFrame");
 		expect(typo404Html).toContain(
 			`<script defer src="${NOT_FOUND_JS_HREF}"></script>`,
 		);
@@ -2069,7 +2078,7 @@ describe("Web scenario: Terminal Craft UI polish & discoverable playful core", (
 				["arcade-close", closeBtn],
 			]);
 
-			const mockDoc = {
+			const mockDoc = Object.assign(new EventTarget(), {
 				activeElement: null,
 				documentElement: {
 					classList: { contains: () => false },
@@ -2080,8 +2089,7 @@ describe("Web scenario: Terminal Craft UI polish & discoverable playful core", (
 				},
 				getElementById: (id: string) => elements.get(id) ?? null,
 				querySelectorAll: () => [],
-				addEventListener: () => {},
-			};
+			});
 			const mockWin = {
 				innerWidth: 1280,
 				innerHeight: 800,
@@ -2146,6 +2154,7 @@ describe("Web scenario: Terminal Craft UI polish & discoverable playful core", (
 			};
 			return {
 				api,
+				mockDoc,
 				emitWin,
 				bestEl,
 				getPendingRaf: () => rafQueue.size,
@@ -2183,5 +2192,15 @@ describe("Web scenario: Terminal Craft UI polish & discoverable playful core", (
 			arcade.open();
 			expect(arcadeRt.getFocusedId()).toBe("arcade-dialog");
 		}
+
+		// 4. The 404 shell opens the same dialog, score and animation loop as :arcade.
+		const recovery = createRuntime({ storedBest: "42" });
+		const arcade = recovery.api.initArcadeGame();
+		recovery.mockDoc.dispatchEvent(new Event("kyosuke:open-arcade"));
+		expect(recovery.getFocusedId()).toBe("arcade-dialog");
+		expect(recovery.bestEl.textContent).toBe("042");
+		expect(recovery.getPendingRaf()).toBe(1);
+		arcade.close();
+		expect(recovery.getPendingRaf()).toBe(0);
 	});
 });

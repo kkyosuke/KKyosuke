@@ -5415,64 +5415,6 @@ html.is-zen .reader-layout.has-outline {
 	background: rgba(226, 164, 77, 0.25);
 }
 
-.nf-game-box {
-	padding: 1rem;
-	background: #080a09;
-	border-bottom: 1px solid rgba(234, 232, 225, 0.12);
-}
-
-.nf-game-box[hidden] {
-	display: none;
-}
-
-.nf-game-head,
-.nf-game-foot {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.65rem;
-	font-family: var(--font-mono);
-	font-size: 0.76rem;
-}
-
-.nf-game-head {
-	margin-bottom: 0.55rem;
-}
-
-.nf-game-foot {
-	margin-top: 0.55rem;
-}
-
-.nf-game-stats {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.8rem;
-	color: #a1a69f;
-}
-
-.nf-game-canvas {
-	display: block;
-	width: 100%;
-	height: auto;
-	border-radius: var(--radius-sm);
-	background: #0d100f;
-	border: 1px solid rgba(87, 197, 150, 0.24);
-	cursor: pointer;
-}
-
-.nf-jump-btn {
-	font-family: var(--font-mono);
-	font-size: 0.75rem;
-	font-weight: 700;
-	padding: 0.35rem 0.8rem;
-	border-radius: var(--radius-sm);
-	border: none;
-	background: #57c596;
-	color: #0c1612;
-	cursor: pointer;
-}
-
 .nf-shell-output {
 	padding: 1rem 1.15rem;
 	font-family: var(--font-mono);
@@ -5575,7 +5517,6 @@ html.is-zen .reader-layout.has-outline {
 .nf-play-btn:focus-visible,
 .nf-run-btn:focus-visible,
 .nf-chip:focus-visible,
-.nf-jump-btn:focus-visible,
 .nf-route-card:focus-visible,
 .nf-suggest-link:focus-visible {
 	outline: 2px solid var(--green);

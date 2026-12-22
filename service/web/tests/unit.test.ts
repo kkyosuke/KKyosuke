@@ -1489,120 +1489,59 @@ describe("Web unit: SEO, OGP SVG, discovery generators, and fuzzy 404 recovery",
 		expect(errorEn).toContain("500 Internal Server Error");
 	});
 
-	test("NOT_FOUND_JS runs terminal commands, blurs input on play, syncs aria-expanded, and blocks external open redirects", () => {
-		const listeners = new Map<string, Array<(e: unknown) => void>>();
-		let blurredCount = 0;
-		const makeEl = (id: string) => {
-			const attrs = new Map<string, string>();
-			if (id === "nf-game-box") attrs.set("hidden", "");
-			if (id === "nf-toggle-game") attrs.set("aria-expanded", "false");
-			const children: Array<{ textContent: string; className: string }> = [];
-			return {
-				id,
-				value: "",
-				textContent: "",
-				className: "",
-				scrollTop: 0,
-				scrollHeight: 0,
-				width: 760,
-				height: 150,
-				children,
-				blur() {
-					blurredCount += 1;
-				},
-				appendChild(child: { textContent: string; className: string }) {
-					children.push(child);
-				},
-				hasAttribute: (name: string) => attrs.has(name),
-				getAttribute: (name: string) => attrs.get(name) ?? null,
-				setAttribute: (name: string, val: string) => attrs.set(name, val),
-				removeAttribute: (name: string) => attrs.delete(name),
-				addEventListener: (type: string, fn: (e: unknown) => void) => {
-					const list = listeners.get(`${id}:${type}`) ?? [];
-					list.push(fn);
-					listeners.set(`${id}:${type}`, list);
-				},
-				getContext: () => ({
-					clearRect: () => {},
-					beginPath: () => {},
-					moveTo: () => {},
-					lineTo: () => {},
-					stroke: () => {},
-					fillRect: () => {},
-					strokeRect: () => {},
-					fillText: () => {},
-				}),
-			};
+	test("404 shell sends game commands and buttons to the shared arcade and blocks external redirects", () => {
+		const form = new EventTarget();
+		const input = { value: "" };
+		const log: string[] = [];
+		const output = {
+			appendChild: (line: { textContent: string }) =>
+				log.push(line.textContent),
 		};
-
-		const elements = new Map(
-			[
-				"nf-game-canvas",
-				"nf-game-box",
-				"nf-game-score",
-				"nf-game-best",
-				"nf-game-msg",
-				"nf-toggle-game",
-				"nf-game-close",
-				"nf-game-jump",
-				"nf-shell-output",
-				"nf-shell-form",
-				"nf-shell-input",
-			].map((id) => [id, makeEl(id)]),
+		const elements = new Map<string, object>([
+			["nf-shell-form", form],
+			["nf-shell-input", input],
+			["nf-shell-output", output],
+		]);
+		const buttons = ["arcade", "play"].map((cmd) =>
+			Object.assign(new EventTarget(), {
+				getAttribute: (name: string) => (name === "data-nf-cmd" ? cmd : null),
+			}),
 		);
-
 		const mockLocation = { href: "/prodcuts/usagi" };
-		const mockWindow = {
-			location: mockLocation,
-			matchMedia: () => ({ matches: true }),
-		};
-		const mockDocument = {
-			activeElement: null,
+		const mockDocument = Object.assign(new EventTarget(), {
 			documentElement: { getAttribute: () => "ja" },
 			getElementById: (id: string) => elements.get(id) ?? null,
-			querySelectorAll: () => [],
+			querySelectorAll: (sel: string) =>
+				sel === "[data-nf-cmd]" ? buttons : [],
 			createElement: () => ({ textContent: "", className: "" }),
-			addEventListener: () => {},
-		};
-		const mockStorage = {
-			getItem: () => null,
-			setItem: () => {},
-		};
-
-		new Function(
-			"document",
-			"window",
-			"localStorage",
-			"requestAnimationFrame",
-			"cancelAnimationFrame",
-			NOT_FOUND_JS,
-		)(
-			mockDocument,
-			mockWindow,
-			mockStorage,
-			() => 1,
-			() => {},
-		);
-
-		const submit = listeners.get("nf-shell-form:submit")?.[0];
-		const input = elements.get("nf-shell-input");
-		const output = elements.get("nf-shell-output");
-		const gameBox = elements.get("nf-game-box");
-		const toggleBtn = elements.get("nf-toggle-game");
-		expect(submit).toBeDefined();
+		});
+		let launches = 0;
+		mockDocument.addEventListener("kyosuke:open-arcade", () => launches++);
+		new Function("document", "window", NOT_FOUND_JS)(mockDocument, {
+			location: mockLocation,
+		});
 
 		const run = (cmd: string) => {
-			if (input) input.value = cmd;
-			submit?.({ preventDefault: () => {} });
+			input.value = cmd;
+			form.dispatchEvent(new Event("submit"));
+			expect(input.value).toBe("");
 		};
 
 		run("ls");
 		run(":q!");
 		run("sudo rm -rf /");
-		run("play");
-		expect(gameBox?.hasAttribute("hidden")).toBe(false);
-		expect(toggleBtn?.getAttribute("aria-expanded")).toBe("true");
-		expect(blurredCount).toBe(1);
+		expect(launches).toBe(0);
+
+		for (const cmd of ["play", "arcade", "game", ":arcade"]) {
+			const before = launches;
+			run(cmd);
+			expect(launches).toBe(before + 1);
+		}
+		for (const button of buttons) {
+			const before = launches;
+			button.dispatchEvent(new Event("click"));
+			expect(launches).toBe(before + 1);
+		}
 
 		// Open-redirect attempt must be rejected
 		run("open //evil.example");
@@ -1612,7 +1551,7 @@ describe("Web unit: SEO, OGP SVG, discovery generators, and fuzzy 404 recovery",
 		run("open /products/usagi");
 		expect(mockLocation.href).toBe("/products/usagi");
 
-		const logText = output?.children.map((c) => c.textContent).join("\n") ?? "";
+		const logText = log.join("\n");
 		expect(logText).toContain("/products");
 		expect(logText).toContain("E37");
 		expect(logText).toContain("Cloudflare Workers");
