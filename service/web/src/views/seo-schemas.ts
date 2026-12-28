@@ -3,6 +3,7 @@ import { joinUrlPath } from "../../../shared/url";
 import {
 	CONTACT_EMAIL,
 	LEGAL_PATH,
+	PERSONAL_BRAND_NAME,
 	PRIVACY_PATH,
 	SECURITY_PATH,
 	TERMS_PATH,
@@ -173,18 +174,6 @@ export function buildLegalWebPageJsonLd(params: {
 		inLanguage: params.lang,
 		url: joinUrlPath(params.siteUrl, params.path),
 		dateModified: params.dateModified,
-		publisher: {
-			"@type": "Organization",
-			name: PROFILE.tradeName,
-			url: params.siteUrl,
-			email: `mailto:${CONTACT_EMAIL}`,
-			founder: {
-				"@type": "Person",
-				name: PROFILE.name,
-				alternateName: PROFILE.handle,
-				url: params.siteUrl,
-			},
-		},
 	};
 }
 
@@ -260,7 +249,7 @@ export function buildSiteLlmsTxt(env: ResolvedWebEnv): string {
 		mcpUrl: env.MCP_URL,
 		domain: PROFILE.domain,
 		name: PROFILE.name,
-		tradeName: PROFILE.tradeName,
+		tradeName: PERSONAL_BRAND_NAME,
 		handle: PROFILE.handle,
 		roleEn: PROFILE.role.en,
 		headlineEn: PROFILE.heroHeadline.en,

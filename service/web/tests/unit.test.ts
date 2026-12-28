@@ -1541,17 +1541,15 @@ describe("Web unit: SEO, OGP SVG, discovery generators, and fuzzy 404 recovery",
 		expect(customSecurityTxt).toContain("Expires: 2028-01-01T00:00:00.000Z");
 	});
 
-	test("KYOSUKE FACTORY legal SSoT, service-specific addenda filtering, and grep entries stay consistent", () => {
+	test("KYOSUKE FACTORY legal SSoT and optional service-specific addenda rendering stay consistent", () => {
 		expect(PERSONAL_BRAND_NAME).toBe("KYOSUKE FACTORY");
-		expect(PROFILE.tradeName).toBe(PERSONAL_BRAND_NAME);
 		expect(LEGAL_OPERATOR.tradeName).toBe(PERSONAL_BRAND_NAME);
 		expect(LEGAL_OPERATOR.contactEmail).toBe(CONTACT_EMAIL);
 		expect(SERVICE_ADDENDA).toEqual([]);
 
-		const emptyTermsHtml = renderServiceAddendaSection("terms");
-		expect(emptyTermsHtml).toContain('id="service-addenda"');
-		expect(emptyTermsHtml).toContain("サービス別特約");
-		expect(emptyTermsHtml).toContain("個別規定が優先");
+		// Empty addenda renders nothing so pages stay concise until needed
+		expect(renderServiceAddendaSection("terms")).toBe("");
+		expect(renderServiceAddendaSection("privacy")).toBe("");
 
 		const syntheticAddenda = [
 			{
@@ -1604,6 +1602,7 @@ describe("Web unit: SEO, OGP SVG, discovery generators, and fuzzy 404 recovery",
 			syntheticAddenda,
 			"en",
 		);
+		expect(populatedTermsHtml).toContain('id="service-addenda"');
 		expect(populatedTermsHtml).toContain('data-addendum-service="taka"');
 		expect(populatedTermsHtml).toContain(
 			'href="/about?service=taka&amp;lang=en#contact"',
@@ -1611,7 +1610,7 @@ describe("Web unit: SEO, OGP SVG, discovery generators, and fuzzy 404 recovery",
 		expect(populatedTermsHtml).toContain(
 			'href="https://example.kyosuke.dev/terms" target="_blank" rel="noopener noreferrer"',
 		);
-		expect(populatedTermsHtml).toContain("Read details ↗");
+		expect(populatedTermsHtml).toContain("Details ↗");
 		expect(populatedTermsHtml).not.toContain("javascript:alert(1)");
 		expect(populatedTermsHtml).not.toContain("<script>x</script>");
 		expect(populatedTermsHtml).toContain("&lt;script&gt;x&lt;/script&gt;");
@@ -1621,27 +1620,13 @@ describe("Web unit: SEO, OGP SVG, discovery generators, and fuzzy 404 recovery",
 			syntheticAddenda,
 		);
 		expect(populatedPrivacyHtml).toContain('data-addendum-service="arcade"');
-		expect(populatedPrivacyHtml).not.toContain("詳細を見る →");
+		expect(populatedPrivacyHtml).not.toContain("詳細 →");
 
+		// Live Grep stays focused on products, guidelines, and setup docs without legal clause noise
 		const grepEntries = buildVimGrepEntries();
-		expect(
-			grepEntries.some(
-				(entry) => entry.lang === "ja" && entry.href === "/terms#scope",
-			),
-		).toBe(true);
-		expect(
-			grepEntries.some(
-				(entry) =>
-					entry.lang === "en" && entry.href === "/privacy?lang=en#scope",
-			),
-		).toBe(true);
-		expect(
-			grepEntries.some(
-				(entry) =>
-					entry.badge === "Security" &&
-					entry.href === "/security#how-to-report",
-			),
-		).toBe(true);
+		expect(grepEntries.some((entry) => entry.href.startsWith("/terms#"))).toBe(
+			false,
+		);
 	});
 
 	test("NOT_FOUND_JS is content-hashed valid JS and playful 404/500 views escape unsafe input", () => {

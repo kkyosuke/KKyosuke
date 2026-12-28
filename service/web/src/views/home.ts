@@ -1,6 +1,5 @@
 import { DEFAULT_LANG, type SupportedLang } from "../../../shared/lang";
 import { joinUrlPath } from "../../../shared/url";
-import { LEGAL_PATH } from "../config/constants";
 import { type ResolvedWebEnv, resolveWebEnv } from "../config/env";
 import { GUIDELINE_CATALOG } from "../data/docs";
 import {
@@ -57,10 +56,6 @@ function renderProfileTomlBuffer(): string {
 			yank: `handle = "${PROFILE.handle}"`,
 		},
 		{
-			html: `<span class="syn-key">trade_name</span>   = <span class="syn-str">"${escapeHtml(PROFILE.tradeName)}"</span>`,
-			yank: `trade_name = "${PROFILE.tradeName}"`,
-		},
-		{
 			html: `<span class="syn-key">role</span>         = <span class="syn-str">"${escapeHtml(PROFILE.role.en)}"</span>`,
 			yank: `role = "${PROFILE.role.en}"`,
 		},
@@ -97,7 +92,6 @@ function renderLinksJsonBuffer(env: ResolvedWebEnv): string {
 	const productsUrl = joinUrlPath(env.SITE_URL, "/products");
 	const workUrl = joinUrlPath(env.SITE_URL, "/work");
 	const docsUrl = joinUrlPath(env.SITE_URL, "/docs");
-	const legalUrl = joinUrlPath(env.SITE_URL, LEGAL_PATH);
 
 	return renderNumberedLines([
 		"{",
@@ -116,10 +110,6 @@ function renderLinksJsonBuffer(env: ResolvedWebEnv): string {
 		{
 			html: `  <span class="syn-key">"docs"</span>:     <a class="syn-link" href="/docs">"${escapeHtml(docsUrl)}"</a>,`,
 			yank: docsUrl,
-		},
-		{
-			html: `  <span class="syn-key">"legal"</span>:    <a class="syn-link" href="${LEGAL_PATH}">"${escapeHtml(legalUrl)}"</a>,`,
-			yank: legalUrl,
 		},
 		{
 			html: `  <span class="syn-key">"mcp"</span>:      <a class="syn-link" href="${escapeHtml(env.MCP_URL)}"${EXTERNAL_LINK_ATTRS}>"${escapeHtml(env.MCP_URL)}"</a>,`,

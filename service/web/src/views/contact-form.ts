@@ -225,8 +225,8 @@ export function renderContactForm(options: ContactFormOptions): string {
 						<span data-i18n="en">Send Inquiry →</span>
 					</button>
 					<p class="contact-form-hint">
-						<span data-i18n="ja">送信内容は ${escapeHtml(CONTACT_EMAIL)} 宛てに届きます。送信により<a class="legal-inline-link" href="${PRIVACY_PATH}">プライバシーポリシー</a>および<a class="legal-inline-link" href="${TERMS_PATH}">利用規約</a>に同意したものとみなします。</span>
-						<span data-i18n="en">Messages are delivered to ${escapeHtml(CONTACT_EMAIL)}. By submitting, you agree to the <a class="legal-inline-link" href="${PRIVACY_PATH}?lang=en">Privacy Policy</a> and <a class="legal-inline-link" href="${TERMS_PATH}?lang=en">Terms of Service</a>.</span>
+						<span data-i18n="ja">送信内容は ${escapeHtml(CONTACT_EMAIL)} 宛てに届きます（<a class="legal-inline-link" href="${PRIVACY_PATH}">プライバシーポリシー</a>・<a class="legal-inline-link" href="${TERMS_PATH}">利用規約</a>）。</span>
+						<span data-i18n="en">Messages are delivered to ${escapeHtml(CONTACT_EMAIL)} (<a class="legal-inline-link" href="${PRIVACY_PATH}?lang=en">Privacy Policy</a> · <a class="legal-inline-link" href="${TERMS_PATH}?lang=en">Terms</a>).</span>
 					</p>
 				</div>
 

@@ -122,7 +122,7 @@ const LEGAL_PAGE_ENTRIES: readonly VimPaletteEntry[] = [
 				? { ja: "セキュリティ", en: "Security" }
 				: { ja: "法務", en: "Legal" },
 		title: doc.title,
-		summary: doc.summary,
+		summary: doc.description,
 		meta: `:${doc.id} · ${LEGAL_OPERATOR.tradeName}`,
 		href: doc.path,
 		command: doc.id,
@@ -213,8 +213,7 @@ export function buildVimPaletteEntries(): readonly VimPaletteEntry[] {
 }
 
 /**
- * Build a compact section-level Live Grep corpus directly from Jiku HTML SSoT,
- * product catalog, and legal/security policies.
+ * Build a compact section-level Live Grep corpus directly from Jiku HTML SSoT and product data.
  */
 export function buildVimGrepEntries(): readonly VimGrepEntry[] {
 	const corpus: VimGrepEntry[] = [];
@@ -238,26 +237,6 @@ export function buildVimGrepEntries(): readonly VimGrepEntry[] {
 			snippet: `${product.tagline.en} ${product.stack.join(" · ")}`,
 			href: `/products/${product.slug}?lang=en`,
 		});
-	}
-
-	for (const doc of LEGAL_DOCUMENTS) {
-		for (const lang of ["ja", "en"] as const) {
-			const langQuery = lang === "en" ? "?lang=en" : "";
-			for (const section of doc.sections) {
-				corpus.push({
-					lang,
-					path: doc.bufferName,
-					section: section.num,
-					badge: doc.modeLabel === "SECURITY" ? "Security" : "Legal",
-					title: `${doc.title[lang]} › ${section.title[lang]}`,
-					snippet: (section.paragraphs[0]?.[lang] ?? doc.summary[lang]).slice(
-						0,
-						120,
-					),
-					href: `${doc.path}${langQuery}#${section.id}`,
-				});
-			}
-		}
 	}
 
 	for (const doc of GUIDELINE_CATALOG) {

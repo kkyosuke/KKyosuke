@@ -5,7 +5,7 @@ import {
 	GITHUB_PROFILE_URL,
 	GITHUB_REPO_URL,
 } from "../../../shared/url";
-import { ACCELHACK_URL, PERSONAL_BRAND_NAME } from "../config/constants";
+import { ACCELHACK_URL } from "../config/constants";
 
 export type ProductGroupId = "accelhack" | "personal";
 
@@ -76,16 +76,16 @@ export const PRODUCT_GROUPS: readonly ProductGroupMeta[] = [
 	{
 		id: "personal",
 		label: {
-			ja: `個人開発（${PERSONAL_BRAND_NAME}）`,
-			en: `Personal Projects (${PERSONAL_BRAND_NAME})`,
+			ja: "個人開発",
+			en: "Personal Projects",
 		},
 		shortLabel: {
 			ja: "個人開発",
 			en: "Personal",
 		},
 		description: {
-			ja: `屋号 ${PERSONAL_BRAND_NAME} として個人で設計・開発・公開している Web サービス・Rust 製開発者ツール・インディーゲーム。`,
-			en: `Web services, open-source Rust developer tools, and indie games built independently under ${PERSONAL_BRAND_NAME}.`,
+			ja: "個人で設計・開発・公開している Rust 製開発者ツールとインディーゲーム。",
+			en: "Open-source Rust developer tools and indie games built independently.",
 		},
 	},
 ] as const;

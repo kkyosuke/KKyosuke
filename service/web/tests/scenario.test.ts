@@ -2205,18 +2205,18 @@ describe("Web scenario: Terminal Craft UI polish & discoverable playful core", (
 	});
 });
 
-describe("Web scenario: KYOSUKE FACTORY trade name, legal/terms/privacy/security pages, and RFC 9116 security.txt", () => {
-	test("serves /legal, /terms, /privacy, and /security in JA/EN with KYOSUKE FACTORY branding, AccelHack distinction, strict CSP, and discovery endpoints", async () => {
+describe("Web scenario: KYOSUKE FACTORY trade name, slim legal/terms/privacy/security pages, and RFC 9116 security.txt", () => {
+	test("serves concise /legal, /terms, /privacy, and /security in JA/EN with strict CSP, compact footer, and discovery endpoints", async () => {
 		const legalRoutes = [
 			{
 				path: "/legal",
-				jaMarker: "利用規約・ポリシー・運営情報",
-				enMarker: "Legal, Policies &amp; Security",
+				jaMarker: "利用規約・ポリシー",
+				enMarker: "Legal &amp; Policies",
 				mode: ">LEGAL<",
 			},
 			{
 				path: "/terms",
-				jaMarker: "各種サービス利用規約",
+				jaMarker: "利用規約",
 				enMarker: "Terms of Service",
 				mode: ">LEGAL<",
 			},
@@ -2228,8 +2228,8 @@ describe("Web scenario: KYOSUKE FACTORY trade name, legal/terms/privacy/security
 			},
 			{
 				path: "/security",
-				jaMarker: "セキュリティ・脆弱性報告ポリシー",
-				enMarker: "Security &amp; Vulnerability Disclosure Policy",
+				jaMarker: "セキュリティ報告について",
+				enMarker: "Security Policy",
 				mode: ">SECURITY<",
 			},
 		] as const;
@@ -2247,12 +2247,12 @@ describe("Web scenario: KYOSUKE FACTORY trade name, legal/terms/privacy/security
 			expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
 
 			const jaHtml = await jaRes.text();
+			expect(jaHtml).toContain('class="container legal-doc"');
 			expect(jaHtml).toContain("KYOSUKE FACTORY");
 			expect(jaHtml).toContain("株式会社AccelHack");
 			expect(jaHtml).toContain(route.jaMarker);
 			expect(jaHtml).toContain(route.mode);
 			expect(jaHtml).toContain('"@type":"WebPage"');
-			expect(jaHtml).toContain('"name":"KYOSUKE FACTORY"');
 			expect(jaHtml).toContain(
 				`<link rel="canonical" href="https://kyosuke.dev${route.path}" />`,
 			);
@@ -2277,41 +2277,26 @@ describe("Web scenario: KYOSUKE FACTORY trade name, legal/terms/privacy/security
 			expect(enHtml).toContain('href="/terms?lang=en"');
 		}
 
-		// Legal hub keeps personal addenda notice inside PERSONAL card, not CORPORATE card
-		const legalHubHtml = await (
-			await app.fetch(new Request("http://localhost/legal"))
-		).text();
-		const personalIdx = legalHubHtml.indexOf("PERSONAL // KYOSUKE FACTORY");
-		const corporateIdx = legalHubHtml.indexOf("CORPORATE // ACCELHACK INC.");
-		const addendaIdx = legalHubHtml.indexOf("サービス別特約セクションに掲載");
-		expect(personalIdx).toBeGreaterThan(-1);
-		expect(corporateIdx).toBeGreaterThan(personalIdx);
-		expect(addendaIdx).toBeGreaterThan(personalIdx);
-		expect(addendaIdx).toBeLessThan(corporateIdx);
-
-		// Terms & Privacy include governing-language notice, section anchors, service addenda slot, and accurate liability wording
+		// Terms & Privacy stay concise: omit empty addenda section and keep accurate liability wording
 		for (const path of ["/terms", "/privacy"]) {
 			const html = await (
 				await app.fetch(new Request(`http://localhost${path}`))
 			).text();
 			expect(html).toContain("日本語版を正本");
 			expect(html).toContain('id="scope"');
-			expect(html).toContain('id="service-addenda"');
-			expect(html).toContain("ON THIS PAGE");
-			expect(html).toContain('aria-label="Policy pagination"');
+			expect(html).not.toContain('id="service-addenda"');
 		}
 		const termsHtml = await (
 			await app.fetch(new Request("http://localhost/terms"))
 		).text();
-		expect(termsHtml).toContain("当方の責任を制限する");
+		expect(termsHtml).toContain("当方の責任を制限します");
 		expect(termsHtml).not.toContain("最大限の範囲において責任を負う");
 
-		// Security page embeds /.well-known/security.txt preview & arch-panel copy highlight
+		// Security page embeds /.well-known/security.txt snippet
 		const securityHtml = await (
 			await app.fetch(new Request("http://localhost/security"))
 		).text();
 		expect(securityHtml).toContain('id="security-txt"');
-		expect(securityHtml).toContain('class="panel arch-panel"');
 		expect(securityHtml).toContain('href="/.well-known/security.txt"');
 		expect(securityHtml).toContain(
 			"Canonical: https://kyosuke.dev/.well-known/security.txt",
@@ -2343,7 +2328,7 @@ describe("Web scenario: KYOSUKE FACTORY trade name, legal/terms/privacy/security
 			"/.well-known/security.txt",
 		);
 
-		// Footer, home, about, products, work, and contact form integrate KYOSUKE FACTORY & policy links
+		// Footer stays compact (terms + privacy + KYOSUKE FACTORY) and contact form shows gentle policy links
 		const [homeHtml, aboutHtml, productsHtml, workHtml] = await Promise.all(
 			["/", "/about", "/products", "/work"].map(async (path) =>
 				(await app.fetch(new Request(`http://localhost${path}`))).text(),
@@ -2351,15 +2336,11 @@ describe("Web scenario: KYOSUKE FACTORY trade name, legal/terms/privacy/security
 		);
 		for (const html of [homeHtml, aboutHtml, productsHtml, workHtml]) {
 			expect(html).toContain("KYOSUKE FACTORY");
-			expect(html).toContain('href="/legal"');
 			expect(html).toContain('href="/terms"');
 			expect(html).toContain('href="/privacy"');
-			expect(html).toContain('href="/security"');
 		}
-		expect(homeHtml).toContain("trade_name</span>");
-		expect(aboutHtml).toContain("プライバシーポリシー</a>および");
-		expect(workHtml).toContain("利用規約</a>に同意");
-		expect(productsHtml).toContain("個人開発（KYOSUKE FACTORY）");
+		expect(aboutHtml).toContain("プライバシーポリシー</a>・");
+		expect(workHtml).toContain("利用規約</a>）");
 
 		// Sitemap, llms.txt, Vim commands, and 404 typo recovery cover legal pages
 		const sitemapXml = await (

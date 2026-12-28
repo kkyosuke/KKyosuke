@@ -1,5 +1,4 @@
 import type { LocalizedText } from "../../../shared/lang";
-import { PERSONAL_BRAND_NAME } from "../config/constants";
 
 export interface DecisionAxis {
 	code: string;
@@ -34,8 +33,8 @@ export const WORK_DATA = {
 		en: "Questioning what's truly optimal — and partnering all the way to delivery.",
 	},
 	lead: {
-		ja: `言われた仕様をそのまま実装する受託ではなく、「何を実現したいのか・誰にどんな自由を届けたいのか」をベースに最適解を検討します。個人屋号 ${PERSONAL_BRAND_NAME} としての伴走型開発・IT 顧問・Claude Code などの AI 勉強会を通じて、現場に届いて使われるデリバリーまで責任を持って並走します。`,
-		en: `Not ticket-taking engineering. Grounded in your real goals, constraints, and users, I examine what is truly optimal — partnering independently under ${PERSONAL_BRAND_NAME} across delivery, IT advisory, and hands-on AI workshops until the change takes root.`,
+		ja: "言われた仕様をそのまま実装する受託ではなく、「何を実現したいのか・誰にどんな自由を届けたいのか」をベースに最適解を検討します。伴走型の開発・IT 顧問・Claude Code などの AI 勉強会を通じて、現場に届いて使われるデリバリーまで責任を持って並走します。",
+		en: "Not ticket-taking engineering. Grounded in your real goals, constraints, and users, I examine what is truly optimal — then stay side-by-side through delivery, IT advisory, and hands-on AI workshops until the change takes root.",
 	},
 	decisionAxes: [
 		{
