@@ -7,6 +7,8 @@ import {
 	CONTACT_MESSAGE_MIN_LENGTH,
 	CONTACT_NAME_MAX_LENGTH,
 	CONTACT_PHONE_MAX_LENGTH,
+	PRIVACY_PATH,
+	TERMS_PATH,
 } from "../config/constants";
 import {
 	CONTACT_SERVICES,
@@ -223,8 +225,8 @@ export function renderContactForm(options: ContactFormOptions): string {
 						<span data-i18n="en">Send Inquiry →</span>
 					</button>
 					<p class="contact-form-hint">
-						<span data-i18n="ja">送信内容は ${escapeHtml(CONTACT_EMAIL)} 宛てに届きます。</span>
-						<span data-i18n="en">Messages are delivered to ${escapeHtml(CONTACT_EMAIL)}.</span>
+						<span data-i18n="ja">送信内容は ${escapeHtml(CONTACT_EMAIL)} 宛てに届きます（<a class="legal-inline-link" href="${PRIVACY_PATH}">プライバシーポリシー</a>・<a class="legal-inline-link" href="${TERMS_PATH}">利用規約</a>）。</span>
+						<span data-i18n="en">Messages are delivered to ${escapeHtml(CONTACT_EMAIL)} (<a class="legal-inline-link" href="${PRIVACY_PATH}">Privacy Policy</a> · <a class="legal-inline-link" href="${TERMS_PATH}">Terms</a>).</span>
 					</p>
 				</div>
 

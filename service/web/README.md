@@ -11,6 +11,10 @@ GitHub Pages から Cloudflare Workers へ移行し、Jiku 単一正本（`docs/
 - `/work` — 最適解検討とデリバリー伴走（検討軸・伴走型開発・IT顧問・Claude Code などの AI 勉強会）＋お問い合わせフォーム・連絡先
 - `/contact` — `/work#contact` へのショートカットリダイレクト
 - `POST /api/contact` — お問い合わせフォーム送信 API（Cloudflare Email Service `send_email` バインディング経由で配信）
+- `/legal` — 個人屋号 `KYOSUKE FACTORY` の法務・ポリシー・運営情報ハブ（株式会社AccelHack 法人サービスとの区分明記）
+- `/terms` — `KYOSUKE FACTORY` 提供の各種サービス共通利用規約（サービス別特約拡張対応）
+- `/privacy` — `KYOSUKE FACTORY` プライバシーポリシー（お問い合わせ・各種サービス共通）
+- `/security` & `/.well-known/security.txt` — セキュリティ・脆弱性報告ポリシーおよび RFC 9116 準拠 `security.txt`（`/security.txt` から 301 リダイレクト）
 - `/docs` — Engineering Handbook & Playbook インデックス（MCP 連携ガイド付き）
 - `/playbook` — `/docs#playbook` へのショートカットリダイレクト
 - `/docs/:lang/:slug` — Jiku レンダラーで描画された開発プレイブック・規約リーダー（`ja` / `en` × `workflow` / `directory-structure` / `quality-and-testing` / `ci-cd-and-security` / `implementation` / `documentation` / `commit` / `issue` / `pull-request` / `review`）
@@ -20,7 +24,7 @@ GitHub Pages から Cloudflare Workers へ移行し、Jiku 単一正本（`docs/
 - `/health` — ヘルスチェック
 - `/:lang`, `/:lang/`, `/:lang/playbook/:slug(.html|.md|.jiku)`, `/:lang/code/:slug(.html|.md|.jiku)`, `/:lang/rules/:slug(.html|.md|.jiku)`, `/setup/:slug` — 旧 URL からの 301 互換リダイレクト
 
-プロフィール・サービス・お仕事メニューを更新する場合は `src/data/profile.ts`・`src/data/products.ts`・`src/data/work.ts` を編集してください。ドキュメントを更新した場合は `tools/jiku/` で `bun run generate` を実行してプリレンダリング成果物を同期してください。
+プロフィール・サービス・お仕事メニュー・法務/セキュリティポリシーを更新する場合は `src/data/profile.ts`・`src/data/products.ts`・`src/data/work.ts`・`src/data/legal.ts` を編集してください。ドキュメントを更新した場合は `tools/jiku/` で `bun run generate` を実行してプリレンダリング成果物を同期してください。
 
 ## ローカル開発
 

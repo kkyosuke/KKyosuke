@@ -1,6 +1,13 @@
 import type { SupportedLang } from "../../../shared/lang";
 import { joinUrlPath } from "../../../shared/url";
-import { CONTACT_EMAIL } from "../config/constants";
+import {
+	CONTACT_EMAIL,
+	LEGAL_PATH,
+	PERSONAL_BRAND_NAME,
+	PRIVACY_PATH,
+	SECURITY_PATH,
+	TERMS_PATH,
+} from "../config/constants";
 import type { ResolvedWebEnv } from "../config/env";
 import { GUIDELINE_CATALOG, SETUP_CATALOG } from "../data/docs";
 import { PRODUCT_GROUPS, PRODUCTS, type ProductEntry } from "../data/products";
@@ -151,6 +158,25 @@ export function buildTechArticleJsonLd(params: {
 	};
 }
 
+export function buildLegalWebPageJsonLd(params: {
+	title: string;
+	description: string;
+	path: string;
+	lang: SupportedLang;
+	siteUrl: string;
+	dateModified: string;
+}): Record<string, unknown> {
+	return {
+		"@context": "https://schema.org",
+		"@type": "WebPage",
+		name: params.title,
+		description: params.description,
+		inLanguage: params.lang,
+		url: joinUrlPath(params.siteUrl, params.path),
+		dateModified: params.dateModified,
+	};
+}
+
 function expandBilingualSitemapEntry(
 	basePath: string,
 	changefreq: "weekly" | "monthly",
@@ -170,6 +196,10 @@ export function buildSiteSitemapEntries(): SitemapEntry[] {
 		...expandBilingualSitemapEntry("/products", "weekly", "0.9"),
 		...expandBilingualSitemapEntry("/work", "monthly", "0.9"),
 		...expandBilingualSitemapEntry("/docs", "weekly", "0.9"),
+		...expandBilingualSitemapEntry(LEGAL_PATH, "monthly", "0.6"),
+		...expandBilingualSitemapEntry(TERMS_PATH, "monthly", "0.6"),
+		...expandBilingualSitemapEntry(PRIVACY_PATH, "monthly", "0.6"),
+		...expandBilingualSitemapEntry(SECURITY_PATH, "monthly", "0.6"),
 	];
 
 	const productPages: SitemapEntry[] = PRODUCTS.flatMap((product) =>
@@ -219,6 +249,7 @@ export function buildSiteLlmsTxt(env: ResolvedWebEnv): string {
 		mcpUrl: env.MCP_URL,
 		domain: PROFILE.domain,
 		name: PROFILE.name,
+		tradeName: PERSONAL_BRAND_NAME,
 		handle: PROFILE.handle,
 		roleEn: PROFILE.role.en,
 		headlineEn: PROFILE.heroHeadline.en,
@@ -255,6 +286,10 @@ export function buildKnownRouteCandidates(): RouteCandidate[] {
 		{ path: "/products", label: "Products & OSS", category: "page" },
 		{ path: "/work", label: "Work With Me", category: "page" },
 		{ path: "/docs", label: "Engineering Handbook", category: "docs" },
+		{ path: LEGAL_PATH, label: "Legal & Policies", category: "legal" },
+		{ path: TERMS_PATH, label: "Terms of Service", category: "legal" },
+		{ path: PRIVACY_PATH, label: "Privacy Policy", category: "legal" },
+		{ path: SECURITY_PATH, label: "Security Policy", category: "legal" },
 	];
 	const products: RouteCandidate[] = PRODUCTS.map((product) => ({
 		path: `/products/${product.slug}`,

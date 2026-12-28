@@ -1,5 +1,11 @@
 import type { SupportedLang } from "../../../shared/lang";
-import { DEFAULT_MCP_URL, DEFAULT_SITE_URL } from "../config/constants";
+import {
+	DEFAULT_MCP_URL,
+	DEFAULT_SITE_URL,
+	PERSONAL_BRAND_NAME,
+	PRIVACY_PATH,
+	TERMS_PATH,
+} from "../config/constants";
 import { PROFILE } from "../data/profile";
 import { EXTERNAL_LINK_ATTRS, escapeHtml } from "../lib/html";
 import {
@@ -222,7 +228,7 @@ function renderSiteFooter(mcpUrl: string): string {
 	return `
 	<footer class="site-footer">
 		<div class="container footer-inner">
-			<div>© ${new Date().getFullYear()} ${escapeHtml(PROFILE.name)} (${escapeHtml(PROFILE.handle)})</div>
+			<div>© ${new Date().getFullYear()} ${escapeHtml(PERSONAL_BRAND_NAME)} · ${escapeHtml(PROFILE.name)} (${escapeHtml(PROFILE.handle)})</div>
 			<div class="footer-hints">
 				<button type="button" class="footer-hint-btn" data-open-palette="command"><span class="kbd">:</span> cmd</button>
 				<button type="button" class="footer-hint-btn" data-open-palette="find"><span class="kbd">⌘K</span> find</button>
@@ -235,6 +241,8 @@ function renderSiteFooter(mcpUrl: string): string {
 				<a href="/products">products</a>
 				<a href="/work">work</a>
 				<a href="/docs">docs</a>
+				<a href="${TERMS_PATH}">terms</a>
+				<a href="${PRIVACY_PATH}">privacy</a>
 				<a href="${escapeHtml(PROFILE.links.github)}"${EXTERNAL_LINK_ATTRS}>github</a>
 				<a href="${escapeHtml(mcpUrl)}"${EXTERNAL_LINK_ATTRS}>${escapeHtml(PROFILE.mcpDomain)}</a>
 			</div>
