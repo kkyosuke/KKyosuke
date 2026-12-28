@@ -29,40 +29,33 @@ import {
 	buildLegalWebPageJsonLd,
 } from "./seo-schemas";
 
-function localizeInternalHref(href: string, lang: SupportedLang): string {
-	if (lang !== "en") {
-		return href;
-	}
-	const hashIndex = href.indexOf("#");
-	const base = hashIndex >= 0 ? href.slice(0, hashIndex) : href;
-	if (/[?&]lang=/.test(base)) {
-		return href;
-	}
-	const hash = hashIndex >= 0 ? href.slice(hashIndex) : "";
-	const separator = base.includes("?") ? "&" : "?";
-	return `${base}${separator}lang=en${hash}`;
-}
-
 function resolveSafeAddendumLink(
 	item: ServicePolicyAddendum,
-	lang: SupportedLang,
 ): { href: string; external: boolean } | undefined {
 	if (!item.href) {
 		return undefined;
 	}
-	if (item.href.startsWith("/") && !item.href.startsWith("//")) {
+	const href = item.href.trim();
+	if (href.startsWith("/") && !/^\/[\\/]/.test(href)) {
 		return {
-			href: localizeInternalHref(item.href, lang),
+			href,
 			external: Boolean(item.external),
 		};
 	}
-	if (item.href.startsWith("https://")) {
-		return { href: item.href, external: item.external ?? true };
+	if (href.startsWith("https://")) {
+		try {
+			const parsed = new URL(href);
+			if (parsed.protocol === "https:" && parsed.hostname.length > 0) {
+				return { href, external: item.external ?? true };
+			}
+		} catch {
+			return undefined;
+		}
 	}
 	return undefined;
 }
 
-function renderLegalTabs(activePath: string, lang: SupportedLang): string {
+function renderLegalTabs(activePath: string): string {
 	const items = [
 		{ path: LEGAL_PATH, label: { ja: "一覧", en: "Overview" } },
 		...LEGAL_DOCUMENTS.map((doc) => ({
@@ -76,8 +69,7 @@ function renderLegalTabs(activePath: string, lang: SupportedLang): string {
 			const isActive = item.path === activePath;
 			const activeSuffix = isActive ? " is-active" : "";
 			const currentAttr = isActive ? ' aria-current="page"' : "";
-			const href = localizeInternalHref(item.path, lang);
-			return `<a href="${escapeHtml(href)}" class="legal-tab${activeSuffix}"${currentAttr}>${renderBilingual(item.label)}</a>`;
+			return `<a href="${escapeHtml(item.path)}" class="legal-tab${activeSuffix}"${currentAttr}>${renderBilingual(item.label)}</a>`;
 		})
 		.join("\n");
 
@@ -105,10 +97,9 @@ function renderLegalSection(section: LegalSection): string {
 		</section>`;
 }
 
-export function renderServiceAddendaSection(
+function renderServiceAddendaSection(
 	docId: "terms" | "privacy",
 	addenda: readonly ServicePolicyAddendum[] = SERVICE_ADDENDA,
-	lang: SupportedLang = DEFAULT_LANG,
 ): string {
 	const matched = getServiceAddendaFor(docId, addenda);
 	if (matched.length === 0) {
@@ -116,7 +107,7 @@ export function renderServiceAddendaSection(
 	}
 	const itemsHtml = matched
 		.map((item) => {
-			const safeLink = resolveSafeAddendumLink(item, lang);
+			const safeLink = resolveSafeAddendumLink(item);
 			const suffix = safeLink?.external ? " ↗" : " →";
 			const linkHtml = safeLink
 				? ` <a class="legal-inline-link" href="${escapeHtml(safeLink.href)}"${renderExternalAttrs(safeLink.external)}><span data-i18n="ja">詳細${suffix}</span><span data-i18n="en">Details${suffix}</span></a>`
@@ -168,28 +159,23 @@ export function renderLegalDocumentPage(
 	const extraSectionHtml =
 		doc.id === "security"
 			? renderSecurityTxtSection(doc, env)
-			: renderServiceAddendaSection(doc.id, addenda, lang);
-	const homeHref = localizeInternalHref("/", lang);
-	const legalHref = localizeInternalHref(LEGAL_PATH, lang);
-	const contactHref = localizeInternalHref(
-		LEGAL_OPERATOR.contactPagePath,
-		lang,
-	);
+			: renderServiceAddendaSection(doc.id, addenda);
+	const contactHref = escapeHtml(LEGAL_OPERATOR.contactPagePath);
 
 	const bodyHtml = `
 		<section class="section">
 			<div class="container legal-doc">
 				<header class="legal-header">
 					<nav class="breadcrumb" aria-label="Breadcrumb">
-						<a href="${escapeHtml(homeHref)}">home</a>
+						<a href="/">home</a>
 						<span aria-hidden="true">/</span>
-						<a href="${escapeHtml(legalHref)}">legal</a>
+						<a href="${LEGAL_PATH}">legal</a>
 						<span aria-hidden="true">/</span>
 						<span>${escapeHtml(doc.id)}</span>
 					</nav>
 					<h1 class="legal-title">${renderBilingual(doc.title)}</h1>
 					<p class="legal-meta">${escapeHtml(LEGAL_OPERATOR.tradeName)} · <span data-i18n="ja">最終更新</span><span data-i18n="en">Updated</span>: ${escapeHtml(doc.lastUpdated)}</p>
-					${renderLegalTabs(doc.path, lang)}
+					${renderLegalTabs(doc.path)}
 				</header>
 
 				<div class="legal-body">
@@ -199,8 +185,8 @@ export function renderLegalDocumentPage(
 
 				<footer class="legal-foot">
 					<p>
-						<span data-i18n="ja">お問い合わせ: <a class="legal-inline-link mono" href="${CONTACT_EMAIL_HREF}">${escapeHtml(LEGAL_OPERATOR.contactEmail)}</a> / <a class="legal-inline-link" href="${escapeHtml(contactHref)}">お問い合わせフォーム</a></span>
-						<span data-i18n="en">Contact: <a class="legal-inline-link mono" href="${CONTACT_EMAIL_HREF}">${escapeHtml(LEGAL_OPERATOR.contactEmail)}</a> / <a class="legal-inline-link" href="${escapeHtml(contactHref)}">Contact Form</a></span>
+						<span data-i18n="ja">お問い合わせ: <a class="legal-inline-link mono" href="${CONTACT_EMAIL_HREF}">${escapeHtml(LEGAL_OPERATOR.contactEmail)}</a> / <a class="legal-inline-link" href="${contactHref}">お問い合わせフォーム</a></span>
+						<span data-i18n="en">Contact: <a class="legal-inline-link mono" href="${CONTACT_EMAIL_HREF}">${escapeHtml(LEGAL_OPERATOR.contactEmail)}</a> / <a class="legal-inline-link" href="${contactHref}">Contact Form</a></span>
 					</p>
 					<p>${renderBilingual(doc.footnote)}</p>
 				</footer>
@@ -238,14 +224,10 @@ export function renderLegalHubPage(
 	lang: SupportedLang = DEFAULT_LANG,
 	env: ResolvedWebEnv = resolveWebEnv(),
 ): string {
-	const homeHref = localizeInternalHref("/", lang);
-	const contactHref = localizeInternalHref(
-		LEGAL_OPERATOR.contactPagePath,
-		lang,
-	);
+	const contactHref = escapeHtml(LEGAL_OPERATOR.contactPagePath);
 	const indexItemsHtml = LEGAL_DOCUMENTS.map(
 		(doc, idx) => `
-		<a class="legal-index-item" href="${escapeHtml(localizeInternalHref(doc.path, lang))}">
+		<a class="legal-index-item" href="${escapeHtml(doc.path)}">
 			<span class="legal-section-num">${String(idx + 1).padStart(2, "0")}</span>
 			<div>
 				<strong>${renderBilingual(doc.title)}</strong>
@@ -260,7 +242,7 @@ export function renderLegalHubPage(
 			<div class="container legal-doc">
 				<header class="legal-header">
 					<nav class="breadcrumb" aria-label="Breadcrumb">
-						<a href="${escapeHtml(homeHref)}">home</a>
+						<a href="/">home</a>
 						<span aria-hidden="true">/</span>
 						<span>legal</span>
 					</nav>
@@ -269,7 +251,7 @@ export function renderLegalHubPage(
 						<span data-i18n="en">Legal &amp; Policies</span>
 					</h1>
 					<p class="legal-meta">${escapeHtml(LEGAL_OPERATOR.tradeName)} (${escapeHtml(LEGAL_OPERATOR.representative)}) · <span data-i18n="ja">最終更新</span><span data-i18n="en">Updated</span>: ${escapeHtml(LEGAL_LAST_UPDATED)}</p>
-					${renderLegalTabs(LEGAL_PATH, lang)}
+					${renderLegalTabs(LEGAL_PATH)}
 				</header>
 
 				<div class="legal-body">
@@ -292,8 +274,8 @@ export function renderLegalHubPage(
 
 				<footer class="legal-foot">
 					<p>
-						<span data-i18n="ja">お問い合わせ: <a class="legal-inline-link mono" href="${CONTACT_EMAIL_HREF}">${escapeHtml(LEGAL_OPERATOR.contactEmail)}</a> / <a class="legal-inline-link" href="${escapeHtml(contactHref)}">お問い合わせフォーム</a> / <a class="legal-inline-link mono" href="${SECURITY_TXT_PATH}">security.txt</a></span>
-						<span data-i18n="en">Contact: <a class="legal-inline-link mono" href="${CONTACT_EMAIL_HREF}">${escapeHtml(LEGAL_OPERATOR.contactEmail)}</a> / <a class="legal-inline-link" href="${escapeHtml(contactHref)}">Contact Form</a> / <a class="legal-inline-link mono" href="${SECURITY_TXT_PATH}">security.txt</a></span>
+						<span data-i18n="ja">お問い合わせ: <a class="legal-inline-link mono" href="${CONTACT_EMAIL_HREF}">${escapeHtml(LEGAL_OPERATOR.contactEmail)}</a> / <a class="legal-inline-link" href="${contactHref}">お問い合わせフォーム</a> / <a class="legal-inline-link mono" href="${SECURITY_TXT_PATH}">security.txt</a></span>
+						<span data-i18n="en">Contact: <a class="legal-inline-link mono" href="${CONTACT_EMAIL_HREF}">${escapeHtml(LEGAL_OPERATOR.contactEmail)}</a> / <a class="legal-inline-link" href="${contactHref}">Contact Form</a> / <a class="legal-inline-link mono" href="${SECURITY_TXT_PATH}">security.txt</a></span>
 					</p>
 				</footer>
 			</div>

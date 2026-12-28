@@ -6173,7 +6173,7 @@ html.is-zen .reader-layout.has-outline {
 	margin: 0;
 	font-size: 0.82rem;
 	line-height: 1.7;
-	color: var(--ink-muted);
+	color: var(--ink-secondary);
 }
 
 .legal-security-pre {
@@ -6186,7 +6186,7 @@ html.is-zen .reader-layout.has-outline {
 	font-family: var(--font-mono);
 	font-size: 0.78rem;
 	line-height: 1.65;
-	color: var(--ink);
+	color: #eae8e1;
 }
 
 .legal-inline-link {

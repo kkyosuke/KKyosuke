@@ -24,7 +24,9 @@ import {
 	getServiceAddendaFor,
 	LEGAL_DOCUMENTS,
 	LEGAL_OPERATOR,
+	PRIVACY_DOC,
 	SERVICE_ADDENDA,
+	TERMS_DOC,
 } from "../src/data/legal";
 import {
 	findProductBySlug,
@@ -112,7 +114,7 @@ import {
 	VIM_INDEX_VERSION,
 } from "../src/views/assets";
 import { extractDocumentTocItems } from "../src/views/doc-reader";
-import { renderServiceAddendaSection } from "../src/views/legal";
+import { renderLegalDocumentPage } from "../src/views/legal";
 import {
 	renderNotFoundPage,
 	renderServerErrorPage,
@@ -1544,12 +1546,20 @@ describe("Web unit: SEO, OGP SVG, discovery generators, and fuzzy 404 recovery",
 	test("KYOSUKE FACTORY legal SSoT and optional service-specific addenda rendering stay consistent", () => {
 		expect(PERSONAL_BRAND_NAME).toBe("KYOSUKE FACTORY");
 		expect(LEGAL_OPERATOR.tradeName).toBe(PERSONAL_BRAND_NAME);
+		expect(LEGAL_OPERATOR.representative).toBe(
+			`${PROFILE.name} (${PROFILE.handle})`,
+		);
+		expect(LEGAL_OPERATOR.accelhackName).toEqual(PROFILE.affiliation);
 		expect(LEGAL_OPERATOR.contactEmail).toBe(CONTACT_EMAIL);
 		expect(SERVICE_ADDENDA).toEqual([]);
 
 		// Empty addenda renders nothing so pages stay concise until needed
-		expect(renderServiceAddendaSection("terms")).toBe("");
-		expect(renderServiceAddendaSection("privacy")).toBe("");
+		expect(renderLegalDocumentPage(TERMS_DOC)).not.toContain(
+			'id="service-addenda"',
+		);
+		expect(renderLegalDocumentPage(PRIVACY_DOC)).not.toContain(
+			'id="service-addenda"',
+		);
 
 		const syntheticAddenda = [
 			{
@@ -1572,12 +1582,44 @@ describe("Web unit: SEO, OGP SVG, discovery generators, and fuzzy 404 recovery",
 				href: "https://example.kyosuke.dev/terms",
 			},
 			{
-				serviceId: "unsafe-app",
-				serviceName: { ja: "不正スキーム", en: "Unsafe Scheme" },
+				serviceId: "unsafe-js",
+				serviceName: { ja: "不正スキーム", en: "Unsafe JS" },
 				appliesTo: ["terms"] as const,
-				summary: { ja: "不正リンク検証", en: "Unsafe URL check" },
+				summary: { ja: "JS スキーム検証", en: "JS URL check" },
 				effectiveDate: "2026-12-28",
 				href: "javascript:alert(1)",
+			},
+			{
+				serviceId: "unsafe-proto-rel",
+				serviceName: { ja: "プロトコル相対", en: "Proto Relative" },
+				appliesTo: ["terms"] as const,
+				summary: { ja: "スラッシュ相対検証", en: "Slash relative check" },
+				effectiveDate: "2026-12-28",
+				href: "//evil.com",
+			},
+			{
+				serviceId: "unsafe-backslash",
+				serviceName: { ja: "バックスラッシュ相対", en: "Backslash Relative" },
+				appliesTo: ["terms"] as const,
+				summary: { ja: "バックスラッシュ検証", en: "Backslash check" },
+				effectiveDate: "2026-12-28",
+				href: "/\\evil.com",
+			},
+			{
+				serviceId: "unsafe-http",
+				serviceName: { ja: "非HTTPS", en: "Plain HTTP" },
+				appliesTo: ["terms"] as const,
+				summary: { ja: "HTTP 拒否検証", en: "HTTP rejection check" },
+				effectiveDate: "2026-12-28",
+				href: "http://example.com",
+			},
+			{
+				serviceId: "unsafe-empty-host",
+				serviceName: { ja: "ホスト欠落HTTPS", en: "Empty Host HTTPS" },
+				appliesTo: ["terms"] as const,
+				summary: { ja: "空ホスト検証", en: "Empty host check" },
+				effectiveDate: "2026-12-28",
+				href: "https://",
 			},
 			{
 				serviceId: "arcade",
@@ -1592,41 +1634,57 @@ describe("Web unit: SEO, OGP SVG, discovery generators, and fuzzy 404 recovery",
 		];
 		expect(
 			getServiceAddendaFor("terms", syntheticAddenda).map((a) => a.serviceId),
-		).toEqual(["taka", "external-app", "unsafe-app"]);
+		).toEqual([
+			"taka",
+			"external-app",
+			"unsafe-js",
+			"unsafe-proto-rel",
+			"unsafe-backslash",
+			"unsafe-http",
+			"unsafe-empty-host",
+		]);
 		expect(
 			getServiceAddendaFor("privacy", syntheticAddenda).map((a) => a.serviceId),
 		).toEqual(["arcade"]);
 
-		const populatedTermsHtml = renderServiceAddendaSection(
-			"terms",
-			syntheticAddenda,
+		const populatedTermsHtml = renderLegalDocumentPage(
+			TERMS_DOC,
 			"en",
+			undefined,
+			syntheticAddenda,
 		);
 		expect(populatedTermsHtml).toContain('id="service-addenda"');
 		expect(populatedTermsHtml).toContain('data-addendum-service="taka"');
-		expect(populatedTermsHtml).toContain(
-			'href="/about?service=taka&amp;lang=en#contact"',
-		);
+		expect(populatedTermsHtml).toContain('href="/about?service=taka#contact"');
 		expect(populatedTermsHtml).toContain(
 			'href="https://example.kyosuke.dev/terms" target="_blank" rel="noopener noreferrer"',
 		);
 		expect(populatedTermsHtml).toContain("Details ↗");
-		expect(populatedTermsHtml).not.toContain("javascript:alert(1)");
+		expect(populatedTermsHtml).not.toContain('href="javascript:alert(1)"');
+		expect(populatedTermsHtml).not.toContain('href="//evil.com"');
+		expect(populatedTermsHtml).not.toContain('href="/\\evil.com"');
+		expect(populatedTermsHtml).not.toContain('href="http://example.com"');
+		expect(populatedTermsHtml).not.toContain('href="https://"');
 		expect(populatedTermsHtml).not.toContain("<script>x</script>");
 		expect(populatedTermsHtml).toContain("&lt;script&gt;x&lt;/script&gt;");
 
-		const populatedPrivacyHtml = renderServiceAddendaSection(
-			"privacy",
+		const populatedPrivacyHtml = renderLegalDocumentPage(
+			PRIVACY_DOC,
+			"ja",
+			undefined,
 			syntheticAddenda,
 		);
+		expect(populatedPrivacyHtml).toContain('id="service-addenda"');
 		expect(populatedPrivacyHtml).toContain('data-addendum-service="arcade"');
 		expect(populatedPrivacyHtml).not.toContain("詳細 →");
 
 		// Live Grep stays focused on products, guidelines, and setup docs without legal clause noise
 		const grepEntries = buildVimGrepEntries();
-		expect(grepEntries.some((entry) => entry.href.startsWith("/terms#"))).toBe(
-			false,
-		);
+		expect(
+			grepEntries.some((entry) =>
+				/^\/(?:legal|terms|privacy|security)(?:$|#|\/|\?)/.test(entry.href),
+			),
+		).toBe(false);
 	});
 
 	test("NOT_FOUND_JS is content-hashed valid JS and playful 404/500 views escape unsafe input", () => {

@@ -9,6 +9,7 @@ import {
 	SECURITY_PATH,
 	TERMS_PATH,
 } from "../config/constants";
+import { PROFILE } from "./profile";
 
 type LegalDocumentId = "terms" | "privacy" | "security";
 
@@ -51,13 +52,10 @@ export const LEGAL_LAST_UPDATED = "2026-12-28";
 
 export const LEGAL_OPERATOR = {
 	tradeName: PERSONAL_BRAND_NAME,
-	representative: "kyosuke (@kkyosuke)",
+	representative: `${PROFILE.name} (${PROFILE.handle})`,
 	contactEmail: CONTACT_EMAIL,
 	contactPagePath: CONTACT_PAGE_PATH,
-	accelhackName: {
-		ja: "株式会社AccelHack",
-		en: "AccelHack Inc.",
-	} satisfies LocalizedText,
+	accelhackName: PROFILE.affiliation,
 	accelhackUrl: ACCELHACK_URL,
 } as const;
 

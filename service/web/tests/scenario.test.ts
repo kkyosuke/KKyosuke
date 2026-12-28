@@ -2273,9 +2273,23 @@ describe("Web scenario: KYOSUKE FACTORY trade name, slim legal/terms/privacy/sec
 			expect(enHtml).toContain(
 				`<link rel="canonical" href="https://kyosuke.dev${route.path}?lang=en" />`,
 			);
-			expect(enHtml).toContain('href="/about?lang=en#contact"');
-			expect(enHtml).toContain('href="/terms?lang=en"');
+			expect(enHtml).toContain('href="/about#contact"');
+			expect(enHtml).toContain('href="/terms"');
+			expect(enHtml).not.toContain('href="/terms?lang=en"');
+			expect(enHtml).not.toContain('href="/about?lang=en#contact"');
 		}
+
+		// Light Mode contrast regression guard for dark terminal surface (.legal-security-pre) & footnote
+		const securityPreRule = STYLES_CSS.match(
+			/\.legal-security-pre\s*\{[^}]*\}/,
+		)?.[0];
+		expect(securityPreRule).toBeDefined();
+		expect(securityPreRule).toContain("background: var(--term-bg);");
+		expect(securityPreRule).toContain("color: #eae8e1;");
+		expect(securityPreRule).not.toContain("color: var(--ink);");
+		const legalFootRule = STYLES_CSS.match(/\.legal-foot p\s*\{[^}]*\}/)?.[0];
+		expect(legalFootRule).toBeDefined();
+		expect(legalFootRule).toContain("color: var(--ink-secondary);");
 
 		// Terms & Privacy stay concise: omit empty addenda section and keep accurate liability wording
 		for (const path of ["/terms", "/privacy"]) {
