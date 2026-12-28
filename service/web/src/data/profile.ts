@@ -10,6 +10,7 @@ import {
 	ACCELHACK_URL,
 	CONTACT_EMAIL,
 	CONTACT_EMAIL_HREF,
+	PERSONAL_BRAND_NAME,
 } from "../config/constants";
 
 export interface ValueProposition {
@@ -82,6 +83,7 @@ const ACCELHACK_PERIOD = "2023 - PRESENT";
  */
 export const PROFILE = {
 	name: "kyosuke",
+	tradeName: PERSONAL_BRAND_NAME,
 	handle: "@kkyosuke",
 	domain: DEFAULT_SITE_DOMAIN,
 	mcpDomain: DEFAULT_MCP_DOMAIN,
@@ -244,12 +246,12 @@ export const PROFILE = {
 			period: "ONGOING",
 			current: false,
 			organization: {
-				ja: "個人プロジェクト · 伴走支援",
-				en: "Personal Creations & Independent Advisory",
+				ja: `${PERSONAL_BRAND_NAME}（個人プロジェクト・伴走支援）`,
+				en: `${PERSONAL_BRAND_NAME} (Personal Creations & Advisory)`,
 			},
 			subtitle: {
-				ja: "kyosuke.dev",
-				en: "kyosuke.dev",
+				ja: `個人屋号 · ${DEFAULT_SITE_DOMAIN}`,
+				en: `Independent Trade Name · ${DEFAULT_SITE_DOMAIN}`,
 			},
 			summary: {
 				ja: "日々の作業にある小さなストレスを解消する道具づくりから、純粋に楽しむためのインディーゲーム制作、そして企業・個人の「やりたい」を形にする伴走支援（開発・IT 顧問・実践 AI 勉強会）まで取り組んでいます。",

@@ -6,14 +6,20 @@ import {
 	ASSET_REVALIDATE_CACHE_CONTROL,
 	BOOT_JS_PATH,
 	CONTACT_API_PATH,
+	CONTACT_EMAIL,
 	CONTACT_FORM_JS_PATH,
 	DISCOVERY_CACHE_CONTROL,
 	FAVICON_CACHE_CONTROL,
 	HERO_SPOTLIGHT_JS_PATH,
+	LEGAL_PATH,
 	NO_STORE_CACHE_CONTROL,
 	NOT_FOUND_JS_PATH,
 	OG_IMAGE_CACHE_CONTROL,
 	OG_IMAGE_PATH,
+	PRIVACY_PATH,
+	SECURITY_PATH,
+	SECURITY_TXT_PATH,
+	TERMS_PATH,
 	VIM_APP_JS_PATH,
 	VIM_INDEX_JSON_PATH,
 } from "../config/constants";
@@ -24,9 +30,10 @@ import {
 	type WebAppBindings,
 } from "../config/env";
 import { findGuidelineDoc, findSetupDoc } from "../data/docs";
+import { PRIVACY_DOC, SECURITY_DOC, TERMS_DOC } from "../data/legal";
 import { findProductBySlug, LEGACY_PRODUCT_SLUGS } from "../data/products";
 import { PROFILE } from "../data/profile";
-import { renderRobotsTxt } from "../lib/discovery";
+import { renderRobotsTxt, renderSecurityTxt } from "../lib/discovery";
 import {
 	buildContentSecurityPolicy,
 	resolveHtmlCacheControl,
@@ -60,6 +67,7 @@ import {
 	renderSetupReaderPage,
 } from "../views/doc-reader";
 import { renderHomePage } from "../views/home";
+import { renderLegalDocumentPage, renderLegalHubPage } from "../views/legal";
 import { renderNotFoundPage, renderServerErrorPage } from "../views/not-found";
 import { renderProductDetailPage, renderProductsPage } from "../views/products";
 import { buildSiteLlmsTxt, buildSiteSitemapXml } from "../views/seo-schemas";
@@ -266,6 +274,38 @@ webApp.get("/contact", (context) => {
 	return context.redirect(`/work${query}#contact`, PERMANENT_REDIRECT_STATUS);
 });
 
+webApp.get(LEGAL_PATH, (context) => {
+	const lang = resolveLang(context.req.query("lang"));
+	return respondHtmlPage(
+		context,
+		renderLegalHubPage(lang, resolveWebEnv(context.env)),
+	);
+});
+
+webApp.get(TERMS_PATH, (context) => {
+	const lang = resolveLang(context.req.query("lang"));
+	return respondHtmlPage(
+		context,
+		renderLegalDocumentPage(TERMS_DOC, lang, resolveWebEnv(context.env)),
+	);
+});
+
+webApp.get(PRIVACY_PATH, (context) => {
+	const lang = resolveLang(context.req.query("lang"));
+	return respondHtmlPage(
+		context,
+		renderLegalDocumentPage(PRIVACY_DOC, lang, resolveWebEnv(context.env)),
+	);
+});
+
+webApp.get(SECURITY_PATH, (context) => {
+	const lang = resolveLang(context.req.query("lang"));
+	return respondHtmlPage(
+		context,
+		renderLegalDocumentPage(SECURITY_DOC, lang, resolveWebEnv(context.env)),
+	);
+});
+
 webApp.post(CONTACT_API_PATH, handleContactSubmit);
 
 webApp.get("/robots.txt", (context) => {
@@ -274,6 +314,17 @@ webApp.get("/robots.txt", (context) => {
 	context.header("Cache-Control", DISCOVERY_CACHE_CONTROL);
 	return context.body(renderRobotsTxt(env.SITE_URL));
 });
+
+webApp.get(SECURITY_TXT_PATH, (context) => {
+	const env = resolveWebEnv(context.env);
+	context.header("Content-Type", "text/plain; charset=utf-8");
+	context.header("Cache-Control", DISCOVERY_CACHE_CONTROL);
+	return context.body(renderSecurityTxt(env.SITE_URL, CONTACT_EMAIL));
+});
+
+webApp.get("/security.txt", (context) =>
+	context.redirect(SECURITY_TXT_PATH, PERMANENT_REDIRECT_STATUS),
+);
 
 webApp.get("/sitemap.xml", (context) => {
 	const env = resolveWebEnv(context.env);

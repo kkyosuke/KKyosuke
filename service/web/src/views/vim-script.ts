@@ -12,7 +12,14 @@
  *       Reading Progress, Aerial Outline scroll spy, scroll-triggered command typing, :zen, :blame
  */
 
-import { CONTACT_EMAIL } from "../config/constants";
+import {
+	CONTACT_EMAIL,
+	LEGAL_PATH,
+	PERSONAL_BRAND_NAME,
+	PRIVACY_PATH,
+	SECURITY_PATH,
+	TERMS_PATH,
+} from "../config/constants";
 import { renderPlayfulClientJs } from "./playful-script";
 
 function renderCoreHelpersJs(): string {
@@ -1004,6 +1011,10 @@ function renderPaletteJs(): string {
 					{ name: "work", desc: { ja: "お仕事のご相談・メニュー", en: "Work with me & advisory" }, run: function () { window.location.href = "/work"; } },
 					{ name: "docs", desc: { ja: "開発規約・ドキュメント", en: "Engineering handbook & docs" }, run: function () { window.location.href = "/docs"; } },
 					{ name: "playbook", desc: { ja: "開発プレイブック・標準ディレクトリ構成", en: "Development playbook & blueprints" }, run: function () { window.location.href = "/docs#playbook"; } },
+					{ name: "legal", desc: { ja: ${JSON.stringify(`利用規約・ポリシー一覧 (${PERSONAL_BRAND_NAME})`)}, en: "Legal, policies & security hub" }, run: function () { window.location.href = ${JSON.stringify(LEGAL_PATH)}; } },
+					{ name: "terms", desc: { ja: "各種サービス利用規約", en: "Terms of Service" }, run: function () { window.location.href = ${JSON.stringify(TERMS_PATH)}; } },
+					{ name: "privacy", desc: { ja: "プライバシーポリシー", en: "Privacy Policy" }, run: function () { window.location.href = ${JSON.stringify(PRIVACY_PATH)}; } },
+					{ name: "security", desc: { ja: "セキュリティ・脆弱性報告ポリシー", en: "Security disclosure policy" }, run: function () { window.location.href = ${JSON.stringify(SECURITY_PATH)}; } },
 					{ name: "find", desc: { ja: "Telescope ファイル検索を開く (⌘K)", en: "Open Telescope fuzzy finder (⌘K)" }, keepOpen: true, run: function () { setPaletteMode("find", ""); } },
 					{ name: "grep", desc: { ja: "Telescope 全文 Live Grep を開く", en: "Open Telescope Live Grep" }, keepOpen: true, run: function () { setPaletteMode("grep", ""); } },
 					{ name: "zen", desc: { ja: "Zen 集中モードを切替", en: "Toggle Zen reading mode" }, run: function () { toggleZenMode(); } },

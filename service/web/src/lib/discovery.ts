@@ -1,4 +1,14 @@
 import { joinUrlPath } from "../../../shared/url";
+import {
+	CONTACT_PAGE_PATH,
+	LEGAL_PATH,
+	PERSONAL_BRAND_NAME,
+	PRIVACY_PATH,
+	SECURITY_PATH,
+	SECURITY_TXT_EXPIRES,
+	SECURITY_TXT_PATH,
+	TERMS_PATH,
+} from "../config/constants";
 import { escapeHtml } from "./html";
 
 export interface SitemapAlternatePaths {
@@ -19,6 +29,7 @@ export interface LlmsTxtInput {
 	mcpUrl: string;
 	domain: string;
 	name: string;
+	tradeName?: string;
 	handle: string;
 	roleEn: string;
 	headlineEn: string;
@@ -57,6 +68,23 @@ export function renderRobotsTxt(siteUrl: string): string {
 		"",
 		`Sitemap: ${sitemapUrl}`,
 		`# AI Agent index: ${llmsUrl}`,
+		"",
+	].join("\n");
+}
+
+export function renderSecurityTxt(
+	siteUrl: string,
+	contactEmail: string,
+	expires: string = SECURITY_TXT_EXPIRES,
+): string {
+	return [
+		`# ${PERSONAL_BRAND_NAME} Security Policy (RFC 9116)`,
+		`Contact: mailto:${contactEmail}`,
+		`Contact: ${joinUrlPath(siteUrl, CONTACT_PAGE_PATH)}`,
+		`Expires: ${expires}`,
+		"Preferred-Languages: ja, en",
+		`Canonical: ${joinUrlPath(siteUrl, SECURITY_TXT_PATH)}`,
+		`Policy: ${joinUrlPath(siteUrl, SECURITY_PATH)}`,
 		"",
 	].join("\n");
 }
@@ -107,6 +135,9 @@ export function renderSitemapXml(
 export function renderLlmsTxt(input: LlmsTxtInput): string {
 	const url = (path: string) => joinUrlPath(input.siteUrl, path);
 	const installCmd = `curl -fsSL ${joinUrlPath(input.mcpUrl, "/install.sh")} | sh`;
+	const operatorLine = input.tradeName
+		? `- Operator / Trade Name: ${input.tradeName}`
+		: undefined;
 
 	const productLines = input.products.map(
 		(product) =>
@@ -136,6 +167,7 @@ export function renderLlmsTxt(input: LlmsTxtInput): string {
 		`- [Products & OSS](${url("/products")}): In-house AccelHack services and personal Rust CLI tools / indie games.`,
 		`- [Work With Me](${url("/work")}): Delivery partnership, strategic IT advisory, and Claude Code / AI workshops.`,
 		`- [Engineering Handbook & Playbook](${url("/docs")}): Jiku-structured engineering standards synced with Remote Dev MCP.`,
+		`- [Legal & Policies](${url(LEGAL_PATH)}): Shared terms, privacy policy, and security disclosure for personal services.`,
 		"",
 		"## Offerings",
 		"",
@@ -152,6 +184,14 @@ export function renderLlmsTxt(input: LlmsTxtInput): string {
 		"## Setup Guides",
 		"",
 		...setupLines,
+		"",
+		"## Legal & Policies",
+		"",
+		...(operatorLine ? [operatorLine] : []),
+		`- [Legal Hub](${url(LEGAL_PATH)}): Overview of operator scope and policy links.`,
+		`- [Terms of Service](${url(TERMS_PATH)}): Shared terms across personal services.`,
+		`- [Privacy Policy](${url(PRIVACY_PATH)}): Data handling and access/deletion inquiry channel.`,
+		`- [Security Policy](${url(SECURITY_PATH)}): Coordinated vulnerability disclosure guidelines (RFC 9116: ${url(SECURITY_TXT_PATH)}).`,
 		"",
 		"## Engineering Remote MCP Server",
 		"",

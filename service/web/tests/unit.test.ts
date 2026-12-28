@@ -3,6 +3,8 @@ import {
 	CONTACT_EMAIL_HREF,
 	DEFAULT_MCP_URL,
 	DEFAULT_SITE_URL,
+	PERSONAL_BRAND_NAME,
+	SECURITY_TXT_EXPIRES,
 } from "../src/config/constants";
 import {
 	type ContactEmailPayload,
@@ -18,6 +20,12 @@ import {
 	loadSetupHtml,
 	SETUP_CATALOG,
 } from "../src/data/docs";
+import {
+	getServiceAddendaFor,
+	LEGAL_DOCUMENTS,
+	LEGAL_OPERATOR,
+	SERVICE_ADDENDA,
+} from "../src/data/legal";
 import {
 	findProductBySlug,
 	getProductsByGroup,
@@ -40,6 +48,7 @@ import {
 import {
 	renderLlmsTxt,
 	renderRobotsTxt,
+	renderSecurityTxt,
 	renderSitemapXml,
 } from "../src/lib/discovery";
 import {
@@ -103,6 +112,7 @@ import {
 	VIM_INDEX_VERSION,
 } from "../src/views/assets";
 import { extractDocumentTocItems } from "../src/views/doc-reader";
+import { renderServiceAddendaSection } from "../src/views/legal";
 import {
 	renderNotFoundPage,
 	renderServerErrorPage,
@@ -369,8 +379,18 @@ describe("Web unit: env, assets, and data lookups", () => {
 	test("buildVimPaletteEntries and buildVimIndexJson expose lazy palette/grep corpus without inline JSON bloat", () => {
 		const entries = buildVimPaletteEntries();
 		expect(entries.length).toBe(
-			5 + PRODUCTS.length + GUIDELINE_CATALOG.length + SETUP_CATALOG.length + 2,
+			5 +
+				1 +
+				LEGAL_DOCUMENTS.length +
+				PRODUCTS.length +
+				GUIDELINE_CATALOG.length +
+				SETUP_CATALOG.length +
+				2,
 		);
+		expect(entries.some((entry) => entry.id === "page-legal")).toBe(true);
+		expect(entries.some((entry) => entry.id === "legal-terms")).toBe(true);
+		expect(entries.some((entry) => entry.id === "legal-privacy")).toBe(true);
+		expect(entries.some((entry) => entry.id === "legal-security")).toBe(true);
 		const workflowEntry = entries.find((entry) => entry.id === "doc-workflow");
 		expect(workflowEntry?.badge).toEqual({
 			ja: "プレイブック",
@@ -1459,10 +1479,169 @@ describe("Web unit: SEO, OGP SVG, discovery generators, and fuzzy 404 recovery",
 		expect(llms).toContain("[usagi](https://kyosuke.dev/products/usagi)");
 		expect(llms).toContain("[Workflow](https://kyosuke.dev/docs/en/workflow)");
 		expect(llms).toContain("[Neovim](https://kyosuke.dev/docs/setup/neovim)");
+		expect(llms).toContain("## Legal & Policies");
+		expect(llms).toContain("https://kyosuke.dev/terms");
+		expect(llms).toContain("https://kyosuke.dev/privacy");
+		expect(llms).toContain("https://kyosuke.dev/.well-known/security.txt");
+		expect(llms).not.toContain("Operator / Trade Name:");
 		expect(llms).toContain("https://mcp.kyosuke.dev/mcp");
 		expect(llms).toContain(
 			"curl -fsSL https://mcp.kyosuke.dev/install.sh | sh",
 		);
+
+		const llmsWithBrand = renderLlmsTxt({
+			siteUrl: "https://kyosuke.dev",
+			mcpUrl: "https://mcp.kyosuke.dev",
+			domain: "kyosuke.dev",
+			name: "kyosuke",
+			tradeName: PERSONAL_BRAND_NAME,
+			handle: "@kkyosuke",
+			roleEn: "Delivery Partner",
+			headlineEn: "Freeing people.",
+			leadEn: "Systems and AI.",
+			contactEmail: "contact@kyosuke.dev",
+			offerings: [],
+			products: [],
+			guidelines: [],
+			setupGuides: [],
+		});
+		expect(llmsWithBrand).toContain(
+			`- Operator / Trade Name: ${PERSONAL_BRAND_NAME}`,
+		);
+
+		const defaultSecurityTxt = renderSecurityTxt(
+			"https://kyosuke.dev",
+			"contact@kyosuke.dev",
+		);
+		expect(defaultSecurityTxt).toContain(
+			"# KYOSUKE FACTORY Security Policy (RFC 9116)",
+		);
+		expect(defaultSecurityTxt).toContain("Contact: mailto:contact@kyosuke.dev");
+		expect(defaultSecurityTxt).toContain(
+			"Contact: https://kyosuke.dev/about#contact",
+		);
+		expect(defaultSecurityTxt).toContain(`Expires: ${SECURITY_TXT_EXPIRES}`);
+		expect(defaultSecurityTxt).toContain("Preferred-Languages: ja, en");
+		expect(defaultSecurityTxt).toContain(
+			"Canonical: https://kyosuke.dev/.well-known/security.txt",
+		);
+		expect(defaultSecurityTxt).toContain(
+			"Policy: https://kyosuke.dev/security",
+		);
+
+		const customSecurityTxt = renderSecurityTxt(
+			"https://preview.kyosuke.dev/",
+			"sec@example.test",
+			"2028-01-01T00:00:00.000Z",
+		);
+		expect(customSecurityTxt).toContain("Contact: mailto:sec@example.test");
+		expect(customSecurityTxt).toContain(
+			"Canonical: https://preview.kyosuke.dev/.well-known/security.txt",
+		);
+		expect(customSecurityTxt).toContain("Expires: 2028-01-01T00:00:00.000Z");
+	});
+
+	test("KYOSUKE FACTORY legal SSoT, service-specific addenda filtering, and grep entries stay consistent", () => {
+		expect(PERSONAL_BRAND_NAME).toBe("KYOSUKE FACTORY");
+		expect(PROFILE.tradeName).toBe(PERSONAL_BRAND_NAME);
+		expect(LEGAL_OPERATOR.tradeName).toBe(PERSONAL_BRAND_NAME);
+		expect(LEGAL_OPERATOR.contactEmail).toBe(CONTACT_EMAIL);
+		expect(SERVICE_ADDENDA).toEqual([]);
+
+		const emptyTermsHtml = renderServiceAddendaSection("terms");
+		expect(emptyTermsHtml).toContain('id="service-addenda"');
+		expect(emptyTermsHtml).toContain("サービス別特約");
+		expect(emptyTermsHtml).toContain("個別規定が優先");
+
+		const syntheticAddenda = [
+			{
+				serviceId: "taka",
+				serviceName: { ja: "TAKA（鷹）", en: "TAKA" },
+				appliesTo: ["terms"] as const,
+				summary: {
+					ja: "TAKA の補足規約 <script>x</script>",
+					en: "Supplemental terms for TAKA",
+				},
+				effectiveDate: "2026-12-28",
+				href: "/about?service=taka#contact",
+			},
+			{
+				serviceId: "external-app",
+				serviceName: { ja: "外部アプリ", en: "External App" },
+				appliesTo: ["terms"] as const,
+				summary: { ja: "外部特約リンク", en: "External addendum link" },
+				effectiveDate: "2026-12-28",
+				href: "https://example.kyosuke.dev/terms",
+			},
+			{
+				serviceId: "unsafe-app",
+				serviceName: { ja: "不正スキーム", en: "Unsafe Scheme" },
+				appliesTo: ["terms"] as const,
+				summary: { ja: "不正リンク検証", en: "Unsafe URL check" },
+				effectiveDate: "2026-12-28",
+				href: "javascript:alert(1)",
+			},
+			{
+				serviceId: "arcade",
+				serviceName: { ja: "gutara arcade", en: "gutara arcade" },
+				appliesTo: ["privacy"] as const,
+				summary: {
+					ja: "ローカルスコア保存に関する補足",
+					en: "Local score storage note",
+				},
+				effectiveDate: "2026-12-28",
+			},
+		];
+		expect(
+			getServiceAddendaFor("terms", syntheticAddenda).map((a) => a.serviceId),
+		).toEqual(["taka", "external-app", "unsafe-app"]);
+		expect(
+			getServiceAddendaFor("privacy", syntheticAddenda).map((a) => a.serviceId),
+		).toEqual(["arcade"]);
+
+		const populatedTermsHtml = renderServiceAddendaSection(
+			"terms",
+			syntheticAddenda,
+			"en",
+		);
+		expect(populatedTermsHtml).toContain('data-addendum-service="taka"');
+		expect(populatedTermsHtml).toContain(
+			'href="/about?service=taka&amp;lang=en#contact"',
+		);
+		expect(populatedTermsHtml).toContain(
+			'href="https://example.kyosuke.dev/terms" target="_blank" rel="noopener noreferrer"',
+		);
+		expect(populatedTermsHtml).toContain("Read details ↗");
+		expect(populatedTermsHtml).not.toContain("javascript:alert(1)");
+		expect(populatedTermsHtml).not.toContain("<script>x</script>");
+		expect(populatedTermsHtml).toContain("&lt;script&gt;x&lt;/script&gt;");
+
+		const populatedPrivacyHtml = renderServiceAddendaSection(
+			"privacy",
+			syntheticAddenda,
+		);
+		expect(populatedPrivacyHtml).toContain('data-addendum-service="arcade"');
+		expect(populatedPrivacyHtml).not.toContain("詳細を見る →");
+
+		const grepEntries = buildVimGrepEntries();
+		expect(
+			grepEntries.some(
+				(entry) => entry.lang === "ja" && entry.href === "/terms#scope",
+			),
+		).toBe(true);
+		expect(
+			grepEntries.some(
+				(entry) =>
+					entry.lang === "en" && entry.href === "/privacy?lang=en#scope",
+			),
+		).toBe(true);
+		expect(
+			grepEntries.some(
+				(entry) =>
+					entry.badge === "Security" &&
+					entry.href === "/security#how-to-report",
+			),
+		).toBe(true);
 	});
 
 	test("NOT_FOUND_JS is content-hashed valid JS and playful 404/500 views escape unsafe input", () => {

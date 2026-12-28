@@ -41,6 +41,10 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 				...PRODUCTS.map((product) => `/products/${product.slug}`),
 				"/work",
 				"/docs",
+				"/legal",
+				"/terms",
+				"/privacy",
+				"/security",
 				...GUIDELINE_CATALOG.flatMap((guideline) => [
 					`/docs/ja/${guideline.topic}`,
 					`/docs/en/${guideline.topic}`,
@@ -93,6 +97,7 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 				"/contact?lang=en",
 				"/playbook",
 				"/playbook?lang=en",
+				"/security.txt",
 				"/ja/",
 				"/en/index.html",
 				"/ja/playbook/workflow.html",
@@ -188,13 +193,25 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 				expect(actualDigest).toBe(skill.digest);
 			}
 
-			// Verify discovery endpoints (/robots.txt, /sitemap.xml, /llms.txt) and dynamic /og.svg over live HTTP
+			// Verify discovery endpoints (/robots.txt, /.well-known/security.txt, /sitemap.xml, /llms.txt) and dynamic /og.svg over live HTTP
 			const robotsRes = await fetch(`${baseUrl}/robots.txt`);
 			expect(robotsRes.status).toBe(200);
 			expect(robotsRes.headers.get("content-type")).toContain("text/plain");
 			const robotsTxt = await robotsRes.text();
 			expect(robotsTxt).toContain(`Sitemap: ${baseUrl}/sitemap.xml`);
 			expect(robotsTxt).toContain(`${baseUrl}/llms.txt`);
+
+			const securityTxtRes = await fetch(`${baseUrl}/.well-known/security.txt`);
+			expect(securityTxtRes.status).toBe(200);
+			expect(securityTxtRes.headers.get("content-type")).toContain(
+				"text/plain",
+			);
+			const securityTxt = await securityTxtRes.text();
+			expect(securityTxt).toContain("Contact: mailto:contact@kyosuke.dev");
+			expect(securityTxt).toContain(
+				`Canonical: ${baseUrl}/.well-known/security.txt`,
+			);
+			expect(securityTxt).toContain(`Policy: ${baseUrl}/security`);
 
 			const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
 			expect(sitemapRes.status).toBe(200);
@@ -206,12 +223,17 @@ describe("Web E2E: live HTTP server crawl & zero broken internal links", () => {
 			expect(sitemapXml).toContain(`${baseUrl}/products/usagi`);
 			expect(sitemapXml).toContain(`${baseUrl}/docs/ja/workflow`);
 			expect(sitemapXml).toContain(`${baseUrl}/docs/en/workflow`);
+			expect(sitemapXml).toContain(`${baseUrl}/legal`);
+			expect(sitemapXml).toContain(`${baseUrl}/terms`);
+			expect(sitemapXml).toContain(`${baseUrl}/privacy`);
+			expect(sitemapXml).toContain(`${baseUrl}/security`);
 
 			const llmsRes = await fetch(`${baseUrl}/llms.txt`);
 			expect(llmsRes.status).toBe(200);
 			expect(llmsRes.headers.get("content-type")).toContain("text/markdown");
 			const llmsTxt = await llmsRes.text();
 			expect(llmsTxt).toContain("# kyosuke.dev");
+			expect(llmsTxt).toContain("KYOSUKE FACTORY");
 			expect(llmsTxt).toContain("mcp.kyosuke.dev");
 
 			const ogRes = await fetch(

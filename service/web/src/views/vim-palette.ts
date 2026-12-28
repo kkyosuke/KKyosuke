@@ -1,10 +1,12 @@
 import type { LocalizedText, SupportedLang } from "../../../shared/lang";
+import { LEGAL_PATH } from "../config/constants";
 import {
 	GUIDELINE_CATALOG,
 	loadGuidelineHtml,
 	loadSetupHtml,
 	SETUP_CATALOG,
 } from "../data/docs";
+import { LEGAL_DOCUMENTS, LEGAL_OPERATOR } from "../data/legal";
 import { PRODUCTS } from "../data/products";
 import { PROFILE } from "../data/profile";
 import { extractJikuSections } from "../lib/doc-index";
@@ -95,6 +97,38 @@ const CORE_PAGE_ENTRIES: readonly VimPaletteEntry[] = [
 	},
 ];
 
+const LEGAL_PAGE_ENTRIES: readonly VimPaletteEntry[] = [
+	{
+		id: "page-legal",
+		path: { ja: "legal/index.md", en: "legal/index.md" },
+		badge: { ja: "法務", en: "Legal" },
+		title: {
+			ja: "利用規約・ポリシー一覧 (Legal)",
+			en: "Legal, Policies & Security Hub",
+		},
+		summary: {
+			ja: `${LEGAL_OPERATOR.tradeName} が提供する各種サービスの利用規約・プライバシーポリシー・セキュリティ報告窓口。`,
+			en: `Shared Terms of Service, Privacy Policy, and Security Disclosure for ${LEGAL_OPERATOR.tradeName}.`,
+		},
+		meta: `:legal · ${LEGAL_OPERATOR.tradeName}`,
+		href: LEGAL_PATH,
+		command: "legal",
+	},
+	...LEGAL_DOCUMENTS.map((doc) => ({
+		id: `legal-${doc.id}`,
+		path: { ja: doc.bufferName, en: doc.bufferName },
+		badge:
+			doc.id === "security"
+				? { ja: "セキュリティ", en: "Security" }
+				: { ja: "法務", en: "Legal" },
+		title: doc.title,
+		summary: doc.summary,
+		meta: `:${doc.id} · ${LEGAL_OPERATOR.tradeName}`,
+		href: doc.path,
+		command: doc.id,
+	})),
+];
+
 const EXTERNAL_ENTRIES: readonly VimPaletteEntry[] = [
 	{
 		id: "ext-mcp",
@@ -170,6 +204,7 @@ export function buildVimPaletteEntries(): readonly VimPaletteEntry[] {
 
 	return [
 		...CORE_PAGE_ENTRIES,
+		...LEGAL_PAGE_ENTRIES,
 		...productEntries,
 		...guidelineEntries,
 		...setupEntries,
@@ -178,7 +213,8 @@ export function buildVimPaletteEntries(): readonly VimPaletteEntry[] {
 }
 
 /**
- * Build a compact section-level Live Grep corpus directly from Jiku HTML SSoT and product data.
+ * Build a compact section-level Live Grep corpus directly from Jiku HTML SSoT,
+ * product catalog, and legal/security policies.
  */
 export function buildVimGrepEntries(): readonly VimGrepEntry[] {
 	const corpus: VimGrepEntry[] = [];
@@ -202,6 +238,26 @@ export function buildVimGrepEntries(): readonly VimGrepEntry[] {
 			snippet: `${product.tagline.en} ${product.stack.join(" · ")}`,
 			href: `/products/${product.slug}?lang=en`,
 		});
+	}
+
+	for (const doc of LEGAL_DOCUMENTS) {
+		for (const lang of ["ja", "en"] as const) {
+			const langQuery = lang === "en" ? "?lang=en" : "";
+			for (const section of doc.sections) {
+				corpus.push({
+					lang,
+					path: doc.bufferName,
+					section: section.num,
+					badge: doc.modeLabel === "SECURITY" ? "Security" : "Legal",
+					title: `${doc.title[lang]} › ${section.title[lang]}`,
+					snippet: (section.paragraphs[0]?.[lang] ?? doc.summary[lang]).slice(
+						0,
+						120,
+					),
+					href: `${doc.path}${langQuery}#${section.id}`,
+				});
+			}
+		}
 	}
 
 	for (const doc of GUIDELINE_CATALOG) {

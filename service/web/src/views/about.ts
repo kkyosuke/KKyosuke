@@ -40,7 +40,7 @@ function renderIdentityCard(): string {
 			<div class="identity-card-head">
 				<div>
 					<div class="identity-card-name">${escapeHtml(PROFILE.name)}</div>
-					<div class="identity-card-handle">${escapeHtml(PROFILE.handle)} · ${renderBilingual(PROFILE.location)}</div>
+					<div class="identity-card-handle">${escapeHtml(PROFILE.handle)} · ${escapeHtml(PROFILE.tradeName)} · ${renderBilingual(PROFILE.location)}</div>
 				</div>
 				<a class="identity-card-org" href="${escapeHtml(PROFILE.links.accelhack)}"${EXTERNAL_LINK_ATTRS}>${renderBilingual(PROFILE.affiliation)}</a>
 			</div>

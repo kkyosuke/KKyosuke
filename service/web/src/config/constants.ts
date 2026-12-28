@@ -25,9 +25,17 @@ export const CONTACT_FORM_JS_PATH = "/contact-form.js";
 export const NOT_FOUND_JS_PATH = "/not-found.js";
 export const OG_IMAGE_PATH = "/og.svg";
 
+export const PERSONAL_BRAND_NAME = "KYOSUKE FACTORY";
 export const ACCELHACK_URL = "https://www.accelhack.com";
 export const CONTACT_EMAIL = `contact@${DEFAULT_SITE_DOMAIN}`;
 export const CONTACT_EMAIL_HREF = `mailto:${CONTACT_EMAIL}`;
+export const CONTACT_PAGE_PATH = "/about#contact";
+export const LEGAL_PATH = "/legal";
+export const TERMS_PATH = "/terms";
+export const PRIVACY_PATH = "/privacy";
+export const SECURITY_PATH = "/security";
+export const SECURITY_TXT_PATH = "/.well-known/security.txt";
+export const SECURITY_TXT_EXPIRES = "2027-12-27T23:59:59Z";
 export const CONTACT_API_PATH = "/api/contact";
 export const CONTACT_MAX_BODY_BYTES = 32 * 1024;
 export const CONTACT_NAME_MAX_LENGTH = 100;

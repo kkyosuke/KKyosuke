@@ -2204,3 +2204,189 @@ describe("Web scenario: Terminal Craft UI polish & discoverable playful core", (
 		expect(recovery.getPendingRaf()).toBe(0);
 	});
 });
+
+describe("Web scenario: KYOSUKE FACTORY trade name, legal/terms/privacy/security pages, and RFC 9116 security.txt", () => {
+	test("serves /legal, /terms, /privacy, and /security in JA/EN with KYOSUKE FACTORY branding, AccelHack distinction, strict CSP, and discovery endpoints", async () => {
+		const legalRoutes = [
+			{
+				path: "/legal",
+				jaMarker: "利用規約・ポリシー・運営情報",
+				enMarker: "Legal, Policies &amp; Security",
+				mode: ">LEGAL<",
+			},
+			{
+				path: "/terms",
+				jaMarker: "各種サービス利用規約",
+				enMarker: "Terms of Service",
+				mode: ">LEGAL<",
+			},
+			{
+				path: "/privacy",
+				jaMarker: "プライバシーポリシー",
+				enMarker: "Privacy Policy",
+				mode: ">LEGAL<",
+			},
+			{
+				path: "/security",
+				jaMarker: "セキュリティ・脆弱性報告ポリシー",
+				enMarker: "Security &amp; Vulnerability Disclosure Policy",
+				mode: ">SECURITY<",
+			},
+		] as const;
+
+		for (const route of legalRoutes) {
+			const jaRes = await app.fetch(
+				new Request(`http://localhost${route.path}`),
+			);
+			expect(jaRes.status).toBe(200);
+			expect(jaRes.headers.get("cache-control")).toBe(
+				"public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+			);
+			const csp = jaRes.headers.get("content-security-policy") ?? "";
+			expect(csp).toContain("script-src 'self'");
+			expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
+
+			const jaHtml = await jaRes.text();
+			expect(jaHtml).toContain("KYOSUKE FACTORY");
+			expect(jaHtml).toContain("株式会社AccelHack");
+			expect(jaHtml).toContain(route.jaMarker);
+			expect(jaHtml).toContain(route.mode);
+			expect(jaHtml).toContain('"@type":"WebPage"');
+			expect(jaHtml).toContain('"name":"KYOSUKE FACTORY"');
+			expect(jaHtml).toContain(
+				`<link rel="canonical" href="https://kyosuke.dev${route.path}" />`,
+			);
+			expect(jaHtml).toContain(
+				`<link rel="alternate" hreflang="en" href="https://kyosuke.dev${route.path}?lang=en" />`,
+			);
+			expect(jaHtml).not.toMatch(
+				/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>[\s\S]*?<\/script>/i,
+			);
+
+			const enRes = await app.fetch(
+				new Request(`http://localhost${route.path}?lang=en`),
+			);
+			expect(enRes.status).toBe(200);
+			const enHtml = await enRes.text();
+			expect(enHtml).toContain('<html lang="en" data-lang="en"');
+			expect(enHtml).toContain(route.enMarker);
+			expect(enHtml).toContain(
+				`<link rel="canonical" href="https://kyosuke.dev${route.path}?lang=en" />`,
+			);
+			expect(enHtml).toContain('href="/about?lang=en#contact"');
+			expect(enHtml).toContain('href="/terms?lang=en"');
+		}
+
+		// Legal hub keeps personal addenda notice inside PERSONAL card, not CORPORATE card
+		const legalHubHtml = await (
+			await app.fetch(new Request("http://localhost/legal"))
+		).text();
+		const personalIdx = legalHubHtml.indexOf("PERSONAL // KYOSUKE FACTORY");
+		const corporateIdx = legalHubHtml.indexOf("CORPORATE // ACCELHACK INC.");
+		const addendaIdx = legalHubHtml.indexOf("サービス別特約セクションに掲載");
+		expect(personalIdx).toBeGreaterThan(-1);
+		expect(corporateIdx).toBeGreaterThan(personalIdx);
+		expect(addendaIdx).toBeGreaterThan(personalIdx);
+		expect(addendaIdx).toBeLessThan(corporateIdx);
+
+		// Terms & Privacy include governing-language notice, section anchors, service addenda slot, and accurate liability wording
+		for (const path of ["/terms", "/privacy"]) {
+			const html = await (
+				await app.fetch(new Request(`http://localhost${path}`))
+			).text();
+			expect(html).toContain("日本語版を正本");
+			expect(html).toContain('id="scope"');
+			expect(html).toContain('id="service-addenda"');
+			expect(html).toContain("ON THIS PAGE");
+			expect(html).toContain('aria-label="Policy pagination"');
+		}
+		const termsHtml = await (
+			await app.fetch(new Request("http://localhost/terms"))
+		).text();
+		expect(termsHtml).toContain("当方の責任を制限する");
+		expect(termsHtml).not.toContain("最大限の範囲において責任を負う");
+
+		// Security page embeds /.well-known/security.txt preview & arch-panel copy highlight
+		const securityHtml = await (
+			await app.fetch(new Request("http://localhost/security"))
+		).text();
+		expect(securityHtml).toContain('id="security-txt"');
+		expect(securityHtml).toContain('class="panel arch-panel"');
+		expect(securityHtml).toContain('href="/.well-known/security.txt"');
+		expect(securityHtml).toContain(
+			"Canonical: https://kyosuke.dev/.well-known/security.txt",
+		);
+
+		// /.well-known/security.txt & /security.txt redirect
+		const customEnv = { SITE_URL: "https://preview.kyosuke.dev" };
+		const secTxtRes = await app.fetch(
+			new Request("http://localhost/.well-known/security.txt"),
+			customEnv,
+		);
+		expect(secTxtRes.status).toBe(200);
+		expect(secTxtRes.headers.get("content-type")).toBe(
+			"text/plain; charset=utf-8",
+		);
+		expect(secTxtRes.headers.get("cache-control")).toBe("public, max-age=3600");
+		const secTxt = await secTxtRes.text();
+		expect(secTxt).toContain("Contact: mailto:contact@kyosuke.dev");
+		expect(secTxt).toContain(
+			"Canonical: https://preview.kyosuke.dev/.well-known/security.txt",
+		);
+		expect(secTxt).toContain("Policy: https://preview.kyosuke.dev/security");
+
+		const legacySecTxt = await app.fetch(
+			new Request("http://localhost/security.txt"),
+		);
+		expect(legacySecTxt.status).toBe(301);
+		expect(legacySecTxt.headers.get("location")).toBe(
+			"/.well-known/security.txt",
+		);
+
+		// Footer, home, about, products, work, and contact form integrate KYOSUKE FACTORY & policy links
+		const [homeHtml, aboutHtml, productsHtml, workHtml] = await Promise.all(
+			["/", "/about", "/products", "/work"].map(async (path) =>
+				(await app.fetch(new Request(`http://localhost${path}`))).text(),
+			),
+		);
+		for (const html of [homeHtml, aboutHtml, productsHtml, workHtml]) {
+			expect(html).toContain("KYOSUKE FACTORY");
+			expect(html).toContain('href="/legal"');
+			expect(html).toContain('href="/terms"');
+			expect(html).toContain('href="/privacy"');
+			expect(html).toContain('href="/security"');
+		}
+		expect(homeHtml).toContain("trade_name</span>");
+		expect(aboutHtml).toContain("プライバシーポリシー</a>および");
+		expect(workHtml).toContain("利用規約</a>に同意");
+		expect(productsHtml).toContain("個人開発（KYOSUKE FACTORY）");
+
+		// Sitemap, llms.txt, Vim commands, and 404 typo recovery cover legal pages
+		const sitemapXml = await (
+			await app.fetch(new Request("http://localhost/sitemap.xml"), customEnv)
+		).text();
+		for (const path of ["/legal", "/terms", "/privacy", "/security"]) {
+			expect(sitemapXml).toContain(`https://preview.kyosuke.dev${path}`);
+			expect(sitemapXml).toContain(
+				`https://preview.kyosuke.dev${path}?lang=en`,
+			);
+		}
+		const llmsTxt = await (
+			await app.fetch(new Request("http://localhost/llms.txt"), customEnv)
+		).text();
+		expect(llmsTxt).toContain("Operator / Trade Name: KYOSUKE FACTORY");
+		expect(llmsTxt).toContain("https://preview.kyosuke.dev/terms");
+		expect(llmsTxt).toContain("https://preview.kyosuke.dev/privacy");
+		expect(llmsTxt).toContain(
+			"https://preview.kyosuke.dev/.well-known/security.txt",
+		);
+
+		for (const cmd of ["legal", "terms", "privacy", "security"]) {
+			expect(VIM_APP_JS).toContain(`name: "${cmd}"`);
+		}
+
+		const privacyTypo = await app.fetch(new Request("http://localhost/privcy"));
+		expect(privacyTypo.status).toBe(404);
+		expect(await privacyTypo.text()).toContain('href="/privacy"');
+	});
+});
